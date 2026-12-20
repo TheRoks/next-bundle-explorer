@@ -73,7 +73,7 @@ test('dashboard compares, filters, inspects, records evidence and imports data',
   assert.match(await page.locator('#stats').innerText(), /11.7 KiB/);
   await page.locator('#search').fill('Widget');
   assert.match(await page.locator('#row-count').textContent(), /1 of 2/);
-  await page.locator('.chunk-link').click();
+  await page.locator('#rows .chunk-link').click();
   assert.match(await page.locator('#detail-dialog').innerText(), /Widget/);
   await page.locator('#detail-modules summary').click();
   assert.match(await page.locator('#detail-modules').innerText(), /src\/registry.ts/);
