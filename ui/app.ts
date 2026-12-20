@@ -25,6 +25,8 @@ import { initializeHelp } from './components/help.js';
 import { renderStats, renderChart } from './components/summary.js';
 import { renderAttribution, type AttributionMode } from './components/attribution.js';
 import { opportunities } from '../src/domain/opportunities.js';
+import { dependencyVersions } from '../src/domain/dependency-versions.js';
+import { renderVersions } from './components/versions.js';
 import { renderOpportunities } from './components/opportunities.js';
 import { renderTreemap, treemapGroups } from './components/treemap.js';
 import { renderRoutes } from './components/routes.js';
@@ -39,7 +41,8 @@ function mount(builds: readonly Build[], reference: string | null): void {
   let current: Current;
   let inspector: Inspector | undefined;
   let files: File[] = [];
-  let dataView: AttributionMode | 'chunks' | 'routes' | 'treemap' | 'opportunities' = 'packages';
+  let dataView: AttributionMode | 'chunks' | 'routes' | 'treemap' | 'opportunities' | 'versions' =
+    'packages';
   let attributionPage = 0;
   let treePackage: string | null = null;
   const renderActiveView = () => {
@@ -47,7 +50,10 @@ function mount(builds: readonly Build[], reference: string | null): void {
       dataView === 'chunks' ||
       dataView === 'routes' ||
       dataView === 'treemap' ||
-      dataView === 'opportunities';
+      dataView === 'opportunities' ||
+      dataView === 'versions';
+    $('versions-view').hidden = dataView !== 'versions';
+    if (dataView === 'versions') renderVersions(current, state);
     $('opportunities-view').hidden = dataView !== 'opportunities';
     if (dataView === 'opportunities') renderOpportunities(current, state);
     $('treemap-view').hidden = dataView !== 'treemap';
@@ -64,7 +70,8 @@ function mount(builds: readonly Build[], reference: string | null): void {
       dataView !== 'chunks' &&
       dataView !== 'routes' &&
       dataView !== 'treemap' &&
-      dataView !== 'opportunities'
+      dataView !== 'opportunities' &&
+      dataView !== 'versions'
     ) {
       $('attribution-title').textContent = dataView === 'packages' ? 'Packages' : 'Modules';
       attributionPage = renderAttribution(
@@ -329,7 +336,7 @@ function mount(builds: readonly Build[], reference: string | null): void {
     if (!button) return;
     if (button.hasAttribute('data-close')) button.closest('dialog')?.close();
     const view = choice(
-      ['opportunities', 'treemap', 'routes', 'packages', 'modules', 'chunks'] as const,
+      ['versions', 'opportunities', 'treemap', 'routes', 'packages', 'modules', 'chunks'] as const,
       button.dataset.dataView,
     );
     if (view) {
@@ -340,6 +347,20 @@ function mount(builds: readonly Build[], reference: string | null): void {
     if (button.dataset.attributionPage === '1' || button.dataset.attributionPage === '-1') {
       attributionPage += Number(button.dataset.attributionPage);
       renderActiveView();
+    }
+    if (button.dataset.versionPackage !== undefined && button.dataset.versionIndex !== undefined) {
+      const conflict = dependencyVersions(current.target.build, state.scope)[
+        Number(button.dataset.versionPackage)
+      ];
+      const version = conflict?.versions[Number(button.dataset.versionIndex)];
+      const route = version?.routes[0];
+      if (conflict && version && route) {
+        session.selectRoute('target', route);
+        dataView = 'packages';
+        $('attribution-search').value = conflict.name;
+        $('attribution-category').value = 'all';
+        refresh(true);
+      }
     }
     if (button.dataset.opportunity !== undefined) {
       const item = opportunities(current.target.build, state.scope).slice(0, 100)[

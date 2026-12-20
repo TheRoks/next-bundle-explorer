@@ -118,6 +118,7 @@
         </section>
       </div>
       <nav class="tabs data-views" aria-label="Bundle data views">
+        <button data-data-view="versions" aria-pressed="false">Versions</button>
         <button data-data-view="opportunities" aria-pressed="false">Opportunities</button>
         <button data-data-view="treemap" aria-pressed="false">Treemap</button>
         <button data-data-view="routes" aria-pressed="false">Routes</button>
@@ -156,6 +157,19 @@
         <p class="attribution-note">
           Area represents reported module attribution. Select a package to explore its modules, then
           select a module to inspect its chunk.
+        </p>
+      </section>
+      <section class="panel explorer" id="versions-view" hidden aria-labelledby="versions-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="versions-title">Dependency versions</h2>
+            <p id="versions-caption"></p>
+          </div>
+        </div>
+        <div id="versions-list"></div>
+        <p class="attribution-note">
+          Versions are identified from analyzer paths. Multiple versions can be intentional and do
+          not establish duplicate code.
         </p>
       </section>
       <section class="panel explorer" id="routes-view" hidden aria-labelledby="routes-title">

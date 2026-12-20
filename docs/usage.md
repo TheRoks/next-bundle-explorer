@@ -390,3 +390,7 @@ pnpm exec next-bundle-explorer report --budget bundle-budgets.json --json
 ```
 
 The report uses the newest local capture and the pinned reference for increase limits. Set `--capture <id>` and `--baseline <id>` to select explicitly. CI needs both captures in the same application history for increase rules. Use an artifact from the reference build or capture the reference in a separate checkout with a shared history directory. Exit codes are 0 for pass, 1 for an exceeded limit, and 2 for invalid configuration or unavailable measurements. Only complete measurements with matching bases can be compared. Build-listed initial candidates remain distinct from observed browser requests.
+
+## Dependency versions
+
+The Versions tab lists packages with multiple identified versions in the selected build and scope. Inspect a version to open the package list for one affected route. Version identification depends on analyzer paths such as pnpm's version-qualified store. Unversioned paths are listed separately where a conflict is known. Multiple versions may be intentional, and the reported attribution does not establish duplicate bytes.
