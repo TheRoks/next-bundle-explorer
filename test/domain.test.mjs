@@ -219,3 +219,49 @@ test('inspect mode uses only the current build and comparison is explicit', () =
   assert.equal(session.select().baseline, null);
   assert.equal(session.select().target.build.name, 'Third');
 });
+
+test('package attribution retains pnpm versions and counts per-output source parts once', async () => {
+  const { packageIdentity, aggregateModules } =
+    await import('../dist/src/domain/module-attribution.js');
+  const path =
+    '[project]/node_modules/.pnpm/@scope+chart@2.1.0_react@19.0.0/node_modules/@scope/chart/index.js';
+  assert.equal(packageIdentity(path).name, '@scope/chart');
+  assert.equal(packageIdentity(path).version, '2.1.0');
+  assert.equal(packageIdentity('[project]/packages/widgets/src/index.ts').kind, 'workspace');
+  assert.equal(packageIdentity('[project]/node_modules/react/index.js').version, null);
+  const route = normalize({
+    routes: [
+      {
+        path: '/',
+        chunks: [
+          {
+            file: 'static/chunks/a.js',
+            phase: 'initial',
+            sizes: { attributed: 50 },
+            modules: [
+              { id: 'one', path, bytes: 50 },
+              { id: 'two', path, bytes: 50 },
+            ],
+          },
+          {
+            file: 'static/chunks/b.js',
+            phase: 'async',
+            sizes: { attributed: 20 },
+            modules: [{ path, bytes: 20 }],
+          },
+          {
+            file: 'static/chunks/c.js',
+            phase: 'async',
+            modules: [{ path: path.replace('2.1.0', '3.0.0'), bytes: 40 }],
+          },
+        ],
+      },
+    ],
+  }).routes[0];
+  const groups = aggregateModules(route, 'package');
+  assert.equal(groups.length, 2);
+  assert.equal(groups[0].bytes, 70);
+  assert.equal(groups[0].initialBytes, 50);
+  assert.equal(groups[0].occurrences.length, 2);
+  assert.equal(aggregateModules(route, 'module', 'initial')[0].bytes, 50);
+});

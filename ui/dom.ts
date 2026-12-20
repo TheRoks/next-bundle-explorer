@@ -6,6 +6,8 @@ const elementTypes = {
   'target-build': HTMLSelectElement,
   'baseline-route': HTMLSelectElement,
   'target-route': HTMLSelectElement,
+  'attribution-category': HTMLSelectElement,
+  'attribution-search': HTMLInputElement,
   metric: HTMLSelectElement,
   scope: HTMLSelectElement,
   sort: HTMLSelectElement,
