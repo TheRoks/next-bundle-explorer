@@ -351,3 +351,7 @@ Opportunities ranks observed eager imports, unverified lazy candidates, shared s
 ## Import chains
 
 Expand a module in the chunk inspector and select Explore import chains to follow recorded importers. Select a path to inspect the corresponding chunk when it is listed for the route. Chains are bounded to 12 steps and five paths, and identify cycles and missing graph edges. A chain ending at an unavailable importer does not prove a route entry point or client boundary.
+
+## Source comparisons
+
+In comparison mode, Packages and Modules show size changes using source identities across builds. Renamed chunks can therefore retain a source match. Removed sources are listed separately. Deltas remain unavailable when attribution is missing or partial. These values describe reported module attribution and can differ from emitted file or network sizes.

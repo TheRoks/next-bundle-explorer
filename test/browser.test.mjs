@@ -86,6 +86,9 @@ test('dashboard compares, filters, inspects, records evidence and imports data',
   await page.locator('#compare-mode').click();
   assert.equal(await page.locator('#reference-controls').isVisible(), true);
   assert.match(await page.locator('#stats').innerText(), /Reference/);
+  await page.locator('[data-data-view=modules]').click();
+  assert.equal(await page.locator('#attribution th.compare-column').isVisible(), true);
+  await page.locator('[data-data-view=chunks]').click();
   assert.match(await page.locator('#stats').innerText(), /11.7 KiB/);
   await page.locator('#search').fill('Widget');
   assert.match(await page.locator('#row-count').textContent(), /1 of 2/);
