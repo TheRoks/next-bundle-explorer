@@ -1,7 +1,12 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { resolve } from 'node:path';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
+import {
+  captureNetwork,
+  localTraceUrl,
+  resolveChromium,
+} from '../src/infrastructure/node/trace.js';
 import { createSnapshotSource } from '../src/infrastructure/node/next.js';
 import { fileHistory } from '../src/infrastructure/node/history.js';
 import { nativeCapture } from '../src/infrastructure/node/capture.js';
@@ -20,6 +25,7 @@ const help = `Next.js Bundle Explorer ${version}
 Usage:
   next-bundle-explorer [analyze|serve|list|history] [options]
   next-bundle-explorer reference [set [id]|clear] [options]
+  next-bundle-explorer trace --url <local-url> --output <file> [--wait <ms>]
 
   analyze              Capture current source with Next.js, retain it and open the explorer
   serve                Open saved captures (or native snapshots if no captures exist)
@@ -34,6 +40,9 @@ Options:
   --capture-only        Capture without opening or serving the dashboard (analyze only)
   --route <path>        Export only this route, e.g. / or /insurance
   --diagnostics <file>  Merge route-bundle-stats.json with one selected snapshot
+  --url <url>           Loopback page to trace with Playwright Chromium
+  --output <file>       New trace file, relative to the project
+  --wait <ms>           Observe after DOMContentLoaded (default: 2000, max: 30000)
   --port <number>       Loopback HTTP port (default: 0, choose a free port)
   --no-open             Print the URL without opening a browser
   --help, -h            Show this help
@@ -53,6 +62,9 @@ async function main() {
       'capture-only': { type: 'boolean' },
       route: { type: 'string' },
       diagnostics: { type: 'string' },
+      url: { type: 'string' },
+      output: { type: 'string' },
+      wait: { type: 'string', default: '2000' },
       port: { type: 'string', default: '0' },
       'no-open': { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
@@ -64,11 +76,23 @@ async function main() {
   if (values.version) return console.log(version);
   const command = positionals[0] ?? 'serve';
   if (
-    !['serve', 'list', 'analyze', 'history', 'reference'].includes(command) ||
+    !['serve', 'list', 'analyze', 'history', 'reference', 'trace'].includes(command) ||
     (command !== 'reference' && positionals.length > 1)
   )
     throw new Error('Unknown command. Use --help.');
   const project = resolve(values.project);
+  if (command === 'trace') {
+    if (!values.url || !values.output || !/^\d+$/.test(values.wait))
+      throw new Error('Trace requires --url, --output and a numeric --wait.');
+    const url = localTraceUrl(values.url);
+    const chromium = await resolveChromium(project);
+    const trace = await captureNetwork(url, Number(values.wait), chromium);
+    await writeFile(resolve(project, values.output), JSON.stringify(trace, null, 2) + '\n', {
+      flag: 'wx',
+    });
+    console.log('Saved local script trace: ' + values.output);
+    return;
+  }
   const history = fileHistory(project);
   if (command === 'history') {
     const reference = await history.reference();
