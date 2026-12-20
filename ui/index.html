@@ -118,12 +118,31 @@
         </section>
       </div>
       <nav class="tabs data-views" aria-label="Bundle data views">
+        <button data-data-view="opportunities" aria-pressed="false">Opportunities</button>
         <button data-data-view="treemap" aria-pressed="false">Treemap</button>
         <button data-data-view="routes" aria-pressed="false">Routes</button>
         <button data-data-view="packages" aria-pressed="true" class="active">Packages</button>
         <button data-data-view="modules" aria-pressed="false">Modules</button>
         <button data-data-view="chunks" aria-pressed="false">Chunks</button>
       </nav>
+      <section
+        class="panel explorer"
+        id="opportunities-view"
+        hidden
+        aria-labelledby="opportunities-title"
+      >
+        <div class="panel-head">
+          <div>
+            <h2 id="opportunities-title">Optimization opportunities</h2>
+            <p id="opportunities-caption"></p>
+          </div>
+        </div>
+        <div id="opportunities-list"></div>
+        <p class="attribution-note">
+          Sizes are reported attribution for investigation. Actual savings require a new capture
+          and, where relevant, a network trace.
+        </p>
+      </section>
       <section class="panel explorer" id="treemap-view" hidden aria-labelledby="treemap-title">
         <div class="panel-head">
           <div>

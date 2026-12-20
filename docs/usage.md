@@ -343,3 +343,7 @@ The Routes tab ranks the current build's routes by the selected size metric and 
 ## Interactive treemap
 
 Open Treemap to explore reported module attribution by area. Select a package to see its modules, then select a module to inspect its largest contributing chunk. The legend provides keyboard-accessible alternatives for small tiles. Zero and unavailable sizes are omitted. The largest 100 entries are shown when a view contains more, and the caption indicates the limit. Areas do not represent measured network transfer.
+
+## Optimization opportunities
+
+Opportunities ranks observed eager imports, unverified lazy candidates, shared sources and application sources. Each lead includes its evidence, affected routes and an investigation action. Inspect route opens the source list for the first affected route. The size is reported module attribution (the largest route for shared sources), never a guaranteed saving. Capture again and verify the actual network requests to measure impact.

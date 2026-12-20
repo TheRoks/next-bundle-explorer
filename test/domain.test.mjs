@@ -309,3 +309,28 @@ test('treemap preserves area and omits unavailable sizes', async () => {
   assert.equal(tiles[1].width * tiles[1].height, 1000);
   assert.deepEqual(layoutTreemap([], 0, 40), []);
 });
+
+test('opportunities distinguish observed evidence from shared attribution', async () => {
+  const { opportunities } = await import('../dist/src/domain/opportunities.js');
+  const build = normalize({
+    routes: ['/', '/other'].map((path) => ({
+      path,
+      chunks: [
+        {
+          file: 'static/chunks/a.js',
+          phase: 'observed',
+          observed: true,
+          sizes: { attributed: 50 },
+          modules: [
+            { path: 'node_modules/chart/index.js', bytes: 40, lazy: true, rendered: false },
+          ],
+        },
+      ],
+    })),
+  });
+  const leads = opportunities(build);
+  assert.equal(leads[0].kind, 'observed-eager');
+  assert.deepEqual(leads[0].routes, ['/', '/other']);
+  assert.equal(leads[1].kind, 'shared-dependency');
+  assert.equal(leads[1].bytes, 40);
+});
