@@ -106,6 +106,9 @@ test('dashboard compares, filters, inspects, records evidence and imports data',
   await page.locator('#absent').fill(widget);
   await page.locator('#evidence-form button[type=submit]').click();
   assert.match(await page.locator('#suspect-list').innerText(), /Observed eager/);
+  await page.locator('[data-data-view=opportunities]').click();
+  assert.match(await page.locator('#opportunities-list').innerText(), /Observed eager/);
+  await page.locator('[data-data-view=chunks]').click();
   await page.locator('#evidence').click();
   await page.locator('#observed').fill('');
   await page.locator('#absent').fill('');

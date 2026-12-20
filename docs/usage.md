@@ -428,3 +428,5 @@ pnpm exec next-bundle-explorer analyze --project headapps/apps/web --source-root
 ```
 
 Discovery reads package manifests and skips dependency, build and hidden directories and symlinks. Each application keeps its own capture history. The listed Next.js version range is declared in the manifest. Analysis validates the installed version.
+
+The Opportunities view incorporates the route evidence entered during the current session. Changing an observation or render status updates the ranking for that build.

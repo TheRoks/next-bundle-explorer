@@ -105,7 +105,8 @@ function mount(
     $('versions-view').hidden = dataView !== 'versions';
     if (dataView === 'versions') renderVersions(current, state);
     $('opportunities-view').hidden = dataView !== 'opportunities';
-    if (dataView === 'opportunities') renderOpportunities(current, state);
+    if (dataView === 'opportunities')
+      renderOpportunities(current, state, session.evidenceFor(current.target.build.id));
     $('treemap-view').hidden = dataView !== 'treemap';
     if (dataView === 'treemap') renderTreemap(current, state, treePackage);
     $('routes-view').hidden = dataView !== 'routes';
@@ -448,9 +449,11 @@ function mount(
       }
     }
     if (button.dataset.opportunity !== undefined) {
-      const item = opportunities(current.target.build, state.scope).slice(0, 100)[
-        Number(button.dataset.opportunity)
-      ];
+      const item = opportunities(
+        current.target.build,
+        state.scope,
+        session.evidenceFor(current.target.build.id),
+      ).slice(0, 100)[Number(button.dataset.opportunity)];
       const route = item?.routes[0];
       if (item && route) {
         session.selectRoute('target', route);
