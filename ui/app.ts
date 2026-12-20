@@ -34,6 +34,7 @@ import { renderRoutes } from './components/routes.js';
 import { renderRows } from './components/chunks.js';
 import { renderSuspects } from './components/suspects.js';
 import { renderDetail, renderModules } from './components/inspector.js';
+import { importChainContents } from './components/import-chain.js';
 
 /** The browser composition root: bind UI events to application commands and read models. */
 function mount(
@@ -487,6 +488,28 @@ function mount(
       session.setView({ page: renderRows(current, state) });
     }
   });
+  $('detail').addEventListener(
+    'toggle',
+    (event) => {
+      const details = event.target;
+      if (
+        !(details instanceof HTMLDetailsElement) ||
+        !details.open ||
+        !details.dataset.chainSource ||
+        details.dataset.loaded === 'true'
+      )
+        return;
+      const side = choice(SIDES, details.dataset.chainSide);
+      const selection = side ? current[side] : null;
+      if (!side || !selection) return;
+      details.insertAdjacentHTML(
+        'beforeend',
+        importChainContents(selection.route, details.dataset.chainSource, side),
+      );
+      details.dataset.loaded = 'true';
+    },
+    true,
+  );
   $('detail').addEventListener('input', (event) => {
     if (
       !inspector ||

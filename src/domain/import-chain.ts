@@ -11,6 +11,24 @@ export interface ImportChain {
   readonly end: 'root-or-unavailable' | 'cycle' | 'limit';
 }
 
+type ImportIndex = ReadonlyMap<string, ReadonlyMap<string, ImportEdge>>;
+// Routes are immutable. Reuse the index for repeated inspections within a session.
+const indexes = new WeakMap<Route, ImportIndex>();
+
+function importIndex(route: Route): ImportIndex {
+  const cached = indexes.get(route);
+  if (cached) return cached;
+  const imports = new Map<string, Map<string, ImportEdge>>();
+  for (const chunk of clientScripts(route))
+    for (const module of chunk.modules) {
+      const edges = imports.get(module.path) ?? new Map<string, ImportEdge>();
+      for (const edge of module.imports) edges.set(JSON.stringify([edge.path, edge.kind]), edge);
+      imports.set(module.path, edges);
+    }
+  indexes.set(route, imports);
+  return imports;
+}
+
 /** Find a shortest known importer chain using only edges present in the selected route. */
 export function importChains(
   route: Route,
@@ -19,13 +37,7 @@ export function importChains(
   maxChains = 5,
 ): ImportChain[] {
   if (maxDepth < 1 || maxChains < 1) return [];
-  const imports = new Map<string, Map<string, ImportEdge>>();
-  for (const chunk of clientScripts(route))
-    for (const module of chunk.modules) {
-      const edges = imports.get(module.path) ?? new Map<string, ImportEdge>();
-      for (const edge of module.imports) edges.set(JSON.stringify([edge.path, edge.kind]), edge);
-      imports.set(module.path, edges);
-    }
+  const imports = importIndex(route);
   if (!imports.has(path)) return [];
   const queue: ImportStep[][] = [[{ path, kind: 'selected' }]];
   const result: ImportChain[] = [];

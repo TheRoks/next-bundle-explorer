@@ -135,7 +135,7 @@ export function renderModules(current: Current, inspector: Inspector, sourceRoot
                 .join('') +
               '</ul>'
             : '<p>Direct importers unavailable.</p>') +
-          renderImportChain(current[side]?.route ?? current.target.route, m.path, side) +
+          renderImportChain(m.path, side) +
           '<label class="field">Record render status for this route <select data-render-path="' +
           escape(m.path) +
           '">' +
