@@ -1,0 +1,59 @@
+import type { Build } from '../domain/bundle.js';
+import type { CaptureMetadata } from '../domain/capture.js';
+
+export interface CapturedBuild {
+  readonly metadata: CaptureMetadata;
+  readonly build: Build;
+}
+
+/** History is scoped to an application; adapters own storage, processes and clocks. */
+export interface HistoryStore {
+  list(): Promise<readonly CaptureMetadata[]>;
+  load(id: string): Promise<CapturedBuild>;
+  save(capture: CapturedBuild): Promise<void>;
+  reference(): Promise<string | null>;
+  setReference(id: string | null): Promise<void>;
+}
+
+export interface CaptureSource {
+  metadata(): Promise<CaptureMetadata>;
+  capture(metadata: CaptureMetadata): Promise<Build>;
+}
+
+export async function captureBuild(
+  source: CaptureSource,
+  history: HistoryStore,
+): Promise<CapturedBuild> {
+  const metadata = await source.metadata();
+  const build = { ...(await source.capture(metadata)), capture: metadata };
+  const result = { metadata, build };
+  await history.save(result);
+  return result;
+}
+
+/** Load just the pinned reference, previous capture and current capture by default. */
+export async function loadHistory(
+  history: HistoryStore,
+  ids: readonly string[] = [],
+): Promise<Build[]> {
+  const entries = await history.list();
+  const reference = await history.reference();
+  const recent = entries
+    .slice(0, 2)
+    .toReversed()
+    .map((entry) => entry.id);
+  const selected = ids.length
+    ? ids
+    : [...new Set([...(reference && !recent.includes(reference) ? [reference] : []), ...recent])];
+  if (!selected.length) return [];
+  if (new Set(selected).size !== selected.length) throw new Error('Capture IDs must be distinct.');
+  return Promise.all(selected.map(async (id) => (await history.load(id)).build));
+}
+
+export async function pinReference(history: HistoryStore, id?: string): Promise<string> {
+  const selected = id ?? (await history.list())[0]?.id;
+  if (!selected) throw new Error('No saved captures. Run next-bundle-explorer analyze first.');
+  await history.load(selected);
+  await history.setReference(selected);
+  return selected;
+}

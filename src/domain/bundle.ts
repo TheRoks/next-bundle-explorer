@@ -1,3 +1,5 @@
+import type { CaptureMetadata } from './capture.js';
+
 /** The normalized, portable vocabulary shared by every analyzer and consumer. */
 export const PHASES = ['observed', 'initial', 'bootstrap', 'render', 'async', 'unknown'] as const;
 export type Phase = (typeof PHASES)[number];
@@ -47,6 +49,7 @@ export interface Build {
   readonly format: string;
   readonly routes: readonly Route[];
   readonly nextVersion?: string;
+  readonly capture?: CaptureMetadata;
 }
 export type MatchKind = 'File path' | 'Stable key' | 'Module set';
 /** A comparison always contains at least one chunk; impossible pairs cannot be constructed. */

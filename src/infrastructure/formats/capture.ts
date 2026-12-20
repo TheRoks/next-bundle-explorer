@@ -1,0 +1,33 @@
+import type { CaptureMetadata } from '../../domain/capture.js';
+import { boolean, record, requiredString, strings } from './json.js';
+
+export const validCaptureId = (id: string) =>
+  /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id);
+
+export function decodeCapture(input: unknown): CaptureMetadata {
+  const value = record(input);
+  const id = requiredString(value.id, 'capture ID');
+  const createdAt = requiredString(value.createdAt, 'capture date');
+  const configurationFingerprint = requiredString(
+    value.configurationFingerprint,
+    'configuration fingerprint',
+  );
+  if (
+    !validCaptureId(id) ||
+    !Number.isFinite(Date.parse(createdAt)) ||
+    !/^[0-9a-f]{64}$/.test(configurationFingerprint)
+  ) {
+    throw new Error('Invalid capture metadata.');
+  }
+  return {
+    id,
+    app: requiredString(value.app, 'application name'),
+    createdAt,
+    nextVersion: requiredString(value.nextVersion, 'Next.js version'),
+    branch: typeof value.branch === 'string' ? value.branch : null,
+    commit: typeof value.commit === 'string' ? value.commit : null,
+    dirty: boolean(value.dirty),
+    analyzerOptions: strings(value.analyzerOptions),
+    configurationFingerprint,
+  };
+}

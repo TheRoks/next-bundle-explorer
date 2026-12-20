@@ -15,7 +15,7 @@ import { unique } from '../src/domain/collections.js';
 import { combine } from '../src/domain/merge.js';
 import { normalize } from '../src/infrastructure/formats/explorer.js';
 import { nonEmptyLines, observedAssets } from '../src/infrastructure/formats/har.js';
-import { errorMessage } from '../src/infrastructure/formats/json.js';
+import { errorMessage, record } from '../src/infrastructure/formats/json.js';
 import { parse } from '../src/infrastructure/formats/parse.js';
 import { $, options } from './dom.js';
 import { bytesLimit, readFile } from './files.js';
@@ -27,8 +27,8 @@ import { renderSuspects } from './components/suspects.js';
 import { renderDetail, renderModules } from './components/inspector.js';
 
 /** The browser composition root: bind UI events to application commands and read models. */
-function mount(builds: readonly Build[]): void {
-  const session = new ExplorerSession(builds);
+function mount(builds: readonly Build[], reference: string | null): void {
+  const session = new ExplorerSession(builds, reference);
   const state = session.state;
   let current: Current;
   let inspector: Inspector | undefined;
@@ -39,7 +39,9 @@ function mount(builds: readonly Build[]): void {
     const selected = session.select();
     const names: [string, string][] = session.builds.map((build) => [
       build.id,
-      build.name + (build.nextVersion ? ' · Next ' + build.nextVersion : ''),
+      build.name +
+        (build.capture?.id === reference ? ' · Pinned reference' : '') +
+        (build.nextVersion ? ' · Next ' + build.nextVersion : ''),
     ]);
     const comparing = selected.baseline !== null;
     $('reference-controls').hidden = !comparing;
@@ -87,6 +89,20 @@ function mount(builds: readonly Build[]): void {
         ? count + ' recorded initial requests matched'
         : 'Browser request evidence can be added per route') +
       '</span>';
+    if (
+      selected.baseline &&
+      selected.baseline.build.capture &&
+      selected.target.build.capture &&
+      selected.baseline.build.capture.configurationFingerprint !==
+        selected.target.build.capture.configurationFingerprint
+    ) {
+      $('context').append(
+        Object.assign(document.createElement('span'), {
+          className: 'badge sus',
+          textContent: 'Build configuration differs; review comparison',
+        }),
+      );
+    }
     current = compareSelections(selected, state.metric);
     renderStats(current, state);
     renderChart(current, state);
@@ -304,7 +320,9 @@ try {
   if (!response.ok) throw new Error('Unable to load analyzer snapshots.');
   const data: unknown = await response.json();
   if (!Array.isArray(data)) throw new Error('Unexpected snapshot response.');
-  mount(data.map(normalize));
+  const preferences = await fetch('/api/preferences', { cache: 'no-store' });
+  const reference = preferences.ok ? record(await preferences.json()).reference : null;
+  mount(data.map(normalize), typeof reference === 'string' ? reference : null);
 } catch (error) {
   $('context').textContent = 'Unable to start the explorer: ' + errorMessage(error);
   $('context').setAttribute('role', 'alert');

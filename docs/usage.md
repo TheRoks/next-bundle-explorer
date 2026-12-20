@@ -316,3 +316,18 @@ pnpm docs:screenshots
 ```
 
 The capture script starts the packaged dashboard with the example fixtures, performs the documented interactions, asserts the size increase and observed eager finding, and writes the images to `docs/images/`. See the [contributing guide](../CONTRIBUTING.md) to submit documentation changes.
+
+## Managed capture history
+
+For routine local development use `next-bundle-explorer analyze`. It invokes the installed native Next.js analyzer with a unique snapshot name, exports the graph into normalized local data, and opens the current build. Add `--capture-only` to save without opening a server. Capture history lives in `.bundle-explorer/captures/` in the selected application, independently of `.next`; the directory has its own gitignore. Treat the saved data as sensitive source metadata.
+
+```sh
+pnpm exec next-bundle-explorer analyze
+pnpm exec next-bundle-explorer reference set
+# Change the application, then capture again.
+pnpm exec next-bundle-explorer analyze
+pnpm exec next-bundle-explorer history
+pnpm exec next-bundle-explorer reference clear
+```
+
+Choose Compare builds or routes to use the pinned reference. `reference set <id>` pins a specific saved capture; `serve --capture <id>` opens older captures; repeat `--capture` for a custom comparison. Native `--snapshot` and `list` still work. Captures contain branch, commit and working-tree status when Git is available, analyzer options, a timestamp, Next version and a hash of selected project/workspace configuration files. The fingerprint is advisory: transitive configuration, environment variables and source edits are not all covered. It never contains environment values. No source switching, resetting, or CI build is performed.

@@ -5,10 +5,12 @@ import type { BuildEntry, Selected, Selection, Side, State, ViewMode } from './e
 /** A session aggregate owns imported builds, route selection and per-route observations. */
 export class ExplorerSession {
   readonly #builds: BuildEntry[];
+  readonly #reference: string | null;
   readonly #evidence = new Map<string, RouteEvidence>();
   readonly #state: { -readonly [K in keyof State]: State[K] };
 
-  constructor(builds: readonly Build[]) {
+  constructor(builds: readonly Build[], reference?: string | null) {
+    this.#reference = reference ?? null;
     this.#builds = builds.map((build, index) => ({ ...build, id: 'snapshot-' + index }));
     if (this.#builds.some((build) => !build.routes.length))
       throw new Error('A build must contain at least one route.');
@@ -17,7 +19,8 @@ export class ExplorerSession {
     if (!first || !last) throw new Error('No snapshots were loaded.');
     this.#state = {
       mode: 'inspect',
-      baseline: first.id,
+      baseline:
+        this.#builds.find((build) => reference && build.capture?.id === reference)?.id ?? first.id,
       target: last.id,
       baselineRoute: '/',
       targetRoute: '/',
@@ -89,7 +92,7 @@ export class ExplorerSession {
       id,
       name: build.name || fallbackName || 'Build ' + (this.#builds.length + 1),
     });
-    if (this.#state.mode === 'inspect') {
+    if (this.#state.mode === 'inspect' && !this.#reference) {
       this.#state.baseline = this.#state.target;
       this.#state.baselineRoute = this.#state.targetRoute;
     }

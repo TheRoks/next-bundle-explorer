@@ -1,3 +1,4 @@
+import { decodeCapture } from './capture.js';
 import {
   PHASES,
   type Build,
@@ -102,5 +103,6 @@ export function normalize(input: unknown): Build {
     format: string(data.format, 'Explorer JSON'),
     routes,
     ...(nextVersion ? { nextVersion } : {}),
+    ...(data.capture === undefined ? {} : { capture: decodeCapture(data.capture) }),
   };
 }
