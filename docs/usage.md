@@ -369,3 +369,24 @@ pnpm exec next-bundle-explorer trace --url http://127.0.0.1:3000/products --outp
 Open the matching build and route, then paste the trace JSON into **Route evidence**. The trace records successful same-origin script responses through two seconds after DOMContentLoaded. Use `--wait 5000` to change the observation window. Requests to other origins are blocked, and query strings, headers and bodies are omitted. The output is a minimal HAR-compatible request list, and an existing output file is never overwritten.
 
 A trace alone cannot establish whether a component rendered. Verify render status separately. Repeat with representative routes and the same wait window when comparing changes.
+
+## Enforce route budgets in CI
+
+Save a budget configuration such as `bundle-budgets.json` in the application.
+
+```json
+{
+  "schemaVersion": 1,
+  "rules": [
+    { "route": "/", "metric": "raw", "scope": "all", "maxBytes": 500000 },
+    { "route": "/products", "metric": "raw", "scope": "initial", "maxIncrease": 20000 }
+  ]
+}
+```
+
+```sh
+pnpm exec next-bundle-explorer analyze --capture-only
+pnpm exec next-bundle-explorer report --budget bundle-budgets.json --json
+```
+
+The report uses the newest local capture and the pinned reference for increase limits. Set `--capture <id>` and `--baseline <id>` to select explicitly. CI needs both captures in the same application history for increase rules. Use an artifact from the reference build or capture the reference in a separate checkout with a shared history directory. Exit codes are 0 for pass, 1 for an exceeded limit, and 2 for invalid configuration or unavailable measurements. Only complete measurements with matching bases can be compared. Build-listed initial candidates remain distinct from observed browser requests.
