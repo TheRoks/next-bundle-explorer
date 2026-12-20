@@ -59,6 +59,10 @@ test('dashboard compares, filters, inspects, records evidence and imports data',
   await page.waitForFunction(() =>
     document.getElementById('row-count')?.textContent?.includes('2 of 2'),
   );
+  await page.locator('[data-data-view=opportunities]').click();
+  assert.match(await page.locator('#opportunities-list').innerText(), /Verify initial requests/);
+  await page.locator('[data-opportunity]').first().click();
+  assert.equal(await page.locator('#attribution').isVisible(), true);
   await page.locator('[data-data-view=treemap]').click();
   await page.locator('#treemap-legend [data-tree-index]').first().click();
   assert.equal(await page.locator('#treemap-back').isVisible(), true);

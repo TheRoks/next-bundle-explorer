@@ -1,0 +1,39 @@
+import { opportunities, type OpportunityKind } from '../../src/domain/opportunities.js';
+import type { Current, State } from '../../src/application/explorer.js';
+import { $ } from '../dom.js';
+import { escape, fmt } from '../presentation.js';
+
+const labels: Record<OpportunityKind, string> = {
+  'observed-eager': 'Observed eager',
+  'lazy-candidate': 'Verify loading',
+  'shared-dependency': 'Shared source',
+  'large-source': 'Application source',
+};
+
+export function renderOpportunities(current: Current, state: State): void {
+  const items = opportunities(current.target.build, state.scope);
+  $('opportunities-caption').textContent =
+    items.length + ' leads across ' + current.target.build.routes.length + ' routes';
+  $('opportunities-list').innerHTML =
+    items
+      .slice(0, 100)
+      .map(
+        (item, index) =>
+          '<article class="opportunity"><div><span class="badge ' +
+          (item.kind === 'observed-eager' ? 'sus' : '') +
+          '">' +
+          labels[item.kind] +
+          '</span><h3>' +
+          escape(item.name) +
+          '</h3><p>' +
+          escape(item.evidence) +
+          '</p><p>' +
+          escape(item.action) +
+          '</p></div><div class="opportunity-actions"><strong>' +
+          fmt(item.bytes) +
+          '</strong><button class="button" data-opportunity="' +
+          index +
+          '">Inspect route</button></div></article>',
+      )
+      .join('') || '<p class="empty">No supported optimization leads were found in this build.</p>';
+}

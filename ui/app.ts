@@ -23,6 +23,8 @@ import { escape, initializeIcons, metricLabels } from './presentation.js';
 import { initializeHelp } from './components/help.js';
 import { renderStats, renderChart } from './components/summary.js';
 import { renderAttribution, type AttributionMode } from './components/attribution.js';
+import { opportunities } from '../src/domain/opportunities.js';
+import { renderOpportunities } from './components/opportunities.js';
 import { renderTreemap, treemapGroups } from './components/treemap.js';
 import { renderRoutes } from './components/routes.js';
 import { renderRows } from './components/chunks.js';
@@ -36,12 +38,17 @@ function mount(builds: readonly Build[], reference: string | null): void {
   let current: Current;
   let inspector: Inspector | undefined;
   let files: File[] = [];
-  let dataView: AttributionMode | 'chunks' | 'routes' | 'treemap' = 'packages';
+  let dataView: AttributionMode | 'chunks' | 'routes' | 'treemap' | 'opportunities' = 'packages';
   let attributionPage = 0;
   let treePackage: string | null = null;
   const renderActiveView = () => {
     $('attribution').hidden =
-      dataView === 'chunks' || dataView === 'routes' || dataView === 'treemap';
+      dataView === 'chunks' ||
+      dataView === 'routes' ||
+      dataView === 'treemap' ||
+      dataView === 'opportunities';
+    $('opportunities-view').hidden = dataView !== 'opportunities';
+    if (dataView === 'opportunities') renderOpportunities(current, state);
     $('treemap-view').hidden = dataView !== 'treemap';
     if (dataView === 'treemap') renderTreemap(current, state, treePackage);
     $('routes-view').hidden = dataView !== 'routes';
@@ -52,7 +59,12 @@ function mount(builds: readonly Build[], reference: string | null): void {
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
     }
-    if (dataView !== 'chunks' && dataView !== 'routes' && dataView !== 'treemap') {
+    if (
+      dataView !== 'chunks' &&
+      dataView !== 'routes' &&
+      dataView !== 'treemap' &&
+      dataView !== 'opportunities'
+    ) {
       $('attribution-title').textContent = dataView === 'packages' ? 'Packages' : 'Modules';
       attributionPage = renderAttribution(
         current,
@@ -316,7 +328,7 @@ function mount(builds: readonly Build[], reference: string | null): void {
     if (!button) return;
     if (button.hasAttribute('data-close')) button.closest('dialog')?.close();
     const view = choice(
-      ['treemap', 'routes', 'packages', 'modules', 'chunks'] as const,
+      ['opportunities', 'treemap', 'routes', 'packages', 'modules', 'chunks'] as const,
       button.dataset.dataView,
     );
     if (view) {
@@ -327,6 +339,19 @@ function mount(builds: readonly Build[], reference: string | null): void {
     if (button.dataset.attributionPage === '1' || button.dataset.attributionPage === '-1') {
       attributionPage += Number(button.dataset.attributionPage);
       renderActiveView();
+    }
+    if (button.dataset.opportunity !== undefined) {
+      const item = opportunities(current.target.build, state.scope).slice(0, 100)[
+        Number(button.dataset.opportunity)
+      ];
+      const route = item?.routes[0];
+      if (item && route) {
+        session.selectRoute('target', route);
+        dataView = 'modules';
+        $('attribution-search').value = item.modulePath ?? item.name;
+        $('attribution-category').value = 'all';
+        refresh(true);
+      }
     }
     if (button.id === 'treemap-back') {
       treePackage = null;
