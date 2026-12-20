@@ -335,3 +335,7 @@ Choose Compare builds or routes to use the pinned reference. `reference set <id>
 ## Packages and modules
 
 The Packages tab groups source attribution by installed package (including a version when the pnpm path identifies one); Modules groups by source path. Filter by framework, third-party, application, workspace path or runtime, and inspect a source's largest contributing chunk. Workspace classifications are based on conventional `packages/` and `libs/` paths when manifests are unavailable. Module sizes are the data supplied by the analyzer, not a byte-for-byte allocation of network transfers. Repeated source attribution inside the same Turbopack output is counted once; emitted appearances in distinct outputs count separately. Missing sizes remain unknown. The Chunks tab retains detailed output and comparison inspection.
+
+## Route overview
+
+The Routes tab ranks the current build's routes by the selected size metric and scope. Inspect a route to open its package analysis. Shared size counts assets also listed on another route, using normalized asset paths within the same build. Shared totals are not additive across routes and do not establish browser request timing. Missing size values remain unavailable.

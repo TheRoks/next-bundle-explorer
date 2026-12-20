@@ -51,6 +51,11 @@ test('dashboard compares, filters, inspects, records evidence and imports data',
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(url);
+  await page.locator('[data-data-view=routes]').click();
+  assert.match(await page.locator('#routes-rows').innerText(), /insurance/);
+  await page.locator('#routes-rows [data-route="/insurance"]').first().click();
+  assert.equal(await page.locator('#target-route').inputValue(), '/insurance');
+  await page.locator('#target-route').selectOption('/');
   await page.locator('#attribution').waitFor();
   await page.locator('[data-data-view=modules]').click();
   assert.match(await page.locator('#attribution-rows').innerText(), /Widget/);
