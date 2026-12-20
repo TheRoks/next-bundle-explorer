@@ -160,3 +160,46 @@ test('dashboard compares, filters, inspects, records evidence and imports data',
   assert.doesNotMatch(await page.locator('#rows').innerText(), /Added|Removed/);
   assert.deepEqual(errors, []);
 });
+
+test('dependency version view opens an affected route', async (t) => {
+  const build = parse(
+    JSON.stringify({
+      name: 'Versions',
+      routes: [
+        {
+          path: '/',
+          chunks: [
+            {
+              file: 'static/chunks/a.js',
+              phase: 'initial',
+              modules: ['1.0.0', '2.0.0'].map((version) => ({
+                path: 'node_modules/.pnpm/lib@' + version + '/node_modules/lib/index.js',
+                bytes: 100,
+              })),
+            },
+          ],
+        },
+      ],
+    }),
+  );
+  const { server, url } = await startServer([build], 0);
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args: ['--no-sandbox'],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(url);
+  await page.waitForFunction(() =>
+    document.getElementById('context')?.textContent?.includes('LOCAL SNAPSHOTS'),
+  );
+  await page.locator('[data-data-view=versions]').click();
+  assert.match(await page.locator('#versions-list').innerText(), /1.0.0[\s\S]*2.0.0/);
+  await page.locator('[data-version-package]').first().click();
+  assert.equal(await page.locator('#attribution').isVisible(), true);
+  assert.match(await page.locator('#attribution-rows').innerText(), /lib/);
+});
