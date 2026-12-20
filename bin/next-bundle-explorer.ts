@@ -3,6 +3,7 @@ import { parseArgs } from 'node:util';
 import { evaluateBudgets } from '../src/domain/budget.js';
 import { decodeBudgets } from '../src/infrastructure/formats/budget.js';
 import { resolve } from 'node:path';
+import { discoverApps } from '../src/infrastructure/node/workspace.js';
 import { readFile, writeFile } from 'node:fs/promises';
 import {
   captureNetwork,
@@ -25,7 +26,7 @@ const version = record(
 const help = `Next.js Bundle Explorer ${version}
 
 Usage:
-  next-bundle-explorer [analyze|serve|list|history] [options]
+  next-bundle-explorer [analyze|serve|list|history|apps] [options]
   next-bundle-explorer reference [set [id]|clear] [options]
   next-bundle-explorer trace --url <local-url> --output <file> [--wait <ms>]
   next-bundle-explorer report --budget <file> [--capture <id>] [--baseline <id>]
@@ -34,6 +35,7 @@ Usage:
   serve                Open saved captures (or native snapshots if no captures exist)
   list                 List native Next.js snapshots
   history              List durable local captures (newest first)
+  apps                 Discover Next.js applications under --project
 
 Options:
   --project <dir>       Next.js application directory (default: cwd)
@@ -87,11 +89,19 @@ async function main() {
   if (values.version) return console.log(version);
   const command = positionals[0] ?? 'serve';
   if (
-    !['serve', 'list', 'analyze', 'history', 'reference', 'trace', 'report'].includes(command) ||
+    !['serve', 'list', 'analyze', 'history', 'reference', 'trace', 'report', 'apps'].includes(
+      command,
+    ) ||
     (command !== 'reference' && positionals.length > 1)
   )
     throw new Error('Unknown command. Use --help.');
   const project = resolve(values.project);
+  if (command === 'apps') {
+    const apps = await discoverApps(project);
+    if (values.json) console.log(JSON.stringify(apps, null, 2));
+    else for (const app of apps) console.log([app.path, app.name, app.nextRange].join('\t'));
+    return;
+  }
   if (command === 'trace') {
     if (!values.url || !values.output || !/^\d+$/.test(values.wait))
       throw new Error('Trace requires --url, --output and a numeric --wait.');

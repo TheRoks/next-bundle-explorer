@@ -416,3 +416,15 @@ Source groupings and import indexes are reused for immutable routes during a ses
 ## Client boundaries
 
 The Boundaries tab lists client-reference proxies reachable from the selected route when the analyzer reports exact route entries. Select a source to inspect its client chunk. Importers come from recorded graph edges. Exports without this coverage show an unavailable state.
+
+## Discover applications in a monorepo
+
+Run the following from the workspace root to list Next.js applications up to six directories deep.
+
+```sh
+pnpm exec next-bundle-explorer apps
+pnpm exec next-bundle-explorer apps --json
+pnpm exec next-bundle-explorer analyze --project headapps/apps/web --source-root ../../..
+```
+
+Discovery reads package manifests and skips dependency, build and hidden directories and symlinks. Each application keeps its own capture history. The listed Next.js version range is declared in the manifest. Analysis validates the installed version.
