@@ -18,7 +18,7 @@ Changesets manages versions and changelogs. The existing npm trusted publisher b
    Choose `patch` for bug fixes, `minor` for features, and `major` for breaking changes (while the project is pre-1.0, use `minor` for breaking changes). Commit the generated `.changeset/*.md` file alongside your code. Internal-only changes do not need a changeset.
 
 3. Merge the feature PR after CI passes. The [Publish to npm](https://github.com/TheRoks/next-bundle-explorer/actions/workflows/publish.yml) workflow creates or updates the **chore: release next-bundle-explorer** PR. Additional changesets accumulate in that PR until you merge it.
-4. Review the generated version and changelog, approve workflow execution on the release PR if GitHub requires it, and merge once CI is green. This merge is the release approval. A version-changing push to `main` automatically triggers validation and publication; normal commits without changesets or a version bump do nothing.
+4. Review the generated version and changelog, approve workflow execution if GitHub requires it, and merge once CI is green. This merge is the release approval. A version-changing push to `main` automatically triggers validation and publication; normal commits without changesets or a version bump do nothing.
 5. The publish job uses OIDC and the exact tested tarball. The verification job waits for npm processing and compares the SHA-512 registry integrity with the archive. Stable versions use `latest`; conventional alpha, beta and RC versions use `next`.
 6. The release-recording job attempts to create a matching GitHub tag and release. If GitHub denies this with HTTP 403, the verified npm release remains successful; the job summary supplies the exact source commit and a link for creating the release manually. GitHub release tags do not trigger another npm publication.
 
@@ -60,6 +60,14 @@ npm trust list next-bundle-explorer
 Complete a successful workflow publish within two days of creating the trust configuration. After verifying the automated publish, restrict traditional token publishing in npm package settings to require 2FA and disallow tokens. Configure the `npm` GitHub environment to restrict deployments to `main`, optionally with required reviewers. See the [npm trusted publishing documentation](https://docs.npmjs.com/trusted-publishers/).
 
 The workflow uses a GitHub-hosted runner and Node 24, with OIDC access limited to the publish job. No `NPM_TOKEN` or other persistent registry publishing secret is required. Public OIDC publishes carry provenance. Only the release-PR and GitHub release-recording jobs request repository write permissions.
+
+## Release pull request checks
+
+For unattended pull request checks, configure a GitHub App installed on this repository with contents and pull requests write access. Set the repository variable `RELEASE_APP_CLIENT_ID` and the secret `RELEASE_APP_PRIVATE_KEY`. The workflow generates a short-lived installation token for the Changesets action.
+
+Alternatively, set the repository secret `RELEASE_PR_TOKEN` to a fine-grained personal access token with contents and pull requests write access. Rotate credentials according to your security policy.
+
+Without this secret, the workflow uses `GITHUB_TOKEN`. GitHub may then require a maintainer to approve the release PR's workflow runs. The repository setting allowing Actions to create pull requests must also be enabled. Check the release PR before merging it.
 
 ## Failure recovery
 

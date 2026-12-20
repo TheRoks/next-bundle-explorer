@@ -91,12 +91,20 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - run: pnpm install --frozen-lockfile
+      - name: Create release GitHub App token
+        id: release-token
+        if: ${{ vars.RELEASE_APP_CLIENT_ID != '' }}
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
       - uses: changesets/action/version@v2
         with:
           script: pnpm release:version
           commit-message: 'chore: version packages'
           pr-title: 'chore: release next-bundle-explorer'
           pr-base-branch: main
+          github-token: ${{ steps.release-token.outputs.token || secrets.RELEASE_PR_TOKEN || github.token }}
 
   validate:
     name: Validate release
