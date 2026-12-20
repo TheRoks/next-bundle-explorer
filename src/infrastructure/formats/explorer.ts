@@ -88,6 +88,15 @@ function routeOf(input: unknown): Route {
     total: bytes(input.firstLoadUncompressedJsBytes ?? input.total),
     note: string(input.note),
     unknownGroupCoverage: input.unknownGroupCoverage === true,
+    ...(Array.isArray(input.boundaries)
+      ? {
+          boundaries: array(input.boundaries).flatMap((value) => {
+            const item = record(value);
+            const path = string(item.path);
+            return path ? [{ path, importers: strings(item.importers) }] : [];
+          }),
+        }
+      : {}),
   };
 }
 export function normalize(input: unknown): Build {

@@ -27,6 +27,7 @@ import { renderStats, renderChart } from './components/summary.js';
 import { renderAttribution, type AttributionMode } from './components/attribution.js';
 import { opportunities } from '../src/domain/opportunities.js';
 import { dependencyVersions } from '../src/domain/dependency-versions.js';
+import { renderBoundaries } from './components/boundaries.js';
 import { renderVersions } from './components/versions.js';
 import { renderOpportunities } from './components/opportunities.js';
 import { renderTreemap, treemapGroups } from './components/treemap.js';
@@ -81,8 +82,14 @@ function mount(
   let current: Current;
   let inspector: Inspector | undefined;
   let files: File[] = [];
-  let dataView: AttributionMode | 'chunks' | 'routes' | 'treemap' | 'opportunities' | 'versions' =
-    'packages';
+  let dataView:
+    | AttributionMode
+    | 'chunks'
+    | 'routes'
+    | 'treemap'
+    | 'opportunities'
+    | 'versions'
+    | 'boundaries' = 'packages';
   let attributionPage = 0;
   let treePackage: string | null = null;
   const renderActiveView = () => {
@@ -91,7 +98,10 @@ function mount(
       dataView === 'routes' ||
       dataView === 'treemap' ||
       dataView === 'opportunities' ||
-      dataView === 'versions';
+      dataView === 'versions' ||
+      dataView === 'boundaries';
+    $('boundaries-view').hidden = dataView !== 'boundaries';
+    if (dataView === 'boundaries') renderBoundaries(current);
     $('versions-view').hidden = dataView !== 'versions';
     if (dataView === 'versions') renderVersions(current, state);
     $('opportunities-view').hidden = dataView !== 'opportunities';
@@ -111,7 +121,8 @@ function mount(
       dataView !== 'routes' &&
       dataView !== 'treemap' &&
       dataView !== 'opportunities' &&
-      dataView !== 'versions'
+      dataView !== 'versions' &&
+      dataView !== 'boundaries'
     ) {
       $('attribution-title').textContent = dataView === 'packages' ? 'Packages' : 'Modules';
       attributionPage = renderAttribution(
@@ -395,7 +406,16 @@ function mount(
     }
     if (button.hasAttribute('data-close')) button.closest('dialog')?.close();
     const view = choice(
-      ['versions', 'opportunities', 'treemap', 'routes', 'packages', 'modules', 'chunks'] as const,
+      [
+        'boundaries',
+        'versions',
+        'opportunities',
+        'treemap',
+        'routes',
+        'packages',
+        'modules',
+        'chunks',
+      ] as const,
       button.dataset.dataView,
     );
     if (view) {
@@ -406,6 +426,12 @@ function mount(
     if (button.dataset.attributionPage === '1' || button.dataset.attributionPage === '-1') {
       attributionPage += Number(button.dataset.attributionPage);
       renderActiveView();
+    }
+    if (button.dataset.boundary !== undefined) {
+      const boundary = current.target.route.boundaries?.[Number(button.dataset.boundary)];
+      const chunk = boundary ? locateModule(current.target.route, boundary.path) : undefined;
+      const row = chunk ? current.rows.find((candidate) => candidate.target === chunk) : undefined;
+      if (row && boundary) openDetail(row.index, 'target', boundary.path);
     }
     if (button.dataset.versionPackage !== undefined && button.dataset.versionIndex !== undefined) {
       const conflict = dependencyVersions(current.target.build, state.scope)[
