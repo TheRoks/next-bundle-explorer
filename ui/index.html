@@ -118,11 +118,27 @@
         </section>
       </div>
       <nav class="tabs data-views" aria-label="Bundle data views">
+        <button data-data-view="treemap" aria-pressed="false">Treemap</button>
         <button data-data-view="routes" aria-pressed="false">Routes</button>
         <button data-data-view="packages" aria-pressed="true" class="active">Packages</button>
         <button data-data-view="modules" aria-pressed="false">Modules</button>
         <button data-data-view="chunks" aria-pressed="false">Chunks</button>
       </nav>
+      <section class="panel explorer" id="treemap-view" hidden aria-labelledby="treemap-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="treemap-title">Bundle treemap</h2>
+            <p id="treemap-caption"></p>
+          </div>
+          <button class="button" id="treemap-back" hidden>Back to packages</button>
+        </div>
+        <div class="tree-surface" id="treemap"></div>
+        <div class="tree-legend" id="treemap-legend"></div>
+        <p class="attribution-note">
+          Area represents reported module attribution. Select a package to explore its modules, then
+          select a module to inspect its chunk.
+        </p>
+      </section>
       <section class="panel explorer" id="routes-view" hidden aria-labelledby="routes-title">
         <div class="panel-head">
           <div>

@@ -1083,3 +1083,85 @@ pre {
   padding: 9px 16px;
   font-size: 12px;
 }
+
+.tree-surface {
+  position: relative;
+  height: clamp(230px, 30vw, 430px);
+  margin: 0 16px;
+  background: var(--line);
+  overflow: hidden;
+  border-radius: 8px;
+}
+.tree-tile {
+  position: absolute;
+  overflow: hidden;
+  text-align: left;
+  border: 2px solid #fff;
+  padding: 8px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+}
+.tree-tile strong,
+.tree-tile small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit;
+}
+.tree-tile strong {
+  font-size: 13px;
+}
+.tree-tile small {
+  font-size: 11px;
+}
+.tree-tile:hover {
+  filter: brightness(1.12);
+}
+.tree-color-0 {
+  background: #5939b6;
+}
+.tree-color-1 {
+  background: #28678a;
+}
+.tree-color-2 {
+  background: #39785f;
+}
+.tree-color-3 {
+  background: #875090;
+}
+.tree-color-4 {
+  background: #9a5324;
+}
+.tree-color-5 {
+  background: #505b8d;
+}
+.tree-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 12px 16px;
+  max-height: 150px;
+  overflow: auto;
+}
+.tree-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 4px 7px;
+  font-size: 11px;
+}
+.tree-key i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+.tree-empty {
+  padding: 20px;
+}
