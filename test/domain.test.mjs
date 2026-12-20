@@ -364,3 +364,25 @@ test('import chains follow known edges and terminate cycles and depth limits', a
   assert.equal(locateModule(route, 'b').file, 'static/chunks/a.js');
   assert.deepEqual(importChains(route, 'missing'), []);
 });
+
+const makeComparisonRoute = (filename, modules) =>
+  normalize({ routes: [{ path: '/', chunks: [{ file: filename, modules }] }] }).routes[0];
+
+test('module comparison survives chunk renames and keeps unknown sizes unknown', async () => {
+  const { compareAttribution } = await import('../dist/src/domain/attribution-comparison.js');
+  const before = makeComparisonRoute('old.js', [
+    { path: 'src/a.ts', bytes: 100 },
+    { path: 'src/removed.ts', bytes: 50 },
+    { path: 'src/unknown.ts' },
+  ]);
+  const after = makeComparisonRoute('new.js', [
+    { path: 'src/a.ts', bytes: 70 },
+    { path: 'src/added.ts', bytes: 20 },
+    { path: 'src/unknown.ts', bytes: 10 },
+  ]);
+  const changes = compareAttribution(before, after, 'module', 'all');
+  assert.equal(changes.find((x) => x.after?.name === 'src/a.ts').delta, -30);
+  assert.equal(changes.find((x) => x.before?.name === 'src/removed.ts').delta, -50);
+  assert.equal(changes.find((x) => x.after?.name === 'src/added.ts').delta, 20);
+  assert.equal(changes.find((x) => x.after?.name === 'src/unknown.ts').delta, null);
+});
