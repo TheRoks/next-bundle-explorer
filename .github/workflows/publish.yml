@@ -40,7 +40,7 @@ jobs:
           ref: ${{ inputs.recover_existing && inputs.source_commit || github.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
@@ -85,7 +85,7 @@ jobs:
           ref: main
           fetch-depth: 0
           persist-credentials: false
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
@@ -137,7 +137,7 @@ jobs:
           echo "source-commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           git merge-base --is-ancestor HEAD origin/main
           node scripts/validate-release.mjs
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
