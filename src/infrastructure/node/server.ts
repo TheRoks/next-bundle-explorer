@@ -13,7 +13,11 @@ const assets = new Map<string, [string, string]>([
 const policy =
   "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
 
-export async function startServer(builds: readonly Build[], port: number) {
+export async function startServer(
+  builds: readonly Build[],
+  port: number,
+  preferences: { readonly reference?: string | null } = {},
+) {
   const content = new Map(
     await Promise.all(
       [...assets].map(
@@ -30,6 +34,10 @@ export async function startServer(builds: readonly Build[], port: number) {
   );
   content.set('/api/builds', {
     body: Buffer.from(JSON.stringify(builds)),
+    type: 'application/json; charset=utf-8',
+  });
+  content.set('/api/preferences', {
+    body: Buffer.from(JSON.stringify(preferences)),
     type: 'application/json; charset=utf-8',
   });
   const server = createServer((request, response) => {

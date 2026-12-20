@@ -34,6 +34,14 @@ pnpm add -D next-bundle-explorer
 
 To build from source, see the [usage guide](docs/usage.md#1-install-the-cli).
 
+Capture the current build and open the explorer:
+
+```sh
+pnpm exec next-bundle-explorer analyze
+```
+
+Pin a reference with `pnpm exec next-bundle-explorer reference set`, make a change, and run `analyze` again. Choose **Compare builds or routes** in the dashboard. Captures are saved locally in the application's gitignored `.bundle-explorer/` directory. Use `history` to list captures. Native snapshot workflows remain available:
+
 Capture a baseline using the official analyzer, make your application change, and capture the target:
 
 ```sh

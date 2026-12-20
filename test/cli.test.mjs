@@ -44,3 +44,58 @@ test('serves snapshots and packaged assets only on the exact loopback origin', a
   });
   assert.equal(status, 403);
 });
+
+test('durable captures survive separate invocations and pinned references stay stable', async (t) => {
+  const { mkdtemp, rm, readFile } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { randomUUID } = await import('node:crypto');
+  const { fileHistory } = await import('../dist/src/infrastructure/node/history.js');
+  const { captureBuild, loadHistory, pinReference } =
+    await import('../dist/src/application/history.js');
+  const { normalize } = await import('../dist/src/infrastructure/formats/explorer.js');
+  const project = await mkdtemp(join(tmpdir(), 'explorer-history-'));
+  t.after(() => rm(project, { recursive: true, force: true }));
+  const history = fileHistory(project);
+  const ids = [];
+  for (let index = 0; index < 3; index++) {
+    const id = randomUUID();
+    ids.push(id);
+    const metadata = {
+      id,
+      app: 'app',
+      createdAt: new Date(1700000000000 + index * 1000).toISOString(),
+      nextVersion: '16.5.3',
+      branch: 'main',
+      commit: 'abc',
+      dirty: false,
+      analyzerOptions: ['--output'],
+      configurationFingerprint: 'a'.repeat(64),
+    };
+    await captureBuild(
+      {
+        metadata: async () => metadata,
+        capture: async () => normalize({ name: id, routes: [{ path: '/', chunks: [] }] }),
+      },
+      history,
+    );
+    if (index === 0) await pinReference(history);
+  }
+  const restarted = fileHistory(project);
+  assert.equal(await restarted.reference(), ids[0]);
+  assert.deepEqual(
+    (await restarted.list()).map((x) => x.id),
+    ids.toReversed(),
+  );
+  assert.deepEqual(
+    (await loadHistory(restarted)).map((x) => x.capture.id),
+    ids,
+  );
+  assert.equal(await readFile(join(project, '.bundle-explorer/.gitignore'), 'utf8'), '*\n');
+  await assert.rejects(restarted.load('../escape'), /Invalid capture ID/);
+  await restarted.setReference(null);
+  assert.deepEqual(
+    (await loadHistory(restarted)).map((x) => x.capture.id),
+    ids.slice(1),
+  );
+});

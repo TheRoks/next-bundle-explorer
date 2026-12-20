@@ -69,6 +69,25 @@ try {
     insurance.chunks.some((chunk) => chunk.modules.some((m) => m.path.includes('LazyWidget'))),
   );
   assert.equal((await fetch(url)).status, 200);
+  const captureOutput = execFileSync(
+    process.execPath,
+    [cli, 'analyze', '--project', app, '--capture-only'],
+    { env, encoding: 'utf8' },
+  );
+  const captureId = captureOutput.match(/Saved capture: ([a-f0-9-]+)/)?.[1];
+  assert.ok(captureId);
+  execFileSync(process.execPath, [cli, 'reference', 'set', '--project', app], { env });
+  await rm(join(app, '.next'), { recursive: true, force: true });
+  const history = execFileSync(process.execPath, [cli, 'history', '--project', app], {
+    env,
+    encoding: 'utf8',
+  });
+  assert.match(history, new RegExp(captureId));
+  assert.match(history, /reference/);
+  const { fileHistory } = await import('../dist/src/infrastructure/node/history.js');
+  const saved = await fileHistory(app).load(captureId);
+  assert.equal(saved.build.nextVersion, version);
+  assert.ok(saved.build.routes.some((route) => route.path === '/insurance'));
   console.log(
     'Next.js ' + version + ': native capture, CLI export, lazy target and route checks passed.',
   );
