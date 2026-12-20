@@ -23,6 +23,7 @@ import { escape, initializeIcons, metricLabels } from './presentation.js';
 import { initializeHelp } from './components/help.js';
 import { renderStats, renderChart } from './components/summary.js';
 import { renderAttribution, type AttributionMode } from './components/attribution.js';
+import { renderTreemap, treemapGroups } from './components/treemap.js';
 import { renderRoutes } from './components/routes.js';
 import { renderRows } from './components/chunks.js';
 import { renderSuspects } from './components/suspects.js';
@@ -35,10 +36,14 @@ function mount(builds: readonly Build[], reference: string | null): void {
   let current: Current;
   let inspector: Inspector | undefined;
   let files: File[] = [];
-  let dataView: AttributionMode | 'chunks' | 'routes' = 'packages';
+  let dataView: AttributionMode | 'chunks' | 'routes' | 'treemap' = 'packages';
   let attributionPage = 0;
+  let treePackage: string | null = null;
   const renderActiveView = () => {
-    $('attribution').hidden = dataView === 'chunks' || dataView === 'routes';
+    $('attribution').hidden =
+      dataView === 'chunks' || dataView === 'routes' || dataView === 'treemap';
+    $('treemap-view').hidden = dataView !== 'treemap';
+    if (dataView === 'treemap') renderTreemap(current, state, treePackage);
     $('routes-view').hidden = dataView !== 'routes';
     if (dataView === 'routes') renderRoutes(current, state, $('routes-search').value);
     $('explorer').hidden = dataView !== 'chunks';
@@ -47,7 +52,7 @@ function mount(builds: readonly Build[], reference: string | null): void {
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
     }
-    if (dataView !== 'chunks' && dataView !== 'routes') {
+    if (dataView !== 'chunks' && dataView !== 'routes' && dataView !== 'treemap') {
       $('attribution-title').textContent = dataView === 'packages' ? 'Packages' : 'Modules';
       attributionPage = renderAttribution(
         current,
@@ -65,6 +70,7 @@ function mount(builds: readonly Build[], reference: string | null): void {
     if (reset) {
       session.setView({ page: 0 });
       attributionPage = 0;
+      treePackage = null;
     }
     const selected = session.select();
     const names: [string, string][] = session.builds.map((build) => [
@@ -310,7 +316,7 @@ function mount(builds: readonly Build[], reference: string | null): void {
     if (!button) return;
     if (button.hasAttribute('data-close')) button.closest('dialog')?.close();
     const view = choice(
-      ['routes', 'packages', 'modules', 'chunks'] as const,
+      ['treemap', 'routes', 'packages', 'modules', 'chunks'] as const,
       button.dataset.dataView,
     );
     if (view) {
@@ -321,6 +327,24 @@ function mount(builds: readonly Build[], reference: string | null): void {
     if (button.dataset.attributionPage === '1' || button.dataset.attributionPage === '-1') {
       attributionPage += Number(button.dataset.attributionPage);
       renderActiveView();
+    }
+    if (button.id === 'treemap-back') {
+      treePackage = null;
+      renderActiveView();
+    }
+    if (button.dataset.treeIndex !== undefined) {
+      const group = treemapGroups(current, state, treePackage)[Number(button.dataset.treeIndex)];
+      if (!group) return;
+      if (!treePackage) {
+        treePackage = group.package.key;
+        renderActiveView();
+      } else {
+        const occurrence = group.occurrences.toSorted(
+          (a, b) => (b.bytes ?? -1) - (a.bytes ?? -1),
+        )[0];
+        const row = current.rows.find((candidate) => candidate.target === occurrence?.chunk);
+        if (row && occurrence) openDetail(row.index, 'target', occurrence.module.path);
+      }
     }
     if (button.dataset.route !== undefined) {
       session.selectRoute('target', button.dataset.route);

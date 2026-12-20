@@ -339,3 +339,7 @@ The Packages tab groups source attribution by installed package (including a ver
 ## Route overview
 
 The Routes tab ranks the current build's routes by the selected size metric and scope. Inspect a route to open its package analysis. Shared size counts assets also listed on another route, using normalized asset paths within the same build. Shared totals are not additive across routes and do not establish browser request timing. Missing size values remain unavailable.
+
+## Interactive treemap
+
+Open Treemap to explore reported module attribution by area. Select a package to see its modules, then select a module to inspect its largest contributing chunk. The legend provides keyboard-accessible alternatives for small tiles. Zero and unavailable sizes are omitted. The largest 100 entries are shown when a view contains more, and the caption indicates the limit. Areas do not represent measured network transfer.

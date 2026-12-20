@@ -292,3 +292,20 @@ test('route overview counts shared assets once per route and respects scope', as
   assert.equal(all[0].sharedChunks, 1);
   assert.equal(routeOverview(build, 'raw', 'initial').find((x) => x.path === '/').bytes, 100);
 });
+
+test('treemap preserves area and omits unavailable sizes', async () => {
+  const { layoutTreemap } = await import('../dist/src/domain/treemap.js');
+  const tiles = layoutTreemap(
+    [
+      { name: 'large', bytes: 75 },
+      { name: 'small', bytes: 25 },
+      { name: 'unknown', bytes: null },
+    ],
+    100,
+    40,
+  );
+  assert.equal(tiles.length, 2);
+  assert.equal(tiles[0].width * tiles[0].height, 3000);
+  assert.equal(tiles[1].width * tiles[1].height, 1000);
+  assert.deepEqual(layoutTreemap([], 0, 40), []);
+});
