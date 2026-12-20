@@ -117,7 +117,58 @@
           <div id="suspect-list"></div>
         </section>
       </div>
-      <section class="panel explorer" id="explorer" aria-labelledby="explorer-title">
+      <nav class="tabs data-views" aria-label="Bundle data views">
+        <button data-data-view="packages" aria-pressed="true" class="active">Packages</button>
+        <button data-data-view="modules" aria-pressed="false">Modules</button>
+        <button data-data-view="chunks" aria-pressed="false">Chunks</button>
+      </nav>
+      <section class="panel explorer" id="attribution" aria-labelledby="attribution-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="attribution-title">Packages</h2>
+            <p id="attribution-caption"></p>
+          </div>
+        </div>
+        <div class="filters">
+          <label class="search"
+            ><span data-icon="search"></span><span class="sr">Search packages and modules</span
+            ><input id="attribution-search" type="search" placeholder="Search packages or modules"
+          /></label>
+          <label
+            ><span class="sr">Source category</span
+            ><select id="attribution-category">
+              <option value="all">All source categories</option>
+              <option value="application">Application</option>
+              <option value="workspace">Workspace paths</option>
+              <option value="dependency">Third-party</option>
+              <option value="framework">Framework</option>
+              <option value="runtime">Runtime</option>
+              <option value="unknown">Unclassified</option>
+            </select></label
+          >
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>SOURCE</th>
+                <th>CATEGORY</th>
+                <th class="num">MODULE BYTES</th>
+                <th class="num">INITIAL CANDIDATES</th>
+                <th class="num">CHUNKS</th>
+                <th><span class="sr">Inspect</span></th>
+              </tr>
+            </thead>
+            <tbody id="attribution-rows"></tbody>
+          </table>
+        </div>
+        <p class="attribution-note">
+          Module attribution is not emitted file size or network transfer. Workspace categories are
+          path-based; unknown versions remain unknown.
+        </p>
+        <div id="attribution-pagination"></div>
+      </section>
+      <section class="panel explorer" id="explorer" hidden aria-labelledby="explorer-title">
         <div class="panel-head explorer-heading">
           <div>
             <h2 id="explorer-title">Chunk explorer</h2>

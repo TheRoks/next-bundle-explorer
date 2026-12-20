@@ -51,6 +51,10 @@ test('dashboard compares, filters, inspects, records evidence and imports data',
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(url);
+  await page.locator('#attribution').waitFor();
+  await page.locator('[data-data-view=modules]').click();
+  assert.match(await page.locator('#attribution-rows').innerText(), /Widget/);
+  await page.locator('[data-data-view=chunks]').click();
   await page.locator('#row-count').waitFor();
   await page.waitForFunction(() =>
     document.getElementById('row-count').textContent.includes('2 of 2'),

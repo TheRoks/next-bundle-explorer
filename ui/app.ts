@@ -22,6 +22,7 @@ import { bytesLimit, readFile } from './files.js';
 import { escape, initializeIcons, metricLabels } from './presentation.js';
 import { initializeHelp } from './components/help.js';
 import { renderStats, renderChart } from './components/summary.js';
+import { renderAttribution, type AttributionMode } from './components/attribution.js';
 import { renderRows } from './components/chunks.js';
 import { renderSuspects } from './components/suspects.js';
 import { renderDetail, renderModules } from './components/inspector.js';
@@ -33,9 +34,35 @@ function mount(builds: readonly Build[], reference: string | null): void {
   let current: Current;
   let inspector: Inspector | undefined;
   let files: File[] = [];
+  let dataView: AttributionMode | 'chunks' = 'packages';
+  let attributionPage = 0;
+  const renderActiveView = () => {
+    $('attribution').hidden = dataView === 'chunks';
+    $('explorer').hidden = dataView !== 'chunks';
+    for (const button of document.querySelectorAll<HTMLElement>('[data-data-view]')) {
+      const active = button.dataset.dataView === dataView;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    }
+    if (dataView !== 'chunks') {
+      $('attribution-title').textContent = dataView === 'packages' ? 'Packages' : 'Modules';
+      attributionPage = renderAttribution(
+        current,
+        state,
+        dataView,
+        $('attribution-search').value,
+        $('attribution-category').value,
+        attributionPage,
+      );
+    }
+    session.setView({ page: renderRows(current, state) });
+  };
 
   const refresh = (reset = false) => {
-    if (reset) session.setView({ page: 0 });
+    if (reset) {
+      session.setView({ page: 0 });
+      attributionPage = 0;
+    }
     const selected = session.select();
     const names: [string, string][] = session.builds.map((build) => [
       build.id,
@@ -107,7 +134,7 @@ function mount(builds: readonly Build[], reference: string | null): void {
     renderStats(current, state);
     renderChart(current, state);
     renderSuspects(current);
-    session.setView({ page: renderRows(current, state) });
+    renderActiveView();
   };
   const repage = () => {
     session.setView({ page: 0 });
@@ -240,6 +267,8 @@ function mount(builds: readonly Build[], reference: string | null): void {
       session.setView({ scope: value });
       renderStats(current, state);
       renderChart(current, state);
+      attributionPage = 0;
+      renderActiveView();
     }
   });
   $('search').addEventListener('input', () => {
@@ -253,7 +282,17 @@ function mount(builds: readonly Build[], reference: string | null): void {
       repage();
     }
   });
+  $('attribution-search').addEventListener('input', () => {
+    attributionPage = 0;
+    renderActiveView();
+  });
+  $('attribution-category').addEventListener('change', () => {
+    attributionPage = 0;
+    renderActiveView();
+  });
   $('show-suspects').addEventListener('click', () => {
+    dataView = 'chunks';
+    renderActiveView();
     session.setView({ filter: 'suspect', search: '' });
     $('search').value = '';
     repage();
@@ -264,6 +303,16 @@ function mount(builds: readonly Build[], reference: string | null): void {
     const button = event.target instanceof Element ? event.target.closest('button') : null;
     if (!button) return;
     if (button.hasAttribute('data-close')) button.closest('dialog')?.close();
+    const view = choice(['packages', 'modules', 'chunks'] as const, button.dataset.dataView);
+    if (view) {
+      dataView = view;
+      attributionPage = 0;
+      renderActiveView();
+    }
+    if (button.dataset.attributionPage === '1' || button.dataset.attributionPage === '-1') {
+      attributionPage += Number(button.dataset.attributionPage);
+      renderActiveView();
+    }
     const filter = choice(FILTERS, button.dataset.filter);
     if (filter) {
       session.setView({ filter });
