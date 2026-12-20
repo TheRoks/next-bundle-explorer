@@ -19,7 +19,7 @@ const createBuild = (name, bytes) =>
               bytes,
               phase: 'render',
               modules: [
-                { path: widget, lazy: true, imports: [{ path: 'src/registry.ts', kind: 'async' }] },
+                { path: widget, bytes: 8000, lazy: true, imports: [{ path: 'src/registry.ts', kind: 'async' }] },
               ],
             },
             { file: 'static/chunks/runtime.js', bytes: 1000, phase: 'bootstrap' },
