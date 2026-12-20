@@ -2,22 +2,38 @@
 
 [← Back to project](../README.md)
 
-Releases are explicit, versioned and reproducible. GitHub Actions builds and tests the source, checks the exact package archive, publishes it with npm trusted publishing (OIDC), and verifies the registry artifact. A maintainer records the matching GitHub release. Normal commits and pull requests do not publish anything.
+Changesets manages versions and changelogs. The existing npm trusted publisher builds, validates and publishes releases after their release PR is merged. There is no npm token and no manual version bump for routine releases.
 
-## Release checklist
+## Everyday workflow
 
-1. Open a release PR with the desired version in `package.json` and a matching dated heading in `CHANGELOG.md`. Use `npm version patch --no-git-tag-version` (or `minor`, `major`, `prerelease`) to increment the manifest; review the resulting changes. During the 0.x series, bump the minor version for breaking changes.
-2. Run `pnpm install --frozen-lockfile`, `pnpm check`, `pnpm format:check`, and `pnpm test:browser` (install Chromium first). Check the package with `pnpm pack`. Merge once CI is green.
-3. On [Actions → Publish to npm](https://github.com/TheRoks/next-bundle-explorer/actions/workflows/publish.yml), choose **Run workflow**, select `main`, and enter the exact version (e.g. `0.3.0`). Tags do not trigger publication, so creating the matching GitHub release afterward cannot publish the same version again.
-4. Review the `npm` environment deployment if protection is enabled. The workflow validates that the source commit is on the history of `main`, the version matches the request, and the changelog is finalized. It runs unit, architecture, browser and Next.js 16.5.x integration checks before packing and verifying the CLI.
-5. The publish job downloads the verified tarball, checks its checksum and publishes to the public npm registry. A stable version uses `latest`; an `alpha.N`, `beta.N`, or `rc.N` version uses `next`. A separate read-only verification job waits for npm processing and compares the registry integrity with the exact archive. The job summary supplies the version, exact source commit and release tag.
-6. After the workflow is green, [create a GitHub release](https://github.com/TheRoks/next-bundle-explorer/releases/new) using the version tag and **exact source commit** from the workflow summary. Create the tag at the published commit, or select an existing tag only if it points to that same commit. Add the corresponding changelog notes and mark prereleases accordingly. GitHub release creation is a separate maintainer action because the repository’s Actions token receives HTTP 403 for the Releases API. No broader credentials are needed.
-7. Verify the [npm listing](https://www.npmjs.com/package/next-bundle-explorer), [GitHub releases](https://github.com/TheRoks/next-bundle-explorer/releases) and provenance information.
+1. Implement your feature or fix on a branch.
+2. Add a changeset describing the user-facing change:
+
+   ```sh
+   pnpm release
+   # Or use a non-interactive command:
+   pnpm release --patch next-bundle-explorer -m "Fix incorrect route comparison"
+   ```
+
+   Choose `patch` for bug fixes, `minor` for features, and `major` for breaking changes (while the project is pre-1.0, use `minor` for breaking changes). Commit the generated `.changeset/*.md` file alongside your code. Internal-only changes do not need a changeset.
+
+3. Merge the feature PR after CI passes. The [Publish to npm](https://github.com/TheRoks/next-bundle-explorer/actions/workflows/publish.yml) workflow creates or updates the **chore: release next-bundle-explorer** PR. Additional changesets accumulate in that PR until you merge it.
+4. Review the generated version and changelog, approve workflow execution on the release PR if GitHub requires it, and merge once CI is green. This merge is the release approval. A version-changing push to `main` automatically triggers validation and publication; normal commits without changesets or a version bump do nothing.
+5. The publish job uses OIDC and the exact tested tarball. The verification job waits for npm processing and compares the SHA-512 registry integrity with the archive. Stable versions use `latest`; conventional alpha, beta and RC versions use `next`.
+6. The release-recording job attempts to create a matching GitHub tag and release. If GitHub denies this with HTTP 403, the verified npm release remains successful; the job summary supplies the exact source commit and a link for creating the release manually. GitHub release tags do not trigger another npm publication.
 
 ```sh
+pnpm release:status
 npm view next-bundle-explorer version
-npm view next-bundle-explorer dist-tags
 ```
+
+The `release:version` script is used by Changesets automation to calculate versions and format the generated changelog. Do not run it on `main` just to prepare an individual change.
+
+## One-time GitHub settings
+
+In [repository Actions settings](https://github.com/TheRoks/next-bundle-explorer/settings/actions), enable **Allow GitHub Actions to create and approve pull requests** if it is disabled. The release PR job requests only `contents: write` and `pull-requests: write`; the publish job alone gets `id-token: write`. GitHub may require an explicit approval to run CI on a bot-created or updated release PR. See [GitHub's GITHUB_TOKEN behavior](https://docs.github.com/en/actions/concepts/security/github_token).
+
+If the repository or organization denies creation of release PRs, use a maintainer branch and `pnpm release:version`, then commit the generated manifest, changelog and consumed changesets and open a PR manually. The merge still triggers automated npm publication. Do not grant a broad personal access token to work around an API denial.
 
 ## One-time registry setup
 
@@ -43,12 +59,12 @@ npm trust list next-bundle-explorer
 
 Complete a successful workflow publish within two days of creating the trust configuration. After verifying the automated publish, restrict traditional token publishing in npm package settings to require 2FA and disallow tokens. Configure the `npm` GitHub environment to restrict deployments to `main`, optionally with required reviewers. See the [npm trusted publishing documentation](https://docs.npmjs.com/trusted-publishers/).
 
-The workflow uses a GitHub-hosted runner and Node 24, with OIDC access limited to the publish job. No `NPM_TOKEN` or other persistent registry publishing secret is required. Public OIDC publishes carry provenance. All non-publishing jobs use read-only repository permissions.
+The workflow uses a GitHub-hosted runner and Node 24, with OIDC access limited to the publish job. No `NPM_TOKEN` or other persistent registry publishing secret is required. Public OIDC publishes carry provenance. Only the release-PR and GitHub release-recording jobs request repository write permissions.
 
 ## Failure recovery
 
-- If checks fail, fix the source via a normal PR; do not bypass the checks.
+- If checks fail, fix the source via a normal PR; do not bypass the checks. To retry an unpublished version after a failed or superseded run, dispatch the workflow from `main` with `version` set to the current manifest version and no pending changesets. A registry lookup prevents repeat publication.
 - If npm rejects authentication, verify the trusted publisher fields exactly match the workflow, environment and repository; verify it has not expired. Re-run the workflow after resolving the underlying issue.
-- npm versions are immutable. If only verification failed, rerun the failed job, not the successful publish job. If a previous run reported failure after npm accepted the package, use **Run workflow** from `main` with the same version, `recover_existing: true`, and the full original published `source_commit` SHA. The workflow rebuilds that commit, skips publication, waits for the registry, verifies the exact archive integrity and produces the release summary. Create the matching GitHub release manually. If the registry archive differs, recovery stops without changing it.
+- npm versions are immutable. If only verification failed, rerun the failed job, not the successful publish job. If a previous run reported failure after npm accepted the package, use **Run workflow** from `main` with the same version, `recover_existing: true`, and the full original published `source_commit` SHA. The workflow rebuilds that commit, skips publication, waits for the registry, verifies the exact archive integrity and produces the release summary. The recording job will also try to create the matching GitHub release, with a manual fallback on HTTP 403. If the registry archive differs, recovery stops without changing it.
 - If a broken version ships, publish a corrected higher version. Deprecate the problematic version if necessary; avoid unpublishing a version consumers may already use.
 - For a prerelease, consumers can install `next-bundle-explorer@next` explicitly. Stable consumers continue using `latest`.

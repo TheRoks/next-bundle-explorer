@@ -1,11 +1,13 @@
 name: Publish to npm
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       version:
-        description: Exact package version to publish (for example 0.3.0)
-        required: true
+        description: Leave blank to prepare a release PR; specify version only for retry/recovery
+        required: false
         type: string
       recover_existing:
         description: Verify an already-published version (no npm publish)
@@ -25,8 +27,78 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  plan:
+    name: Plan release
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      version: ${{ steps.plan.outputs.version }}
+      source-commit: ${{ steps.plan.outputs.source-commit }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.recover_existing && inputs.source_commit || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - name: Determine release action
+        id: plan
+        env:
+          RELEASE_REF: ${{ github.ref }}
+          BEFORE_COMMIT: ${{ github.event.before }}
+          REQUESTED_VERSION: ${{ inputs.version }}
+          RECOVER_EXISTING: ${{ inputs.recover_existing }}
+          SOURCE_COMMIT: ${{ inputs.source_commit }}
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          # Historic releases may predate Changesets; recovery verifies just that commit.
+          if [ "$RECOVER_EXISTING" = true ]; then
+            printf '{"releases":[]}\n' > "$RUNNER_TEMP/changesets.json"
+            # Only the read-only planning job loads the current policy for historic snapshots.
+            mkdir -p scripts
+            git show origin/main:scripts/plan-release.mjs > scripts/plan-release.mjs
+            git show origin/main:scripts/release-policy.mjs > scripts/release-policy.mjs
+          else
+            pnpm exec changeset status --output "$RUNNER_TEMP/changesets.json"
+          fi
+          node scripts/plan-release.mjs "$RUNNER_TEMP/changesets.json"
+
+  version:
+    name: Create or update release PR
+    needs: plan
+    if: needs.plan.outputs.mode == 'version'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - uses: changesets/action/version@v2
+        with:
+          script: pnpm release:version
+          commit-message: 'chore: version packages'
+          pr-title: 'chore: release next-bundle-explorer'
+          pr-base-branch: main
+
   validate:
     name: Validate release
+    needs: plan
+    if: needs.plan.outputs.mode == 'publish' || needs.plan.outputs.mode == 'recover'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.release.outputs.version }}
@@ -35,13 +107,13 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ inputs.recover_existing && inputs.source_commit || github.sha }}
+          ref: ${{ needs.plan.outputs.source-commit }}
           fetch-depth: 0
           persist-credentials: false
       - name: Validate source and requested version
         id: release
         env:
-          REQUESTED_VERSION: ${{ inputs.version }}
+          REQUESTED_VERSION: ${{ needs.plan.outputs.version }}
           RELEASE_REF: ${{ github.ref }}
           RECOVER: ${{ inputs.recover_existing }}
           SOURCE_COMMIT: ${{ inputs.source_commit }}
@@ -109,7 +181,7 @@ jobs:
           npm publish "./release-artifact/next-bundle-explorer-${VERSION}.tgz" --access public --tag "$DIST_TAG" --provenance
   verify:
     name: Verify registry publication
-    needs: [validate, publish]
+    needs: [plan, validate, publish]
     if: ${{ always() && needs.validate.result == 'success' && (needs.publish.result == 'success' || (inputs.recover_existing && needs.publish.result == 'skipped')) }}
     runs-on: ubuntu-latest
     steps:
@@ -140,7 +212,7 @@ jobs:
                 echo "- npm: https://www.npmjs.com/package/next-bundle-explorer/v/${VERSION}"
                 echo "- Source commit: $SOURCE_COMMIT"
                 echo "- Release tag: v${VERSION}"
-                echo "- Create the matching GitHub release after verification: https://github.com/${GITHUB_REPOSITORY}/releases/new"
+                echo "- If GitHub release creation is blocked, create the matching release: https://github.com/${GITHUB_REPOSITORY}/releases/new"
               } >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
@@ -149,3 +221,38 @@ jobs:
           done
           echo "::error::Registry verification timed out. Retry verification, not npm publishing."
           exit 1
+
+  release:
+    name: Record GitHub release
+    needs: [plan, validate, verify]
+    if: ${{ always() && needs.verify.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create matching GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.validate.outputs.version }}
+          DIST_TAG: ${{ needs.validate.outputs.dist-tag }}
+          SOURCE_COMMIT: ${{ needs.validate.outputs.source-commit }}
+        run: |
+          tag="v${VERSION}"
+          if existing=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha 2>/dev/null); then
+            [ "$existing" = "$SOURCE_COMMIT" ] || { echo "::error::Existing tag points at a different commit"; exit 1; }
+          fi
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists."
+            exit 0
+          fi
+          flags=()
+          if [ "$DIST_TAG" != latest ]; then flags+=(--prerelease); fi
+          if result=$(gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$SOURCE_COMMIT" --title "$tag" --generate-notes "${flags[@]}" 2>&1); then
+            echo "$result"
+          elif [[ "$result" == *'HTTP 403'* ]]; then
+            echo "::warning::GitHub denied release creation; npm publication is verified. Create $tag at $SOURCE_COMMIT manually."
+            echo "GitHub denied release creation. [Create $tag manually](https://github.com/${GITHUB_REPOSITORY}/releases/new) at commit $SOURCE_COMMIT." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "$result"
+            exit 1
+          fi

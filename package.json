@@ -21,7 +21,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc -p tsconfig.core.json && tsc -p tsconfig.browser.json && tsc -p tsconfig.build.json --noEmit",
-    "test": "pnpm build && node --test test/architecture.test.mjs test/cli.test.mjs test/model.test.mjs test/domain.test.mjs",
+    "test": "pnpm build && node --test test/architecture.test.mjs test/cli.test.mjs test/model.test.mjs test/domain.test.mjs test/release.test.mjs",
     "check": "pnpm lint && pnpm test",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -29,7 +29,10 @@
     "test:browser": "pnpm build && node --test test/browser.test.mjs",
     "test:integration": "node scripts/smoke.mjs",
     "lint": "oxlint src bin ui test scripts",
-    "docs:screenshots": "pnpm build && node scripts/capture-docs.mjs"
+    "docs:screenshots": "pnpm build && node scripts/capture-docs.mjs",
+    "release": "changeset",
+    "release:status": "changeset status",
+    "release:version": "changeset version && prettier --write package.json CHANGELOG.md"
   },
   "keywords": [
     "nextjs",
@@ -48,6 +51,7 @@
     "url": "https://github.com/TheRoks/next-bundle-explorer/issues"
   },
   "devDependencies": {
+    "@changesets/cli": "^3.2.0",
     "@types/node": "^22.20.8",
     "esbuild": "^0.28.2",
     "oxlint": "^1.98.0",

@@ -34,4 +34,4 @@ The script builds the package, starts the local server, exercises the dashboard 
 
 ## Releases
 
-Maintainers follow the [release guide](docs/releasing.md). Ordinary pull requests and pushes to `main` never publish to npm.
+For user-facing fixes and features, run `pnpm release` and commit the generated changeset with your PR. The release PR is generated automatically after merge; merging that release PR triggers the verified npm publication. See the [release guide](docs/releasing.md).
