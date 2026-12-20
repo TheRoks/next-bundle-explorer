@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+### Patch Changes
+
+- 4f7004f: Automate versioning and changelog updates through Changesets release pull requests, with verified npm trusted publishing after merge.
+
 ## 0.3.0 — 2026-12-20
 
 - Add illustrated usage documentation and reproducible screenshots.
