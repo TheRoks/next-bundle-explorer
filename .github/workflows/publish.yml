@@ -145,7 +145,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
       - run: pnpm check
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install chromium
       - run: pnpm test:browser
       - run: pnpm test:integration 16.5.0
       - run: pnpm test:integration 16.5.3
