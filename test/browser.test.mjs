@@ -51,6 +51,9 @@ test('dashboard compares, filters, inspects, records evidence and imports data',
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(url);
+  await page.waitForFunction(() =>
+    document.getElementById('row-count')?.textContent?.includes('2 of 2'),
+  );
   await page.locator('[data-data-view=treemap]').click();
   await page.locator('#treemap-legend [data-tree-index]').first().click();
   assert.equal(await page.locator('#treemap-back').isVisible(), true);
