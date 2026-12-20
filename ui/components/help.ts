@@ -1,0 +1,9 @@
+const formats =
+  '<ul class="formats">' +
+  '<li><strong>Next.js 16.5.x Turbopack graph.</strong> Use the JSONL export for modules, direct importers, and chunk groups. Gzip files work too.<pre>pnpm exec next analyze --output --snapshot before\npnpm exec next analyze export --snapshot before &gt; before.jsonl</pre></li>' +
+  '<li><strong>Next.js route diagnostics.</strong> Import <code>.next/diagnostics/route-bundle-stats.json</code> from a production build by itself, or alongside the graph from the same source and configuration. Paths must match. The diagnostic supplies a build-time route total and chunk list.</li>' +
+  '<li><strong>Webpack client stats JSON.</strong> Use client compilation stats with <code>entrypoints</code>, <code>assets</code>, <code>chunks</code>, <code>modules</code>, and <code>reasons</code>. Export stats JSON from Webpack or use <code>generateStatsFile</code> in Webpack Bundle Analyzer.</li>' +
+  '<li><strong>Explorer JSON.</strong> Each route has a path and a chunk array. Module entries can include <code>path</code>, <code>lazy</code>, <code>rendered</code>, <code>component</code>, <code>bytes</code>, and <code>imports</code>. A chunk can also include <code>key</code> for matching hashed filenames, <code>gzipBytes</code>, and <code>observed</code>.<pre>{ "name": "Build A", "routes": [{ "path": "/", "chunks": [{ "file": "static/chunks/widget.js", "bytes": 32000, "phase": "initial", "modules": [{ "path": "src/components/Widget.tsx", "lazy": true, "rendered": false }] }] }] }</pre>Use phase <code>observed</code>, <code>initial</code>, <code>bootstrap</code>, <code>render</code>, <code>async</code>, or <code>unknown</code>.</li></ul>';
+export function initializeHelp() {
+  for (const element of document.querySelectorAll('[data-formats]')) element.innerHTML = formats;
+}

@@ -1,0 +1,202 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { normalize } from '../dist/src/infrastructure/formats/explorer.js';
+import { parse } from '../dist/src/infrastructure/formats/parse.js';
+import { observedAssets } from '../dist/src/infrastructure/formats/har.js';
+import { compare } from '../dist/src/domain/comparison.js';
+import { findSuspects } from '../dist/src/domain/suspects.js';
+import { applyEvidence, matchObservedAssets, EMPTY_EVIDENCE } from '../dist/src/domain/evidence.js';
+import { ExplorerSession } from '../dist/src/application/session.js';
+import {
+  compareSelections,
+  filterRows,
+  summarize,
+  paginate,
+} from '../dist/src/application/read-model.js';
+import { loadBuilds } from '../dist/src/application/snapshots.js';
+
+const widget = 'src/components/Widget.tsx';
+const file = 'static/chunks/widget.js';
+const makeBuild = (name = 'fixture', size = 100) =>
+  normalize({
+    name,
+    routes: [
+      {
+        path: '/',
+        chunks: [{ file, phase: 'render', bytes: size, modules: [{ path: widget, lazy: true }] }],
+      },
+      { path: '/other', chunks: [{ file: 'static/chunks/other.js', phase: 'initial', bytes: 10 }] },
+    ],
+  });
+
+test('rejects malformed routes and chunks at input boundaries', () => {
+  assert.throws(() => normalize({ routes: [null] }), /path and a chunks array/);
+  assert.throws(() => normalize({ routes: [{ path: '/', chunks: [null] }] }), /chunk filename/);
+  assert.throws(
+    () =>
+      normalize({
+        routes: [
+          { path: '/', chunks: [] },
+          { path: '/', chunks: [] },
+        ],
+      }),
+    /unique/,
+  );
+  assert.throws(
+    () =>
+      parse(
+        JSON.stringify([
+          { type: 'meta', schema_version: 1 },
+          { type: 'output', route: '/' },
+        ]),
+      ),
+    /filename/,
+  );
+  assert.throws(
+    () => parse(JSON.stringify([{ type: 'meta', schema_version: 1 }, null])),
+    /unknown record type/,
+  );
+});
+
+test('normalizes unknown values without unchecked casts or invented sizes', () => {
+  const build = normalize({
+    name: 42,
+    nextVersion: '16.5.3',
+    routes: [
+      {
+        path: '/',
+        chunks: [{ file, phase: 'bogus', bytes: -1, gzipBytes: '3', modules: [null, 42, widget] }],
+      },
+    ],
+  });
+  const chunk = build.routes[0].chunks[0];
+  assert.equal(build.name, '');
+  assert.equal(build.nextVersion, '16.5.3');
+  assert.equal(chunk.phase, 'unknown');
+  assert.equal(chunk.sizes.raw, null);
+  assert.equal(chunk.sizes.gzip, null);
+  assert.equal(chunk.modules.length, 1);
+});
+
+test('reserves exact filename matches and refuses ambiguous module identities', () => {
+  const route = makeBuild().routes[0];
+  const duplicate = {
+    ...route,
+    chunks: [...route.chunks, { ...route.chunks[0], file: 'static/chunks/another.js' }],
+  };
+  const renamed = { ...route, chunks: [{ ...route.chunks[0], file: 'static/chunks/new.js' }] };
+  assert.equal(compare(duplicate, renamed)[0].baseline, null);
+  const target = {
+    ...route,
+    chunks: [{ ...route.chunks[0], file: 'static/chunks/new.js' }, route.chunks[0]],
+  };
+  const pairs = compare(route, target);
+  assert.equal(pairs[0].baseline, null);
+  assert.equal(pairs[1].match, 'File path');
+});
+
+test('blank evidence clears observations; HAR excludes failed requests and malformed entries', () => {
+  const route = makeBuild().routes[0];
+  assert.deepEqual(observedAssets('  \n\t'), []);
+  const har = JSON.stringify({
+    log: {
+      entries: [
+        null,
+        {
+          request: { url: 'https://example.test/_next/' + file + '?v=1' },
+          response: { status: 200 },
+        },
+        { request: { url: 'https://example.test/missing.js' }, response: { status: 404 } },
+        { request: { url: 'https://example.test/wrong.js' }, response: { status: '200' } },
+      ],
+    },
+  });
+  assert.deepEqual(observedAssets(har), [file]);
+  assert.deepEqual(matchObservedAssets(route, ['widget.js']), [file]);
+  const ambiguous = {
+    ...route,
+    chunks: [...route.chunks, { ...route.chunks[0], file: 'static/chunks/other/widget.js' }],
+  };
+  assert.throws(() => matchObservedAssets(ambiguous, ['widget.js']), /No request matched/);
+  const annotated = applyEvidence(route, { ...EMPTY_EVIDENCE, observed: [file], absent: [widget] });
+  assert.equal(findSuspects(annotated.chunks[0])[0].strength, 3);
+  assert.equal(route.chunks[0].observed, false);
+  const unknown = applyEvidence(route, {
+    ...EMPTY_EVIDENCE,
+    absent: [widget],
+    overrides: { [widget]: null },
+  });
+  assert.equal(unknown.chunks[0].modules[0].rendered, null);
+  assert.equal(applyEvidence(route, EMPTY_EVIDENCE), route);
+});
+
+test('session keeps annotations scoped to build and route, filters results, and swaps selection', () => {
+  const session = new ExplorerSession([makeBuild('Before', 100), makeBuild('After', 200)]);
+  const initial = session.select();
+  session.saveEvidence(initial.target, { ...EMPTY_EVIDENCE, observed: [file], absent: [widget] });
+  let model = compareSelections(session.select(), 'raw');
+  assert.equal(model.ranked[0].strength, 3);
+  assert.equal(model.rows[0].delta, 100);
+  assert.equal(model.rows[0].baselineHits[0].strength, 1);
+  assert.equal(
+    filterRows(model.rows, { search: 'Widget', sort: 'size', filter: 'suspect' }).length,
+    1,
+  );
+  session.selectRoute('target', '/other');
+  model = compareSelections(session.select(), 'raw');
+  assert.equal(model.ranked.length, 0);
+  session.swap();
+  assert.equal(session.select().baseline.route.path, '/other');
+  session.add(makeBuild('Imported'), '');
+  assert.equal(session.select().target.build.name, 'Imported');
+});
+
+test('snapshot use case depends on an injected source; rejects diagnostics before export', async () => {
+  let exported = 0;
+  const source = {
+    version: '16.5.3',
+    list: async () => [{ name: 'new' }, { name: 'old' }],
+    export: async (snapshot) => {
+      exported++;
+      return makeBuild(snapshot.name);
+    },
+  };
+  await assert.rejects(
+    loadBuilds(source, { names: [], diagnostics: async () => makeBuild() }),
+    /exactly one/,
+  );
+  assert.equal(exported, 0);
+  const builds = await loadBuilds(source, { names: [] });
+  assert.deepEqual(
+    builds.map((build) => build.name),
+    ['old', 'new'],
+  );
+});
+
+test('accepts webpack client stats and detects dynamic reasons', () => {
+  const build = parse(
+    JSON.stringify({
+      entrypoints: { 'app/page': { chunks: [1] } },
+      assets: [{ name: file, size: 12 }],
+      chunks: [
+        { id: 1, files: [file], initial: true, children: [2] },
+        { id: 2, files: ['static/chunks/lazy.js'], initial: false },
+      ],
+      modules: [
+        { name: widget, chunks: [1], reasons: [{ moduleName: 'registry', type: 'import()' }] },
+      ],
+    }),
+  );
+  assert.equal(build.routes[0].path, '/');
+  assert.equal(build.routes[0].chunks[0].sizes.stat, 12);
+  assert.equal(build.routes[0].chunks[0].modules[0].lazy, true);
+  assert.equal(build.routes[0].chunks[1].phase, 'async');
+});
+
+test('summary suppresses incomparable deltas and pagination clamps requested pages', () => {
+  const session = new ExplorerSession([makeBuild('Before', 100), makeBuild('After', 200)]);
+  const model = compareSelections(session.select(), 'raw');
+  assert.equal(summarize(model, 'raw', 'all').delta, 100);
+  assert.equal(summarize(model, 'gzip', 'all').delta, null);
+  assert.deepEqual(paginate([1, 2, 3], 99, 2), { page: 1, pages: 2, items: [3], count: 3 });
+});

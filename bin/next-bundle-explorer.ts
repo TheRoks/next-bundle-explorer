@@ -2,12 +2,15 @@
 import { parseArgs } from 'node:util';
 import { resolve } from 'node:path';
 import { readFile } from 'node:fs/promises';
-import { resolveNext, snapshots, selectSnapshots, exportSnapshot } from '../src/analyzer.js';
-import { openBrowser, startServer } from '../src/server.js';
-import { combine, parse } from '../ui/model.js';
+import { createSnapshotSource } from '../src/infrastructure/node/next.js';
+import { loadBuilds } from '../src/application/snapshots.js';
+import { startServer } from '../src/infrastructure/node/server.js';
+import { openBrowser } from '../src/infrastructure/node/browser.js';
+import { parse } from '../src/infrastructure/formats/parse.js';
+import { errorMessage, parseJson, record } from '../src/infrastructure/formats/json.js';
 
-const version = JSON.parse(
-  await readFile(new URL('../../package.json', import.meta.url), 'utf8'),
+const version = record(
+  parseJson(await readFile(new URL('../../package.json', import.meta.url), 'utf8')),
 ).version;
 const help = `Next.js Bundle Explorer ${version}
 
@@ -50,10 +53,9 @@ async function main() {
   if (!['serve', 'list'].includes(command) || positionals.length > 1)
     throw new Error('Unknown command. Use --help.');
   const project = resolve(values.project);
-  const next = resolveNext(project);
-  const history = await snapshots(project, values['dist-dir']);
+  const source = createSnapshotSource(project, values['dist-dir']);
   if (command === 'list') {
-    for (const item of history)
+    for (const item of await source.list())
       console.log(
         [
           item.name,
@@ -70,28 +72,18 @@ async function main() {
   if (!/^\d+$/.test(values.port) || !Number.isInteger(port) || port < 0 || port > 65535)
     throw new Error('Port must be an integer from 0 to 65535.');
   if (values.route && !values.route.startsWith('/')) throw new Error('Route must start with /.');
-  const selected = selectSnapshots(history, values.snapshot);
-  if (values.diagnostics && selected.length !== 1)
-    throw new Error('--diagnostics requires exactly one selected snapshot from the same build.');
-  const builds = [];
-  for (const snapshot of selected) {
-    console.log('Reading Next.js ' + next.version + ' snapshot: ' + snapshot.name);
-    let build = await exportSnapshot({
-      next,
-      project,
-      distDir: values['dist-dir'],
-      snapshot,
+  const diagnosticsFile = values.diagnostics;
+  const builds = await loadBuilds(
+    source,
+    {
+      names: values.snapshot,
       route: values.route,
-    });
-    if (values.diagnostics) {
-      const diagnostic = parse(await readFile(resolve(project, values.diagnostics), 'utf8'));
-      if (diagnostic.format !== 'Next.js route diagnostics')
-        throw new Error('--diagnostics must be Next.js route-bundle-stats.json.');
-      build = combine([build, diagnostic], build.name);
-      if (values.route) build.routes = build.routes.filter((route) => route.path === values.route);
-    }
-    builds.push(build);
-  }
+      diagnostics: diagnosticsFile
+        ? async () => parse(await readFile(resolve(project, diagnosticsFile), 'utf8'))
+        : undefined,
+    },
+    (snapshot) => console.log('Reading Next.js ' + source.version + ' snapshot: ' + snapshot.name),
+  );
   const { server, url } = await startServer(builds, port);
   console.log('Bundle Explorer: ' + url + '\nPress Ctrl+C to stop.');
   if (!values['no-open']) openBrowser(url);
@@ -103,7 +95,7 @@ async function main() {
   process.once('SIGTERM', stop);
 }
 
-main().catch((error) => {
-  console.error('Bundle Explorer: ' + error.message);
+main().catch((error: unknown) => {
+  console.error('Bundle Explorer: ' + errorMessage(error));
   process.exitCode = 1;
 });

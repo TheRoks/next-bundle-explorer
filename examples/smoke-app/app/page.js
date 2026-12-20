@@ -1,12 +1,12 @@
 import dynamic from 'next/dynamic';
 
-const LazyWidget = dynamic(() => import('./components/SitecoreWidget'));
+const DeferredWidget = dynamic(() => import('./components/LazyWidget'));
 
 export default function Page() {
   return (
     <main>
       <h1>Home</h1>
-      {process.env.SHOW_WIDGET === 'yes' && <LazyWidget />}
+      {process.env.SHOW_WIDGET === 'yes' && <DeferredWidget />}
     </main>
   );
 }

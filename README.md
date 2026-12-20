@@ -26,7 +26,7 @@ pnpm pack
 From your Next.js application:
 
 ```sh
-pnpm add -D /absolute/path/next-bundle-explorer-0.2.0.tgz
+pnpm add -D /absolute/path/next-bundle-explorer-0.3.0.tgz
 ```
 
 For local development, build the source first with `pnpm build`, then use `pnpm add -D /absolute/path/to/next-bundle-explorer`. Use an absolute path to the package or tarball in a monorepo. The CLI resolves Next.js from the application directory, so run from the app (or use `--project`).
@@ -95,7 +95,7 @@ For a custom distDir: `pnpm exec next-bundle-explorer --project apps/my-app --di
 - Inspect chunk group types, module membership, source attribution and direct importers.
 - Search module paths and filenames, filter by load phase or suspects, and sort by size or delta.
 - Inspect lazy imports across Next.js server/client module variants. The parser follows indexed asynchronous targets through actual same-source synchronous edges and limits import evidence to route-reachable modules when the route has typed roots.
-- Focus on expected lazy Sitecore component paths using comma-separated fragments in **Route evidence**.
+- Focus on expected lazy component paths using comma-separated fragments in **Route evidence**.
 - Paste a cold-navigation HAR (or initial chunk URLs) and identify components absent from the render. The ranking distinguishes observed eager loads, build-listed candidates, and render-dependent candidates. You can set render status in the module inspector.
 - Import additional Next.js graph JSONL (including gzip), matching route diagnostics, Webpack client stats or normalized Explorer JSON through the UI.
 
@@ -118,7 +118,7 @@ pnpm test:integration 16.5.3
 pnpm pack
 ```
 
-Tests cover the graph parser, cross-layer dynamic target matching, route-scoped evidence, comparisons, snapshot selection, and the HTTP server. The integration recipe in `examples/smoke-app/` reproduces the Next.js 16.5.3 scenario.
+Tests cover domain invariants, malformed inputs, graph reachability, Webpack compatibility, route-scoped evidence, snapshot selection, architecture boundaries, the HTTP server, and browser interactions. The integration recipe in `examples/smoke-app/` reproduces the Next.js 16.5.3 scenario.
 
 ## Next.js compatibility
 
@@ -126,14 +126,27 @@ The supported range is `>=16.5.0 <16.6.0`. The CLI uses the installed Next.js ex
 
 ## Architecture
 
-- `bin/`: TypeScript command entry point and argument validation.
-- `src/`: native Next.js snapshot adapter and private loopback HTTP server.
-- `ui/`: strict TypeScript data model, comparisons, evidence ranking and lightweight browser dashboard. No framework or runtime UI dependencies.
-- `test/`: Node.js unit and security checks plus Playwright browser interaction tests.
-- `examples/smoke-app/`: minimal synthetic Next.js App Router application.
-- `scripts/`: compile assets and run native analyzer compatibility checks.
+The explorer is organized around an immutable bundle-analysis domain. The CLI and dashboard are two delivery mechanisms for the same model.
 
-Only compiled JavaScript and static assets are packaged. No user snapshots or application data are included.
+```text
+bin/                  CLI composition root
+ui/                   Browser composition root and view components
+  components/         Summary, chart, table, inspector, suspects
+src/
+  domain/             Bundle, route, chunk, module and evidence model;
+                      comparison, attribution totals and suspect rules
+  application/        Snapshot-source port, load-builds use case,
+                      session aggregate and comparison read models
+  infrastructure/
+    formats/          JSON/JSONL, Turbopack, Webpack, diagnostics and HAR adapters
+    node/             Next.js process adapter, loopback HTTP and browser launcher
+test/                 Unit, architecture and browser regression tests
+examples/smoke-app/   Synthetic Next.js App Router application
+```
+
+Dependency direction is inward: the domain has no framework, filesystem, network or browser dependency; the application depends only on the domain; adapters translate external data into the normalized model. See [docs/architecture.md](docs/architecture.md) for invariants, extension points and testing practices.
+
+The package uses strict TypeScript with separate environment-specific compiler configurations. The lightweight dashboard is bundled with esbuild at build time; there are no added runtime packages. Only compiled JavaScript and static assets are packaged. No user snapshots or application data are included.
 
 ## Contributing and license
 

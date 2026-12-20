@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { request } from 'node:http';
-import { selectSnapshots } from '../dist/src/analyzer.js';
-import { startServer } from '../dist/src/server.js';
+import { selectSnapshots } from '../dist/src/application/snapshots.js';
+import { startServer } from '../dist/src/infrastructure/node/server.js';
 
 test('selects latest two in baseline/target order and validates explicit names', () => {
   const history = [{ name: 'new' }, { name: 'old' }, { name: 'older' }];

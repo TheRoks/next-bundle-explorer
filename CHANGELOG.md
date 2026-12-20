@@ -1,6 +1,17 @@
 # Changelog
 
-## 0.2.0 — Unreleased
+## 0.3.0 — Unreleased
+
+- Separate immutable bundle domain, application use cases and platform-specific adapters.
+- Decode untrusted exports through validated, format-specific boundaries with discriminated graph records.
+- Enforce strict indexed access, exact optional properties, unused-code checks and environment-specific type checking.
+- Split dashboard components, isolate session state and extract pure read models.
+- Add Oxlint correctness and suspicious-code checks, including bans on explicit any and non-null assertions.
+- Add architecture, malformed-input, comparison, and evidence regression coverage.
+- Fix clearing blank observations and distinguish explicit unknown render annotations.
+- Use framework- and vendor-neutral examples and documentation.
+
+## 0.2.0
 
 - Port the executable, analyzer adapter, HTTP server and browser dashboard to strict TypeScript.
 - Add a reproducible build, browser tests, Next.js compatibility smoke tests and GitHub Actions CI.

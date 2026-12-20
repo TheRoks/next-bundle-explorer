@@ -1,13 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  parseGraph,
-  compare,
-  findSuspects,
-  routeTotals,
-  combine,
-  parse,
-} from '../dist/ui/model.js';
+import { parseGraph } from '../dist/src/infrastructure/formats/turbopack/project.js';
+import { parse } from '../dist/src/infrastructure/formats/parse.js';
+import { compare } from '../dist/src/domain/comparison.js';
+import { findSuspects } from '../dist/src/domain/suspects.js';
+import { routeTotals } from '../dist/src/domain/totals.js';
+import { combine } from '../dist/src/domain/merge.js';
 
 const file = '[client-fs]/_next/static/chunks/widget.js';
 const server = 'widget [app-rsc]';

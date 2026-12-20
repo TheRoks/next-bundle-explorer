@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex,nofollow" />
     <meta
       name="description"
-      content="Compare Next.js App Router builds and investigate eager Sitecore component chunks."
+      content="Compare Next.js App Router builds and investigate eager lazy-component chunks."
     />
     <meta
       http-equiv="Content-Security-Policy"
@@ -34,9 +34,7 @@
       <section class="intro">
         <div class="eyebrow"><span></span> APP ROUTER BUNDLE ANALYSIS</div>
         <h1>Bundle Explorer</h1>
-        <p>
-          Compare routes and builds to find lazy Sitecore components in the initial client payload.
-        </p>
+        <p>Compare routes and builds to find lazy components in the initial client payload.</p>
       </section>
       <section class="comparison" aria-label="Comparison controls">
         <div class="control-set">
@@ -236,7 +234,7 @@
         </div>
         <label class="field"
           >Expected lazy component paths
-          <input id="patterns" placeholder="e.g. /sitecore/components/, rendering-map" /><small
+          <input id="patterns" placeholder="e.g. /components/, rendering-map" /><small
             >Comma-separated path fragments. These matches are treated as hypotheses when import
             evidence is missing. Explicit eager declarations take precedence.</small
           ></label
@@ -258,7 +256,7 @@
           <textarea
             id="absent"
             rows="4"
-            placeholder="One exact module path, component name, or explicit Sitecore component label per line"
+            placeholder="One exact module path, component name, or explicit component label per line"
           ></textarea
           ><small
             >Use the same URL, content variant, and render conditions as the network capture. You

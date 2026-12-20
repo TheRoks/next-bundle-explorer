@@ -63,12 +63,10 @@ try {
   const insurance = build.routes.find((route) => route.path === '/insurance');
   assert(home && insurance);
   assert(
-    home.chunks.some((chunk) =>
-      chunk.modules.some((m) => m.path.includes('SitecoreWidget') && m.lazy),
-    ),
+    home.chunks.some((chunk) => chunk.modules.some((m) => m.path.includes('LazyWidget') && m.lazy)),
   );
   assert(
-    insurance.chunks.some((chunk) => chunk.modules.some((m) => m.path.includes('SitecoreWidget'))),
+    insurance.chunks.some((chunk) => chunk.modules.some((m) => m.path.includes('LazyWidget'))),
   );
   assert.equal((await fetch(url)).status, 200);
   console.log(

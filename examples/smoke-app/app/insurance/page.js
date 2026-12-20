@@ -1,8 +1,8 @@
-import SitecoreWidget from '../components/SitecoreWidget';
+import LazyWidget from '../components/LazyWidget';
 export default function Insurance() {
   return (
     <main>
-      <SitecoreWidget />
+      <LazyWidget />
     </main>
   );
 }

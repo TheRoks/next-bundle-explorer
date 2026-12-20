@@ -1,0 +1,99 @@
+import type { Build, RenderStatus } from '../domain/bundle.js';
+import { applyEvidence, EMPTY_EVIDENCE, type RouteEvidence } from '../domain/evidence.js';
+import type { BuildEntry, Selected, Selection, Side, State } from './explorer.js';
+
+/** A session aggregate owns imported builds, route selection and per-route observations. */
+export class ExplorerSession {
+  readonly #builds: BuildEntry[];
+  readonly #evidence = new Map<string, RouteEvidence>();
+  readonly #state: { -readonly [K in keyof State]: State[K] };
+
+  constructor(builds: readonly Build[]) {
+    this.#builds = builds.map((build, index) => ({ ...build, id: 'snapshot-' + index }));
+    if (this.#builds.some((build) => !build.routes.length))
+      throw new Error('A build must contain at least one route.');
+    const first = this.#builds[0],
+      last = this.#builds.at(-1);
+    if (!first || !last) throw new Error('No snapshots were loaded.');
+    this.#state = {
+      baseline: first.id,
+      target: last.id,
+      baselineRoute: '/',
+      targetRoute: '/',
+      metric: 'raw',
+      scope: 'all',
+      filter: 'all',
+      search: '',
+      sort: 'size',
+      page: 0,
+    };
+  }
+  get state(): State {
+    return this.#state;
+  }
+  get builds(): readonly BuildEntry[] {
+    return this.#builds;
+  }
+  selectBuild(side: Side, id: string): void {
+    if (!this.#builds.some((build) => build.id === id)) throw new Error('Unknown build selection.');
+    this.#state[side] = id;
+    this.selection(side);
+  }
+  selectRoute(side: Side, path: string): void {
+    const build = this.#builds.find((candidate) => candidate.id === this.#state[side]);
+    if (!build?.routes.some((route) => route.path === path))
+      throw new Error('Unknown route selection.');
+    this.#state[`${side}Route`] = path;
+  }
+  setView(
+    patch: Partial<Pick<State, 'metric' | 'scope' | 'filter' | 'search' | 'sort' | 'page'>>,
+  ): void {
+    Object.assign(this.#state, patch);
+  }
+  private key(build: string, path: string): string {
+    return JSON.stringify([build, path]);
+  }
+  private selection(side: Side): Selection {
+    const build = this.#builds.find((candidate) => candidate.id === this.#state[side]);
+    if (!build) throw new Error('Unknown build selection.');
+    const key = `${side}Route` as const;
+    const route =
+      build.routes.find((candidate) => candidate.path === this.#state[key]) ?? build.routes[0];
+    if (!route) throw new Error('Selected build has no routes.');
+    this.#state[key] = route.path;
+    const saved = this.#evidence.get(this.key(build.id, route.path)) ?? EMPTY_EVIDENCE;
+    return { build, saved, route: applyEvidence(route, saved) };
+  }
+  select(): Selected {
+    return { baseline: this.selection('baseline'), target: this.selection('target') };
+  }
+  add(build: Build, fallbackName: string): void {
+    if (!build.routes.length) throw new Error('A build must contain at least one route.');
+    const id = 'build-' + this.#builds.length;
+    this.#builds.push({
+      ...build,
+      id,
+      name: build.name || fallbackName || 'Build ' + (this.#builds.length + 1),
+    });
+    this.#state.baseline = this.#state.target;
+    this.#state.target = id;
+    this.#state.baselineRoute = this.#state.targetRoute;
+    this.#state.filter = 'all';
+    this.#state.search = '';
+    this.#state.page = 0;
+  }
+  saveEvidence(selection: Selection, evidence: RouteEvidence): void {
+    this.#evidence.set(this.key(selection.build.id, selection.route.path), evidence);
+  }
+  recordRenderStatus(selection: Selection, path: string, rendered: RenderStatus): void {
+    this.saveEvidence(selection, {
+      ...selection.saved,
+      overrides: { ...selection.saved.overrides, [path]: rendered },
+    });
+  }
+  swap(): void {
+    const state = this.#state;
+    [state.baseline, state.target] = [state.target, state.baseline];
+    [state.baselineRoute, state.targetRoute] = [state.targetRoute, state.baselineRoute];
+  }
+}

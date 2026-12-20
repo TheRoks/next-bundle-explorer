@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { gzipSync } from 'node:zlib';
 import { chromium } from 'playwright';
-import { parse } from '../dist/ui/model.js';
-import { startServer } from '../dist/src/server.js';
+import { parse } from '../dist/src/infrastructure/formats/parse.js';
+import { startServer } from '../dist/src/infrastructure/node/server.js';
 
-const widget = 'src/sitecore/Widget.tsx';
+const widget = 'src/components/Widget.tsx';
 const createBuild = (name, bytes) =>
   parse(
     JSON.stringify({
@@ -69,6 +70,15 @@ test('dashboard compares, filters, inspects, records evidence and imports data',
   await page.locator('#absent').fill(widget);
   await page.locator('#evidence-form button[type=submit]').click();
   assert.match(await page.locator('#suspect-list').innerText(), /Observed eager/);
+  await page.locator('#evidence').click();
+  await page.locator('#observed').fill('');
+  await page.locator('#absent').fill('');
+  await page.locator('#evidence-form button[type=submit]').click();
+  assert.doesNotMatch(await page.locator('#suspect-list').innerText(), /Observed eager/);
+  await page.locator('#evidence').click();
+  await page.locator('#observed').fill('static/chunks/widget.js');
+  await page.locator('#absent').fill(widget);
+  await page.locator('#evidence-form button[type=submit]').click();
   await page.locator('#show-suspects').click();
   assert.match(await page.locator('#row-count').textContent(), /1 of 2/);
   await page.locator('#target-route').selectOption('/insurance');
@@ -89,5 +99,26 @@ test('dashboard compares, filters, inspects, records evidence and imports data',
     document.querySelector('#target-build').selectedOptions[0].textContent.includes('Imported'),
   );
   assert.match(await page.locator('#rows').innerText(), /new.js/);
+  await page.locator('#open-import').click();
+  await page.locator('#files').setInputFiles({
+    name: 'compressed.json.gz',
+    mimeType: 'application/gzip',
+    buffer: gzipSync(
+      JSON.stringify({
+        name: 'Compressed',
+        routes: [
+          {
+            path: '/',
+            chunks: [{ file: 'static/chunks/compressed.js', phase: 'initial', bytes: 1024 }],
+          },
+        ],
+      }),
+    ),
+  });
+  await page.locator('#submit-import').click();
+  await page.waitForFunction(() =>
+    document.querySelector('#target-build').selectedOptions[0].textContent.includes('Compressed'),
+  );
+  assert.match(await page.locator('#rows').innerText(), /compressed.js/);
   assert.deepEqual(errors, []);
 });

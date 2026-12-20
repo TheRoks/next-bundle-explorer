@@ -3,15 +3,11 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { resolve, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
-import type { Build } from '../ui/types.js';
-import { parseGraph } from '../ui/model.js';
+import type { Build } from '../../domain/bundle.js';
+import type { Snapshot, SnapshotSource } from '../../application/snapshots.js';
+import { bytes, errorMessage, optionalString, parseJson, record } from '../formats/json.js';
+import { parseGraph } from '../formats/turbopack/project.js';
 
-export interface Snapshot {
-  name: string;
-  nextVersion?: string;
-  createdAt?: string;
-  routeCount?: number;
-}
 export interface NextInstallation {
   version: string;
   cli: string;
@@ -21,7 +17,7 @@ interface ExportOptions {
   project: string;
   distDir: string;
   snapshot: Snapshot;
-  route?: string;
+  route?: string | undefined;
 }
 export function resolveNext(project: string): NextInstallation {
   const require = createRequire(join(project, 'package.json'));
@@ -33,60 +29,59 @@ export function resolveNext(project: string): NextInstallation {
       'Next.js was not found from ' + project + '. Run from a Next.js app or pass --project.',
     );
   }
-  const { version, bin } = require(manifest) as { version: string; bin: string | { next: string } };
-  if (!/^16\.5\.\d+$/.test(version)) {
+  const data: unknown = require(manifest);
+  const { version, bin } = record(data);
+  const command = typeof bin === 'string' ? bin : record(bin).next;
+  if (typeof version !== 'string' || !/^16\.5\.\d+$/.test(version)) {
     throw new Error('Expected stable Next.js 16.5.x in the selected app; found ' + version + '.');
   }
-  return { version, cli: resolve(dirname(manifest), typeof bin === 'string' ? bin : bin.next) };
+  if (typeof command !== 'string')
+    throw new Error('Next.js executable was not found in the installed package.');
+  return { version, cli: resolve(dirname(manifest), command) };
 }
 
 export async function snapshots(project: string, distDir: string): Promise<Snapshot[]> {
   const history = resolve(project, distDir, 'diagnostics/analyze/history/history.json');
-  let data: { snapshots?: Snapshot[] };
+  let data: unknown;
   try {
-    data = JSON.parse(await readFile(history, 'utf8'));
+    data = parseJson(await readFile(history, 'utf8'));
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT') {
       throw new Error(
         'No analyzer snapshots found at ' +
           history +
           '. Run "pnpm exec next analyze --output --snapshot before" in the app first. Set --dist-dir for a custom distDir.',
+        { cause: error },
       );
     }
-    throw new Error(
-      'Cannot read analyzer history: ' + (error instanceof Error ? error.message : String(error)),
-    );
+    throw new Error('Cannot read analyzer history: ' + errorMessage(error), { cause: error });
   }
-  if (
-    !Array.isArray(data.snapshots) ||
-    !data.snapshots.length ||
-    data.snapshots.some((item) => typeof item?.name !== 'string')
-  ) {
+  const entries = record(data).snapshots;
+  if (!Array.isArray(entries) || !entries.length)
     throw new Error('Analyzer history has no readable snapshots.');
-  }
-  return data.snapshots;
+  return entries.map((value) => {
+    const item = record(value);
+    const name = optionalString(item.name);
+    if (!name) throw new Error('Analyzer history has an invalid snapshot name.');
+    const nextVersion = optionalString(item.nextVersion);
+    const createdAt = optionalString(item.createdAt);
+    const routeCount = bytes(item.routeCount);
+    return {
+      name,
+      ...(nextVersion ? { nextVersion } : {}),
+      ...(createdAt ? { createdAt } : {}),
+      ...(routeCount !== null ? { routeCount } : {}),
+    };
+  });
 }
 
-export function selectSnapshots(history: Snapshot[], names: string[]): Snapshot[] {
-  const requested = names.length
-    ? names
-    : history
-        .slice(0, 2)
-        .reverse()
-        .map((item) => item.name);
-  if (new Set(requested).size !== requested.length)
-    throw new Error('Snapshot names must be distinct.');
-  return requested.map((name) => {
-    const snapshot = history.find((item) => item.name === name);
-    if (!snapshot)
-      throw new Error(
-        'Snapshot "' +
-          name +
-          '" was not found. Available: ' +
-          history.map((item) => item.name).join(', '),
-      );
-    return snapshot;
-  });
+export function createSnapshotSource(project: string, distDir: string): SnapshotSource {
+  const next = resolveNext(project);
+  return {
+    version: next.version,
+    list: () => snapshots(project, distDir),
+    export: (snapshot, route) => exportSnapshot({ next, project, distDir, snapshot, route }),
+  };
 }
 
 export async function exportSnapshot({
@@ -124,7 +119,7 @@ export async function exportSnapshot({
       lineNumber++;
       if (!line.trim()) continue;
       try {
-        records.push(JSON.parse(line));
+        records.push(parseJson(line));
       } catch {
         throw new Error(
           'Invalid analyzer JSONL at line ' + lineNumber + ' in "' + snapshot.name + '".',
