@@ -1,0 +1,308 @@
+# Usage guide
+
+[← Back to project](../README.md) · [Architecture](architecture.md)
+
+Next.js Bundle Explorer is a local companion to the official Turbopack analyzer. Use it to compare builds, understand client JavaScript composition, and investigate unexpected initial requests for dynamically imported components in the App Router.
+
+![Bundle Explorer comparing two builds of the products route, showing a 56 KiB increase, two suspect modules and the chunk table](images/dashboard.png)
+
+_The screenshots throughout this guide use fictional, reproducible example builds. The byte counts and component names illustrate the workflow; they are not results measured from a real application._
+
+## Contents
+
+- [Install the CLI](#1-install-the-cli)
+- [Capture or select builds](#2-capture-or-select-builds)
+- [Compare routes and builds](#3-compare-routes-and-builds)
+- [Investigate unexpectedly eager imports](#4-investigate-unexpectedly-eager-imports)
+- [Inspect chunks and importers](#5-inspect-chunks-and-importers)
+- [Import existing analysis data](#6-import-existing-analysis-data)
+- [Understand the evidence](#understand-the-evidence)
+- [CLI reference](#cli-reference)
+- [Troubleshooting](#privacy-and-troubleshooting)
+- [Reproduce the example](#reproduce-the-example)
+
+## 1. Install the CLI
+
+**Requirements:** Node.js 22.12 or newer, a Next.js 16.5.x application using Turbopack, and the pnpm version pinned in this project's `package.json` when building from source.
+
+The package is not yet published to npm. Build an installable tarball from the source repository:
+
+```sh
+git clone https://github.com/TheRoks/next-bundle-explorer.git
+cd next-bundle-explorer
+pnpm install --frozen-lockfile
+pnpm pack
+```
+
+Then, from your Next.js application directory, install the resulting tarball as a development dependency. Replace the path with the actual location of the package:
+
+```sh
+pnpm add -D /absolute/path/next-bundle-explorer-0.3.0.tgz
+pnpm exec next-bundle-explorer --help
+```
+
+No configuration changes or production instrumentation are needed. The explorer uses your application's installed Next.js executable and runs alongside, rather than inside, your application.
+
+## 2. Capture or select builds
+
+Capture a baseline using the native Next.js analyzer from your application directory:
+
+```sh
+pnpm exec next analyze --output --snapshot before
+```
+
+Make your application change, then capture a second snapshot under a different name:
+
+```sh
+pnpm exec next analyze --output --snapshot after
+```
+
+Start the explorer with the snapshots in comparison order (baseline first, target second):
+
+```sh
+pnpm exec next-bundle-explorer --snapshot before --snapshot after
+```
+
+The CLI exports the selected snapshots and starts a loopback-only server. It prints a URL such as `http://127.0.0.1:4001/` and opens your default browser. Use the actual URL printed by the CLI; the port is dynamically selected unless specified. The CLI stays running until you press `Ctrl+C`.
+
+To discover existing snapshots or simply open the two most recent ones:
+
+```sh
+pnpm exec next-bundle-explorer list
+pnpm exec next-bundle-explorer
+```
+
+If only one snapshot exists, it appears on both sides so you can compare routes within the same build. After recording another native snapshot, rerun the CLI to load it.
+
+### Add convenient package scripts
+
+In your application's `package.json`:
+
+```json
+{
+  "scripts": {
+    "analyze:capture": "next analyze --output",
+    "analyze:list": "next-bundle-explorer list",
+    "analyze:explore": "next-bundle-explorer"
+  }
+}
+```
+
+Run `pnpm analyze:capture --snapshot before` or `pnpm analyze:explore --snapshot before --snapshot after`.
+
+## 3. Compare routes and builds
+
+The **Baseline** and **Target** selectors are independent. Compare the same route across two builds to evaluate a code change, or select two routes in the same build to investigate route-specific dependencies. Use the swap button to reverse the comparison.
+
+For a before/after study:
+
+1. Select the baseline build and route, for example `Before change` and `/products`.
+2. Select the target build and the same route, `After change` and `/products`.
+3. Choose a size metric and keep the same metric throughout the comparison.
+4. In **Bundle composition**, choose **All client JS** to examine all listed client JavaScript, or **Initial candidates** to focus on observed, first-load and bootstrap chunks.
+
+The summary reports the applicable baseline and target totals, comparable change, matched/added/removed chunks, and suspect count. Click a segment of the composition chart to open the corresponding chunk. Orange segments highlight chunks containing suspect modules; they are not necessarily entirely avoidable.
+
+In the example above, all listed client JavaScript grows from 501.0 KiB to 557.0 KiB (+56.0 KiB, or 11.2%). That is an increase in listed uncompressed output, **not** an increase in measured network transfer or a guaranteed optimization opportunity.
+
+Hashed chunk names can change even when their contents remain related. The explorer first matches file paths, then explicit stable keys or unambiguous module sets, avoiding guesses when multiple matches are possible.
+
+## 4. Investigate unexpectedly eager imports
+
+The graph can identify asynchronous import relationships and output groups, but it does not prove which files the browser requested, or whether a component actually rendered. Combine build data with route-specific observations.
+
+### Capture a cold navigation
+
+1. Run the application from the same build as the target snapshot or an equivalent build with matching chunk paths and configuration.
+2. Open browser DevTools, select **Network**, disable the cache, clear the request list, and navigate directly to the target URL in a fresh session. Preserve only the relevant initial navigation requests.
+3. Wait for the initial rendering to settle without scrolling, clicking or triggering lazy features. Account for prefetching and any application-specific automatic requests. Record which components are absent in this exact content and render state.
+4. Copy the initial chunk filenames or URLs, or export the relevant network entries as a HAR (HTTP Archive). Prefer a sanitized HAR; it may contain sensitive URLs, headers or response data.
+
+The explorer does not infer a pre-interaction window from HAR timestamps. **You** define that window by capturing only the requests you verified as initial. For HAR input it considers successful HTTP responses (2xx or 304) and matches the normalized asset paths to known route chunks.
+
+### Add evidence
+
+Open **Route evidence** while the intended target build and route are selected.
+
+![Route evidence dialog containing expected lazy component names, four initial chunk paths, and two exact absent module paths](images/route-evidence.png)
+
+| Field                                     | What to provide                                                                                                                               |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Expected lazy component paths             | Comma-separated path fragments or component names. These supplement graph-based async import evidence; a pattern match alone is a hypothesis. |
+| Observed initial requests                 | A HAR copied as JSON, or one verified initial chunk filename or URL per line.                                                                 |
+| Components absent from the rendered route | One exact module path, component name or explicit component label per line. Record only components known to be absent in that capture.        |
+
+Select **Apply evidence**. The target's observed chunks and suspect ranking update together. Evidence is associated with the selected build and route; changing the target does not apply the annotations to unrelated routes. To annotate the other side, swap the comparison first.
+
+In this example, `ProductGallery` is dynamically imported, absent from the rendered route, and its containing chunk was recorded as an initial request. `PriceHistoryChart` is also absent, but its render-dependent chunk was not recorded in the request list. The gallery is therefore the higher-priority investigation, while the chart needs network verification.
+
+> Do not assume a component is absent merely because it is not visible on screen. Verify the actual rendered state, including conditional and hidden content.
+
+## 5. Inspect chunks and importers
+
+Select **View all** in **Biggest suspects** or the **Suspects** tab to narrow the chunk table to flagged target chunks. The other tabs show all chunks, initial candidates or other phases. Search by chunk filename, module path or importer; sort by largest size, biggest increase or filename.
+
+![Chunk explorer filtered to the gallery and charts chunks, with distinct load phases and before/after sizes](images/suspect-filter.png)
+
+Open a chunk by clicking its row or a chart segment. You can also click a suspect in the summary to open its inspector. Switch between **Baseline** and **Target** inside the inspector to examine each side of the match.
+
+![Chunk inspector for gallery-c92a.js showing ProductGallery, asynchronous importers and the Absent render-state selection](images/chunk-inspector.png)
+
+Expand a module to inspect its source path, available module size, lazy-import evidence and direct importers. The `ProductGallery` example points to `src/components/registry.ts`; inspect the analogous relationship in your own source code and follow its import chain. You can also set a module's render status to **Absent**, **Rendered**, or **Unknown**. A rendered component is excluded from the suspect ranking for that route. **Unknown** explicitly records an unverified render status for that module in this route.
+
+Use these findings to choose a focused code change. Recapture the build, repeat the cold navigation under the same conditions, and compare the results. A chunk may contain multiple modules or shared dependencies, so removing one import will not necessarily remove the full chunk.
+
+## 6. Import existing analysis data
+
+Native snapshots are the recommended input. When sharing an analysis between developer machines or investigating an older build, export it explicitly from the Next.js application:
+
+```sh
+pnpm exec next analyze export --snapshot after > after.jsonl
+```
+
+Large exports may be compressed with `gzip -k after.jsonl` where gzip is available.
+
+With the dashboard running, choose **Import data**, enter an optional build name, and choose a file, drop it onto the dialog, or paste the export. Select **Import build**. The imported build becomes the target and the previous target moves to the baseline.
+
+![Import build dialog with a selected example JSON file, paste field and supported format help](images/import-build.png)
+
+Supported inputs:
+
+| Input                              | What it provides                                                                           |
+| ---------------------------------- | ------------------------------------------------------------------------------------------ |
+| Next.js Turbopack graph v1 (JSONL) | Route membership, module attribution, output groups and import relationships.              |
+| Next.js route-bundle-stats JSON    | Reported first-load assets and route totals; limited module/import evidence on its own.    |
+| Webpack client stats JSON          | Compatibility input for asset and module inspection; phase evidence depends on the export. |
+| Normalized Explorer JSON           | Portable route and chunk fixtures, such as the [included examples](examples/).             |
+
+JSON/JSONL files may be gzip-compressed. Each import accepts at most two exports (files and pasted data combined): a primary analysis plus optional matching route diagnostics. Each export, including its decompressed content, must be below 180 MiB. The import dialog includes format help.
+
+### Attach route diagnostics
+
+When available, combine the graph with `.next/diagnostics/route-bundle-stats.json` from the exact same build, using matching asset paths. Add the file alongside the graph export in the import dialog, or select precisely one native snapshot with the CLI:
+
+```sh
+pnpm exec next-bundle-explorer --snapshot after \
+  --diagnostics .next/diagnostics/route-bundle-stats.json
+```
+
+Do not attach diagnostics from a newer or unrelated build to a saved snapshot. Their byte counts and chunk paths may otherwise misrepresent a route.
+
+## Understand the evidence
+
+### Size metrics
+
+Available metrics depend on the input. They measure different things and must not be used interchangeably.
+
+| Metric                | Interpretation                                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Uncompressed output   | Raw emitted asset sizes when provided by the input; route diagnostics can supply a separate reported initial total. |
+| Gzip                  | Gzip-compressed size when provided; not an actual browser transfer measurement.                                     |
+| Attributed raw        | Turbopack raw byte attribution to graph modules and output groups.                                                  |
+| Attributed compressed | Turbopack compressed byte attribution, not necessarily gzip file size or observed network transfer.                 |
+| Webpack asset size    | Asset size reported by Webpack stats.                                                                               |
+
+An em dash (`—`) indicates unavailable data, not zero. Partial totals show the known portion and may be lower bounds. The explorer suppresses deltas if totals are incomplete or their measurement bases differ. Initial route diagnostics totals can differ from sums of attributed chunks.
+
+### Chunk phases
+
+| Phase            | Meaning                                                                                                     |
+| ---------------- | ----------------------------------------------------------------------------------------------------------- |
+| Observed initial | A chunk was matched to the initial requests you supplied.                                                   |
+| First-load list  | The build input lists the chunk as first-load.                                                              |
+| Bootstrap        | The build graph associates it with bootstrap output.                                                        |
+| Render-dependent | The group may be needed during rendering or later; verify the request.                                      |
+| Async group      | The build classifies the output as asynchronous; this alone does not establish when the browser fetched it. |
+| Unknown          | The supplied input does not establish a load phase.                                                         |
+
+The **Initial candidates** scope is not a network-waterfall measurement. It includes observed initial requests and build-listed first-load/bootstrap assets, with diagnostic totals used when applicable. Render-dependent chunks are lower-confidence candidates unless observed.
+
+### Suspect ranking
+
+The explorer ranks eligible modules by evidence strength, then available module size:
+
+- **Observed eager** — affirmative lazy-import evidence, recorded initial chunk request, and component known to be absent from the render.
+- **Absent · review evidence** — component known to be absent and chunk associated with initial candidates, but one or more pieces of the highest-confidence evidence are missing.
+- **Render unknown** / **Render-dependent · verify request** — candidates to investigate, not proof of unexpected eager loading.
+
+A path pattern does not establish an async import. Explicit eager declarations and recorded rendered components are excluded. The biggest-suspects panel shows the containing chunk size, not the isolated module size or potential savings. Inspect the module and repeat the actual navigation to confirm a performance improvement.
+
+## CLI reference
+
+| Command or option                 | Purpose                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------ |
+| `next-bundle-explorer` or `serve` | Serve recent native snapshots.                                           |
+| `next-bundle-explorer list`       | List retained snapshot names, versions, dates and route counts.          |
+| `--snapshot NAME`                 | Select explicit snapshots; repeat for baseline and target.               |
+| `--project DIR`                   | Resolve Next.js and snapshots from a specific application.               |
+| `--dist-dir DIR`                  | Read a custom build output directory, relative to the app or absolute.   |
+| `--route /path`                   | Restrict exported route records; Next.js still exports the module graph. |
+| `--diagnostics FILE`              | Merge matching diagnostics with exactly one selected snapshot.           |
+| `--port NUMBER`                   | Choose a local port instead of an automatically assigned one.            |
+| `--no-open`                       | Print the URL without opening the default browser.                       |
+| `--help`                          | Display CLI help.                                                        |
+
+For a pnpm workspace or Nx monorepo, capture from the application and start the explorer in that same application:
+
+```sh
+pnpm --filter my-next-app exec next analyze --output --snapshot before
+pnpm --filter my-next-app exec next-bundle-explorer --snapshot before
+```
+
+Alternatively, from the workspace root with the CLI accessible there:
+
+```sh
+pnpm exec next-bundle-explorer --project apps/web --dist-dir .next-custom \
+  --snapshot before --route /products --port 4001 --no-open
+```
+
+## Privacy and troubleshooting
+
+The dashboard binds to `127.0.0.1` and makes no external network requests. Browser imports and annotations remain in the current page; reload clears them. Native snapshots remain on disk. Keep proprietary analysis data and network captures out of public issues, screenshots and commits.
+
+| Problem                             | Check                                                                                                                                                       |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No snapshots found                  | Run `next analyze --output --snapshot before` in the app, then `next-bundle-explorer list`. Confirm the project and build output directory.                 |
+| Unsupported Next.js version         | Check `pnpm exec next --version` in the application. The native integration targets 16.5.x.                                                                 |
+| A route is missing                  | Check the snapshot covers that route and that `--route` has not restricted it away.                                                                         |
+| Size or change is unavailable       | Select a metric supported by both inputs. Missing data or different measurement bases prevent comparable totals.                                            |
+| Expected lazy module is not flagged | Search the module in all chunks; inspect its phase, direct importers and render status. Add a precise path pattern and matching initial requests if needed. |
+| Initial requests do not match       | Ensure the capture and analysis refer to the same build and route, including the chunk hash. Supply known chunk paths or URLs, not source module filenames. |
+| Diagnostics do not match            | Recreate them from the same source and build configuration; do not combine unrelated captures.                                                              |
+| Browser does not open               | Use `--no-open` and copy the printed loopback URL into a browser on the machine running the CLI.                                                            |
+
+## Reproduce the example
+
+The screenshots are based on two synthetic normalized exports, [before.json](examples/before.json) and [after.json](examples/after.json). With an explorer session already running, import each file in that order, select `/products` on both sides, choose **Uncompressed output** and **All client JS**, then enter these values in **Route evidence** for the target:
+
+**Expected lazy component paths**
+
+```text
+ProductGallery, PriceHistoryChart
+```
+
+**Observed initial requests**
+
+```text
+static/chunks/runtime-a29f.js
+static/chunks/framework-b910.js
+static/chunks/products-77ce.js
+static/chunks/gallery-c92a.js
+```
+
+**Components absent from the rendered route**
+
+```text
+src/components/ProductGallery.tsx
+src/components/PriceHistoryChart.tsx
+```
+
+Maintainers can regenerate all five screenshots from the actual application without using any native build data:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
+pnpm docs:screenshots
+```
+
+The capture script starts the packaged dashboard with the example fixtures, performs the documented interactions, asserts the size increase and observed eager finding, and writes the images to `docs/images/`. See the [contributing guide](../CONTRIBUTING.md) to submit documentation changes.

@@ -2,19 +2,30 @@
 
 [![CI](https://github.com/TheRoks/next-bundle-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/TheRoks/next-bundle-explorer/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-An installable developer CLI for Next.js 16.5.x applications using Turbopack. It replays the official Next.js analyzer's saved snapshots and serves a local interactive dashboard for comparing routes, builds, chunk contents and suspect lazy component imports.
+A local, installable CLI for understanding the client JavaScript in your Next.js App Router application. Compare routes and builds using the official Turbopack analyzer snapshots, inspect chunk contents and import relationships, and investigate lazy components that may be loaded earlier than expected.
 
-## Requirements
+[Usage guide](docs/usage.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
-- Node.js 22.12+ (tested with Node.js 24)
-- Next.js 16.5.x installed in the application
-- Turbopack analyzer snapshots captured by Next.js
+[![Bundle Explorer dashboard comparing two builds and highlighting lazy-import suspects using synthetic data](docs/images/dashboard.png)](docs/usage.md)
 
-The package has no runtime dependencies other than the application's Next.js installation. It runs outside the application and requires no Next.js configuration changes or production instrumentation.
+_Synthetic example showing a build comparison and route-specific evidence. See the [illustrated usage guide](docs/usage.md) to reproduce it._
 
-## Install from a local package
+## Why Bundle Explorer?
 
-The package is not yet published to npm. Build an installable tarball:
+A bundle graph shows which modules belong to output groups, but that does not necessarily reveal when the browser requests them. Bundle Explorer combines build data with route-specific observations, so you can prioritize potential performance issues without treating every dynamic import as a confirmed regression.
+
+- Compare named builds or routes, including hashed chunks matched by unambiguous module sets.
+- Visualize bundle composition and inspect size changes, phase, module membership and direct importers.
+- Filter initial-load candidates, search chunk and module paths, and rank suspect lazy imports.
+- Combine analyzer evidence with a cold-navigation HAR or initial chunk URLs and verified render status.
+- Import Next.js graph JSONL (including gzip), matching route diagnostics, Webpack client stats or normalized Explorer JSON.
+- Keep analysis local: no accounts, analytics or uploads required.
+
+## Quick start
+
+**Requirements:** Node.js 22.12+, Next.js 16.5.x and Turbopack analyzer snapshots. No Next.js configuration changes or production instrumentation are required.
+
+The package is not yet published to npm. Build an installable tarball using the pnpm version pinned in `package.json`:
 
 ```sh
 git clone https://github.com/TheRoks/next-bundle-explorer.git
@@ -23,131 +34,53 @@ pnpm install --frozen-lockfile
 pnpm pack
 ```
 
-From your Next.js application:
+In your Next.js app, install the resulting tarball as a development dependency (adjust the path to your checkout):
 
 ```sh
 pnpm add -D /absolute/path/next-bundle-explorer-0.3.0.tgz
 ```
 
-For local development, build the source first with `pnpm build`, then use `pnpm add -D /absolute/path/to/next-bundle-explorer`. Use an absolute path to the package or tarball in a monorepo. The CLI resolves Next.js from the application directory, so run from the app (or use `--project`).
-
-## Capture and explore
-
-Next.js owns the capture step. Give before/after captures distinct names.
+Capture a baseline using the official analyzer, make your application change, and capture the target:
 
 ```sh
 pnpm exec next analyze --output --snapshot before
-pnpm exec next-bundle-explorer
-```
-
-The explorer discovers retained snapshots in `.next/diagnostics/analyze/history/history.json`, exports them using the app's own `next analyze export` command, and automatically loads the two most recent snapshots into the dashboard (or the only available snapshot on both sides). No manual JSONL export is needed.
-
-After changing your application, capture again and run the CLI:
-
-```sh
+# Make your application change.
 pnpm exec next analyze --output --snapshot after
 pnpm exec next-bundle-explorer --snapshot before --snapshot after
 ```
 
-The CLI prints a loopback URL and opens your default browser. Stop it with Ctrl+C. Rerun after creating a new snapshot. You can compare two routes within one snapshot using the route selectors.
+Your browser opens the local dashboard. Select the same route on both sides to compare builds, or two routes in the same build to investigate route-specific dependencies. Use **Route evidence** to add observations from a cold navigation and the **Chunk explorer** to inspect individual modules.
 
-Add optional scripts to your Next.js app's package.json:
+Run `pnpm exec next-bundle-explorer list` to see retained snapshots or `pnpm exec next-bundle-explorer` to automatically load the two most recent ones. Stop the local server with `Ctrl+C`.
 
-```json
-{
-  "scripts": {
-    "analyze:capture": "next analyze --output",
-    "analyze:explore": "next-bundle-explorer",
-    "analyze:list": "next-bundle-explorer list"
-  }
-}
-```
+**[Read the usage guide →](docs/usage.md)** for screenshots, a complete example, import formats, CLI options, monorepo support, evidence interpretation and troubleshooting.
 
-Then run `pnpm analyze:capture --snapshot before` and `pnpm analyze:explore`.
+## Compatibility and privacy
 
-## Commands
+The supported Next.js range is `>=16.5.0 <16.6.0`. The CLI uses your application's installed Next.js executable and exported graph v1 rather than decoding private analyzer binary files. See the [official Next.js analyze CLI documentation](https://nextjs.org/docs/app/api-reference/cli/next#next-analyze-options). The installed graph schema is at `next/analyze/graph-v1.schema.json`.
 
-| Command                          | Behavior                                                                            |
-| -------------------------------- | ----------------------------------------------------------------------------------- |
-| `next-bundle-explorer` / `serve` | Load recent saved snapshots and start the dashboard                                 |
-| `next-bundle-explorer list`      | List retained snapshot names, versions, dates and route counts                      |
-| `--snapshot NAME`                | Select explicit snapshots, baseline first and target last (repeatable)              |
-| `--project DIR`                  | Resolve Next.js and snapshots from a specific app, useful from an Nx workspace root |
-| `--dist-dir DIR`                 | Read custom build output directory, relative to app or absolute                     |
-| `--route /path`                  | Restrict exported route records (the analyzer still exports the whole module graph) |
-| `--diagnostics FILE`             | Merge matching route-bundle-stats.json with exactly one selected snapshot           |
-| `--port 4001`                    | Use a particular local port (default: dynamically selected)                         |
-| `--no-open`                      | Print URL only                                                                      |
-| `--help`                         | Show help                                                                           |
+Build-listed and render-dependent output groups are evidence, not proof of initial network requests. Attributed compressed bytes are not measured transfer sizes, and the containing chunk size of a suspect is not a potential savings estimate. See [Understanding the evidence](docs/usage.md#understand-the-evidence) before drawing conclusions.
 
-Example for an Nx monorepo:
-
-```sh
-pnpm --filter my-next-app exec next analyze --output --snapshot before
-pnpm --filter my-next-app exec next-bundle-explorer --snapshot before
-```
-
-For a custom distDir: `pnpm exec next-bundle-explorer --project apps/my-app --dist-dir .next-custom`.
-
-## Dashboard
-
-- Compare named builds or routes, including hashed chunks matched by unambiguous module sets.
-- Inspect chunk group types, module membership, source attribution and direct importers.
-- Search module paths and filenames, filter by load phase or suspects, and sort by size or delta.
-- Inspect lazy imports across Next.js server/client module variants. The parser follows indexed asynchronous targets through actual same-source synchronous edges and limits import evidence to route-reachable modules when the route has typed roots.
-- Focus on expected lazy component paths using comma-separated fragments in **Route evidence**.
-- Paste a cold-navigation HAR (or initial chunk URLs) and identify components absent from the render. The ranking distinguishes observed eager loads, build-listed candidates, and render-dependent candidates. You can set render status in the module inspector.
-- Import additional Next.js graph JSONL (including gzip), matching route diagnostics, Webpack client stats or normalized Explorer JSON through the UI.
-
-### Interpreting results
-
-The official graph describes attributed bytes and emitted output groups. Bootstrap membership is build evidence, and render-dependent membership can be needed during first rendering or later. A dynamically imported module in an emitted output needs a matching cold-navigation observation and evidence that it is absent from the render before it can be considered an observed eager suspect. Chunk sizes are not estimates of achievable savings. The compressed attribution metric is not observed transfer or gzip file size.
-
-If available, merge `.next/diagnostics/route-bundle-stats.json` from the exact same source, build configuration and matching chunk paths. The CLI requires explicit selection for the merge so that it does not silently attach a current build's diagnostics to historical captures.
-
-The CLI binds only to 127.0.0.1, serves only its packaged UI and the selected normalized snapshots, and checks the request origin/host. It makes no external network requests. Additional browser imports and annotations live in the current page; reload clears them. Saved Next.js snapshots remain on disk.
+The CLI binds only to `127.0.0.1`, serves its packaged UI and selected normalized snapshots, and checks the request origin and host. It makes no external network requests. Browser imports and annotations live in the current page; reload clears them. Saved Next.js snapshots remain on disk.
 
 ## Development
 
 ```sh
-pnpm install
+pnpm install --frozen-lockfile
 pnpm check
 pnpm exec playwright install chromium
 pnpm test:browser
 pnpm test:integration 16.5.3
+pnpm format:check
 pnpm pack
 ```
 
-Tests cover domain invariants, malformed inputs, graph reachability, Webpack compatibility, route-scoped evidence, snapshot selection, architecture boundaries, the HTTP server, and browser interactions. The integration recipe in `examples/smoke-app/` reproduces the Next.js 16.5.3 scenario.
+The project uses strict TypeScript and a dependency-free runtime. The immutable bundle-analysis domain is shared by the CLI and dashboard. Environment-specific adapters handle external formats, processes and browser interactions. See the [architecture guide](docs/architecture.md) for boundaries, invariants and extension points.
 
-## Next.js compatibility
+The tests cover domain invariants, parser compatibility, malformed inputs, graph reachability, route evidence, snapshot selection, architecture boundaries, the local HTTP server and browser interactions. The integration recipe in `examples/smoke-app/` reproduces the Next.js 16.5.3 scenario.
 
-The supported range is `>=16.5.0 <16.6.0`. The CLI uses the installed Next.js executable and exported graph v1 rather than decoding private analyzer binary files. See the [official Next.js analyze CLI documentation](https://nextjs.org/docs/app/api-reference/cli/next#next-analyze-options). The installed graph schema is at `next/analyze/graph-v1.schema.json`.
-
-## Architecture
-
-The explorer is organized around an immutable bundle-analysis domain. The CLI and dashboard are two delivery mechanisms for the same model.
-
-```text
-bin/                  CLI composition root
-ui/                   Browser composition root and view components
-  components/         Summary, chart, table, inspector, suspects
-src/
-  domain/             Bundle, route, chunk, module and evidence model;
-                      comparison, attribution totals and suspect rules
-  application/        Snapshot-source port, load-builds use case,
-                      session aggregate and comparison read models
-  infrastructure/
-    formats/          JSON/JSONL, Turbopack, Webpack, diagnostics and HAR adapters
-    node/             Next.js process adapter, loopback HTTP and browser launcher
-test/                 Unit, architecture and browser regression tests
-examples/smoke-app/   Synthetic Next.js App Router application
-```
-
-Dependency direction is inward: the domain has no framework, filesystem, network or browser dependency; the application depends only on the domain; adapters translate external data into the normalized model. See [docs/architecture.md](docs/architecture.md) for invariants, extension points and testing practices.
-
-The package uses strict TypeScript with separate environment-specific compiler configurations. The lightweight dashboard is bundled with esbuild at build time; there are no added runtime packages. Only compiled JavaScript and static assets are packaged. No user snapshots or application data are included.
+Regenerate documentation screenshots from synthetic data with `pnpm docs:screenshots` after installing Chromium.
 
 ## Contributing and license
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and the [changelog](CHANGELOG.md). Released under the [MIT license](LICENSE).
+Issues and pull requests are welcome. Read the [contributing guide](CONTRIBUTING.md) before submitting changes and the [security policy](SECURITY.md) for vulnerability reporting. This project is released under the [MIT license](LICENSE).

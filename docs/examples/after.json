@@ -1,0 +1,230 @@
+{
+  "name": "After change",
+  "format": "Explorer JSON",
+  "routes": [
+    {
+      "path": "/",
+      "chunks": [
+        {
+          "file": "static/chunks/runtime-a29f.js",
+          "key": "runtime",
+          "bytes": 49152,
+          "gzipBytes": 16384,
+          "phase": "bootstrap",
+          "coverage": "Synthetic fixture",
+          "modules": [
+            {
+              "path": "next/dist/client/app-next.js",
+              "bytes": 49152
+            }
+          ]
+        },
+        {
+          "file": "static/chunks/framework-b910.js",
+          "key": "framework",
+          "bytes": 192512,
+          "gzipBytes": 66560,
+          "phase": "bootstrap",
+          "coverage": "Synthetic fixture",
+          "modules": [
+            {
+              "path": "node_modules/react-dom/client.js",
+              "bytes": 124928
+            },
+            {
+              "path": "node_modules/react/index.js",
+              "bytes": 18432
+            },
+            {
+              "path": "next/dist/client/components/app-router.js",
+              "bytes": 49152
+            }
+          ]
+        },
+        {
+          "file": "static/chunks/home-129e.js",
+          "key": "home-shell",
+          "bytes": 38912,
+          "gzipBytes": 12288,
+          "phase": "initial",
+          "coverage": "Synthetic fixture",
+          "modules": [
+            {
+              "path": "app/page.tsx",
+              "bytes": 18432
+            },
+            {
+              "path": "src/components/Hero.tsx",
+              "bytes": 20480
+            }
+          ]
+        },
+        {
+          "file": "static/chunks/search-74ab.js",
+          "key": "search",
+          "bytes": 38912,
+          "gzipBytes": 13312,
+          "phase": "async",
+          "coverage": "Synthetic fixture",
+          "modules": [
+            {
+              "path": "src/components/SearchDialog.tsx",
+              "bytes": 38912,
+              "component": "SearchDialog",
+              "lazy": true,
+              "imports": [
+                {
+                  "path": "src/components/Header.tsx",
+                  "kind": "async"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "path": "/products",
+      "note": "Illustrative component-registry regression",
+      "chunks": [
+        {
+          "file": "static/chunks/runtime-a29f.js",
+          "key": "runtime",
+          "bytes": 49152,
+          "gzipBytes": 16384,
+          "phase": "bootstrap",
+          "coverage": "Synthetic fixture",
+          "modules": [
+            {
+              "path": "next/dist/client/app-next.js",
+              "bytes": 49152
+            }
+          ]
+        },
+        {
+          "file": "static/chunks/framework-b910.js",
+          "key": "framework",
+          "bytes": 192512,
+          "gzipBytes": 66560,
+          "phase": "bootstrap",
+          "coverage": "Synthetic fixture",
+          "modules": [
+            {
+              "path": "node_modules/react-dom/client.js",
+              "bytes": 124928
+            },
+            {
+              "path": "node_modules/react/index.js",
+              "bytes": 18432
+            },
+            {
+              "path": "next/dist/client/components/app-router.js",
+              "bytes": 49152
+            }
+          ]
+        },
+        {
+          "file": "static/chunks/products-77ce.js",
+          "key": "products-shell",
+          "bytes": 84992,
+          "gzipBytes": 28672,
+          "phase": "initial",
+          "coverage": "Synthetic fixture",
+          "modules": [
+            {
+              "path": "app/products/page.tsx",
+              "bytes": 20480
+            },
+            {
+              "path": "src/components/ProductGrid.tsx",
+              "bytes": 39936
+            },
+            {
+              "path": "src/components/ProductCard.tsx",
+              "bytes": 24576
+            }
+          ]
+        },
+        {
+          "file": "static/chunks/gallery-c92a.js",
+          "key": "gallery",
+          "bytes": 106496,
+          "gzipBytes": 34816,
+          "phase": "render",
+          "coverage": "Synthetic fixture",
+          "modules": [
+            {
+              "path": "src/components/ProductGallery.tsx",
+              "bytes": 40960,
+              "component": "ProductGallery",
+              "lazy": true,
+              "lazyEvidence": "Dynamic import from product component registry",
+              "imports": [
+                {
+                  "path": "src/components/registry.ts",
+                  "kind": "async"
+                },
+                {
+                  "path": "app/products/page.tsx",
+                  "kind": "async via client reference"
+                }
+              ]
+            },
+            {
+              "path": "node_modules/gallery-core/index.js",
+              "bytes": 65536
+            }
+          ]
+        },
+        {
+          "file": "static/chunks/charts-d83b.js",
+          "key": "charts",
+          "bytes": 98304,
+          "gzipBytes": 32768,
+          "phase": "render",
+          "coverage": "Synthetic fixture",
+          "modules": [
+            {
+              "path": "src/components/PriceHistoryChart.tsx",
+              "bytes": 32768,
+              "component": "PriceHistoryChart",
+              "lazy": true,
+              "imports": [
+                {
+                  "path": "src/components/registry.ts",
+                  "kind": "async"
+                }
+              ]
+            },
+            {
+              "path": "node_modules/chart-core/index.js",
+              "bytes": 65536
+            }
+          ]
+        },
+        {
+          "file": "static/chunks/search-74ab.js",
+          "key": "search",
+          "bytes": 38912,
+          "gzipBytes": 13312,
+          "phase": "async",
+          "coverage": "Synthetic fixture",
+          "modules": [
+            {
+              "path": "src/components/SearchDialog.tsx",
+              "bytes": 38912,
+              "component": "SearchDialog",
+              "lazy": true,
+              "imports": [
+                {
+                  "path": "src/components/Header.tsx",
+                  "kind": "async"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
