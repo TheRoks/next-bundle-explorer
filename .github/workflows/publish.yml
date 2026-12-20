@@ -35,7 +35,7 @@ jobs:
       version: ${{ steps.plan.outputs.version }}
       source-commit: ${{ steps.plan.outputs.source-commit }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.recover_existing && inputs.source_commit || github.sha }}
           fetch-depth: 0
@@ -80,7 +80,7 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
@@ -116,7 +116,7 @@ jobs:
       dist-tag: ${{ steps.release.outputs.dist-tag }}
       source-commit: ${{ steps.release.outputs.source-commit }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.plan.outputs.source-commit }}
           fetch-depth: 0
