@@ -49,6 +49,7 @@ Options:
   --url <url>           Loopback page to trace with Playwright Chromium
   --output <file>       New trace file, relative to the project
   --wait <ms>           Observe after DOMContentLoaded (default: 2000, max: 30000)
+  --source-root <dir>   Source root for editor links (default: project)
   --port <number>       Loopback HTTP port (default: 0, choose a free port)
   --no-open             Print the URL without opening a browser
   --help, -h            Show this help
@@ -74,6 +75,7 @@ async function main() {
       url: { type: 'string' },
       output: { type: 'string' },
       wait: { type: 'string', default: '2000' },
+      'source-root': { type: 'string' },
       port: { type: 'string', default: '0' },
       'no-open': { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
@@ -244,7 +246,10 @@ async function main() {
   if (builds.some((build) => !build.routes.length))
     throw new Error('Selected route is not present in every selected build.');
   const reference = !values.capture.length && saved.length ? await history.reference() : null;
-  const { server, url } = await startServer(builds, port, { reference });
+  const { server, url } = await startServer(builds, port, {
+    reference,
+    sourceRoot: resolve(project, values['source-root'] ?? '.'),
+  });
   console.log('Bundle Explorer: ' + url + '\nPress Ctrl+C to stop.');
   if (!values['no-open']) openBrowser(url);
   const stop = () => {
