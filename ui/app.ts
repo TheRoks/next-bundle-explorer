@@ -23,6 +23,7 @@ import { escape, initializeIcons, metricLabels } from './presentation.js';
 import { initializeHelp } from './components/help.js';
 import { renderStats, renderChart } from './components/summary.js';
 import { renderAttribution, type AttributionMode } from './components/attribution.js';
+import { renderRoutes } from './components/routes.js';
 import { renderRows } from './components/chunks.js';
 import { renderSuspects } from './components/suspects.js';
 import { renderDetail, renderModules } from './components/inspector.js';
@@ -34,17 +35,19 @@ function mount(builds: readonly Build[], reference: string | null): void {
   let current: Current;
   let inspector: Inspector | undefined;
   let files: File[] = [];
-  let dataView: AttributionMode | 'chunks' = 'packages';
+  let dataView: AttributionMode | 'chunks' | 'routes' = 'packages';
   let attributionPage = 0;
   const renderActiveView = () => {
-    $('attribution').hidden = dataView === 'chunks';
+    $('attribution').hidden = dataView === 'chunks' || dataView === 'routes';
+    $('routes-view').hidden = dataView !== 'routes';
+    if (dataView === 'routes') renderRoutes(current, state, $('routes-search').value);
     $('explorer').hidden = dataView !== 'chunks';
     for (const button of document.querySelectorAll<HTMLElement>('[data-data-view]')) {
       const active = button.dataset.dataView === dataView;
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
     }
-    if (dataView !== 'chunks') {
+    if (dataView !== 'chunks' && dataView !== 'routes') {
       $('attribution-title').textContent = dataView === 'packages' ? 'Packages' : 'Modules';
       attributionPage = renderAttribution(
         current,
@@ -282,6 +285,9 @@ function mount(builds: readonly Build[], reference: string | null): void {
       repage();
     }
   });
+  $('routes-search').addEventListener('input', () =>
+    renderRoutes(current, state, $('routes-search').value),
+  );
   $('attribution-search').addEventListener('input', () => {
     attributionPage = 0;
     renderActiveView();
@@ -303,7 +309,10 @@ function mount(builds: readonly Build[], reference: string | null): void {
     const button = event.target instanceof Element ? event.target.closest('button') : null;
     if (!button) return;
     if (button.hasAttribute('data-close')) button.closest('dialog')?.close();
-    const view = choice(['packages', 'modules', 'chunks'] as const, button.dataset.dataView);
+    const view = choice(
+      ['routes', 'packages', 'modules', 'chunks'] as const,
+      button.dataset.dataView,
+    );
     if (view) {
       dataView = view;
       attributionPage = 0;
@@ -312,6 +321,11 @@ function mount(builds: readonly Build[], reference: string | null): void {
     if (button.dataset.attributionPage === '1' || button.dataset.attributionPage === '-1') {
       attributionPage += Number(button.dataset.attributionPage);
       renderActiveView();
+    }
+    if (button.dataset.route !== undefined) {
+      session.selectRoute('target', button.dataset.route);
+      dataView = 'packages';
+      refresh(true);
     }
     const filter = choice(FILTERS, button.dataset.filter);
     if (filter) {

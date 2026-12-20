@@ -118,10 +118,43 @@
         </section>
       </div>
       <nav class="tabs data-views" aria-label="Bundle data views">
+        <button data-data-view="routes" aria-pressed="false">Routes</button>
         <button data-data-view="packages" aria-pressed="true" class="active">Packages</button>
         <button data-data-view="modules" aria-pressed="false">Modules</button>
         <button data-data-view="chunks" aria-pressed="false">Chunks</button>
       </nav>
+      <section class="panel explorer" id="routes-view" hidden aria-labelledby="routes-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="routes-title">Route overview</h2>
+            <p id="routes-caption"></p>
+          </div>
+        </div>
+        <div class="filters">
+          <label class="search"
+            ><span data-icon="search"></span><span class="sr">Search routes</span
+            ><input id="routes-search" type="search" placeholder="Search routes"
+          /></label>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ROUTE</th>
+                <th class="num">CLIENT SIZE</th>
+                <th class="num">SHARED SIZE</th>
+                <th class="num">SHARED CHUNKS</th>
+                <th><span class="sr">Inspect</span></th>
+              </tr>
+            </thead>
+            <tbody id="routes-rows"></tbody>
+          </table>
+        </div>
+        <p class="attribution-note">
+          Shared chunks occur on multiple analyzed routes. Route totals overlap and should not be
+          summed.
+        </p>
+      </section>
       <section class="panel explorer" id="attribution" aria-labelledby="attribution-title">
         <div class="panel-head">
           <div>

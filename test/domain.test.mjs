@@ -265,3 +265,30 @@ test('package attribution retains pnpm versions and counts per-output source par
   assert.equal(groups[0].occurrences.length, 2);
   assert.equal(aggregateModules(route, 'module', 'initial')[0].bytes, 50);
 });
+
+test('route overview counts shared assets once per route and respects scope', async () => {
+  const { routeOverview } = await import('../dist/src/domain/route-overview.js');
+  const build = normalize({
+    routes: [
+      {
+        path: '/',
+        chunks: [
+          { file: 'static/chunks/shared.js', bytes: 100, phase: 'initial' },
+          { file: 'static/chunks/home.js', bytes: 50, phase: 'async' },
+        ],
+      },
+      {
+        path: '/other',
+        chunks: [
+          { file: '/_next/static/chunks/shared.js', bytes: 100, phase: 'initial' },
+          { file: 'static/chunks/other.js', bytes: 25, phase: 'initial' },
+        ],
+      },
+    ],
+  });
+  const all = routeOverview(build, 'raw', 'all');
+  assert.equal(all[0].path, '/');
+  assert.equal(all[0].sharedBytes, 100);
+  assert.equal(all[0].sharedChunks, 1);
+  assert.equal(routeOverview(build, 'raw', 'initial').find((x) => x.path === '/').bytes, 100);
+});

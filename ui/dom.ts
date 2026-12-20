@@ -8,6 +8,7 @@ const elementTypes = {
   'target-route': HTMLSelectElement,
   'attribution-category': HTMLSelectElement,
   'attribution-search': HTMLInputElement,
+  'routes-search': HTMLInputElement,
   metric: HTMLSelectElement,
   scope: HTMLSelectElement,
   sort: HTMLSelectElement,
