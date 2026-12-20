@@ -408,3 +408,7 @@ The explorer only creates links for safe relative paths. Paths outside the confi
 ## View preferences
 
 Choose System, Light or Dark in the header. The browser remembers the theme, scope, metric, filters and search text for the current origin. Use a consistent port such as `serve --port 4317` to retain settings across CLI runs. Settings stay in browser storage and can be removed by clearing site data for that loopback origin.
+
+## Large analysis graphs
+
+Source groupings and import indexes are reused for immutable routes during a session. Import chains are calculated when opened. The inspector displays at most 100 matching modules at once, and the treemap displays at most 100 groups. Narrow the source filter to inspect entries outside those limits.

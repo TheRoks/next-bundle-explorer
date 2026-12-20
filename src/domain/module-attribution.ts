@@ -93,11 +93,17 @@ export function attributedBytes(occurrences: readonly ModuleOccurrence[]): numbe
   return known.length ? known.reduce((sum, occurrence) => sum + (occurrence.bytes ?? 0), 0) : null;
 }
 
+// Routes are immutable normalized snapshots. Cache derived groups without retaining old builds.
+const aggregates = new WeakMap<Route, Map<string, AttributionGroup[]>>();
+
 export function aggregateModules(
   route: Route,
   groupBy: 'package' | 'module',
   scope: Scope = 'all',
 ): AttributionGroup[] {
+  const cacheKey = groupBy + ':' + scope;
+  const cached = aggregates.get(route)?.get(cacheKey);
+  if (cached) return cached;
   const groups = new Map<string, ModuleOccurrence[]>();
   for (const occurrence of moduleOccurrences(route, scope)) {
     const key =
@@ -108,7 +114,7 @@ export function aggregateModules(
     group.push(occurrence);
     groups.set(key, group);
   }
-  return [...groups]
+  const result = [...groups]
     .flatMap(([key, occurrences]) => {
       const first = occurrences[0];
       if (!first) return [];
@@ -131,4 +137,8 @@ export function aggregateModules(
         a.name.localeCompare(b.name) ||
         a.key.localeCompare(b.key),
     );
+  const cache = aggregates.get(route) ?? new Map<string, AttributionGroup[]>();
+  cache.set(cacheKey, result);
+  aggregates.set(route, cache);
+  return result;
 }
