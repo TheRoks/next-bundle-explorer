@@ -64,7 +64,10 @@ jobs:
             git show origin/main:scripts/plan-release.mjs > scripts/plan-release.mjs
             git show origin/main:scripts/release-policy.mjs > scripts/release-policy.mjs
           else
-            pnpm exec changeset status --since origin/main --output "$RUNNER_TEMP/changesets.json"
+            # Changesets status without --since reads all pending entries. A detached
+            # checkout needs a local main ref for its divergence check.
+            git branch -f main HEAD
+            pnpm exec changeset status --output "$RUNNER_TEMP/changesets.json"
           fi
           node scripts/plan-release.mjs "$RUNNER_TEMP/changesets.json"
 
