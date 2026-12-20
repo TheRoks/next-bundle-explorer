@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
+import { evaluateBudgets } from '../src/domain/budget.js';
+import { decodeBudgets } from '../src/infrastructure/formats/budget.js';
 import { resolve } from 'node:path';
 import { readFile, writeFile } from 'node:fs/promises';
 import {
@@ -26,6 +28,7 @@ Usage:
   next-bundle-explorer [analyze|serve|list|history] [options]
   next-bundle-explorer reference [set [id]|clear] [options]
   next-bundle-explorer trace --url <local-url> --output <file> [--wait <ms>]
+  next-bundle-explorer report --budget <file> [--capture <id>] [--baseline <id>]
 
   analyze              Capture current source with Next.js, retain it and open the explorer
   serve                Open saved captures (or native snapshots if no captures exist)
@@ -40,6 +43,9 @@ Options:
   --capture-only        Capture without opening or serving the dashboard (analyze only)
   --route <path>        Export only this route, e.g. / or /insurance
   --diagnostics <file>  Merge route-bundle-stats.json with one selected snapshot
+  --budget <file>       Budget configuration for report
+  --baseline <id>       Saved baseline capture for increase limits
+  --json                Write a machine-readable report (report only)
   --url <url>           Loopback page to trace with Playwright Chromium
   --output <file>       New trace file, relative to the project
   --wait <ms>           Observe after DOMContentLoaded (default: 2000, max: 30000)
@@ -62,6 +68,9 @@ async function main() {
       'capture-only': { type: 'boolean' },
       route: { type: 'string' },
       diagnostics: { type: 'string' },
+      budget: { type: 'string' },
+      baseline: { type: 'string' },
+      json: { type: 'boolean' },
       url: { type: 'string' },
       output: { type: 'string' },
       wait: { type: 'string', default: '2000' },
@@ -76,7 +85,7 @@ async function main() {
   if (values.version) return console.log(version);
   const command = positionals[0] ?? 'serve';
   if (
-    !['serve', 'list', 'analyze', 'history', 'reference', 'trace'].includes(command) ||
+    !['serve', 'list', 'analyze', 'history', 'reference', 'trace', 'report'].includes(command) ||
     (command !== 'reference' && positionals.length > 1)
   )
     throw new Error('Unknown command. Use --help.');
@@ -94,6 +103,46 @@ async function main() {
     return;
   }
   const history = fileHistory(project);
+  if (command === 'report') {
+    try {
+      if (!values.budget || values.capture.length > 1)
+        throw new Error('Report requires --budget and at most one --capture.');
+      const rules = decodeBudgets(
+        parseJson(await readFile(resolve(project, values.budget), 'utf8')),
+      );
+      const targetId = values.capture[0] ?? (await history.list())[0]?.id;
+      if (!targetId) throw new Error('No saved captures. Run analyze --capture-only first.');
+      const baselineId = values.baseline ?? (await history.reference());
+      const target = (await history.load(targetId)).build;
+      const baseline = baselineId ? (await history.load(baselineId)).build : null;
+      const report = evaluateBudgets(rules, target, baseline);
+      if (values.json) console.log(JSON.stringify(report, null, 2));
+      else {
+        for (const result of report.results)
+          console.log(
+            result.status.toUpperCase() +
+              ' ' +
+              result.rule.route +
+              ' ' +
+              result.rule.metric +
+              ' ' +
+              result.rule.scope +
+              ' · ' +
+              result.reason,
+          );
+        console.log(report.passed ? 'All budgets passed.' : 'One or more budgets did not pass.');
+      }
+      process.exitCode = report.results.some((result) => result.status === 'unavailable')
+        ? 2
+        : report.passed
+          ? 0
+          : 1;
+    } catch (error) {
+      console.error('Bundle Explorer report: ' + errorMessage(error));
+      process.exitCode = 2;
+    }
+    return;
+  }
   if (command === 'history') {
     const reference = await history.reference();
     for (const [index, item] of (await history.list()).entries()) {
