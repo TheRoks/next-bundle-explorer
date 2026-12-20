@@ -93,6 +93,8 @@ test('dashboard compares, filters, inspects, records evidence and imports data',
   assert.match(await page.locator('#detail-dialog').innerText(), /Widget/);
   await page.locator('#detail-modules summary').first().click();
   assert.match(await page.locator('#detail-modules').innerText(), /src\/registry.ts/);
+  await page.locator('.import-chain summary').first().click();
+  assert.match(await page.locator('.import-chain').first().innerText(), /src\/registry.ts/);
   await page.locator('#detail-dialog [data-close]').click();
   await page.locator('#search').fill('');
   await page.locator('#evidence').click();
