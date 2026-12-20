@@ -1,5 +1,5 @@
 import { aggregateModules, type AttributionGroup } from './module-attribution.js';
-import type { Build, Scope, Suspect } from './bundle.js';
+import type { Build, EvidenceStrength, Scope, Suspect } from './bundle.js';
 import { applyEvidence, type RouteEvidence } from './evidence.js';
 import { findSuspects } from './suspects.js';
 
@@ -23,7 +23,7 @@ export function opportunities(
   evidence: ReadonlyMap<string, RouteEvidence> = new Map(),
 ): Opportunity[] {
   const packages = new Map<string, { group: AttributionGroup; routes: Set<string> }>();
-  const lazy = new Map<string, { hit: Suspect; routes: Set<string> }>();
+  const lazy = new Map<string, { hit: Suspect; routes: Map<string, EvidenceStrength> }>();
   for (const original of build.routes) {
     const annotation = evidence.get(original.path);
     const route = annotation ? applyEvidence(original, annotation) : original;
@@ -38,9 +38,9 @@ export function opportunities(
       for (const hit of findSuspects(chunk, {}, annotation?.patterns)) {
         const existing = lazy.get(hit.module.path);
         if (existing) {
-          existing.routes.add(route.path);
+          existing.routes.set(route.path, hit.strength);
           if (hit.strength > existing.hit.strength) existing.hit = hit;
-        } else lazy.set(hit.module.path, { hit, routes: new Set([route.path]) });
+        } else lazy.set(hit.module.path, { hit, routes: new Map([[route.path, hit.strength]]) });
       }
   }
   const results: Opportunity[] = [];
@@ -50,7 +50,9 @@ export function opportunities(
       key: 'lazy:' + path,
       name: hit.module.component || path,
       bytes: hit.module.size,
-      routes: [...routes].toSorted(),
+      routes: [...routes]
+        .toSorted(([a, strengthA], [b, strengthB]) => strengthB - strengthA || a.localeCompare(b))
+        .map(([route]) => route),
       modulePath: path,
       evidence:
         hit.strength === 3

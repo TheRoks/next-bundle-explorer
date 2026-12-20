@@ -406,7 +406,7 @@ test('opportunity ranking includes saved route observations without leaking to o
   );
   const evidence = new Map([
     [
-      '/a',
+      '/b',
       {
         patterns: '',
         observed: ['static/chunks/widget.js'],
@@ -417,6 +417,6 @@ test('opportunity ranking includes saved route observations without leaking to o
   ]);
   const [lead] = opportunities(build, 'all', evidence);
   assert.equal(lead.kind, 'observed-eager');
-  assert.deepEqual(lead.routes, ['/a', '/b']);
+  assert.deepEqual(lead.routes, ['/b', '/a']);
   assert.equal(opportunities(build)[0].kind, 'lazy-candidate');
 });
