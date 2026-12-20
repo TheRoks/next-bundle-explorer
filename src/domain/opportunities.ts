@@ -38,7 +38,9 @@ export function opportunities(
       for (const hit of findSuspects(chunk, {}, annotation?.patterns)) {
         const existing = lazy.get(hit.module.path);
         if (existing) {
-          existing.routes.set(route.path, hit.strength);
+          const previous = existing.routes.get(route.path);
+          if (previous === undefined || hit.strength > previous)
+            existing.routes.set(route.path, hit.strength);
           if (hit.strength > existing.hit.strength) existing.hit = hit;
         } else lazy.set(hit.module.path, { hit, routes: new Map([[route.path, hit.strength]]) });
       }

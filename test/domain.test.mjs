@@ -400,6 +400,11 @@ test('opportunity ranking includes saved route observations without leaking to o
             phase: 'render',
             modules: [{ path: 'src/Widget.tsx', lazy: true, bytes: 100 }],
           },
+          {
+            file: 'static/chunks/other-widget.js',
+            phase: 'render',
+            modules: [{ path: 'src/Widget.tsx', lazy: true, bytes: 100 }],
+          },
         ],
       })),
     }),
