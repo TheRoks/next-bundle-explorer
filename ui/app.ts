@@ -316,7 +316,7 @@ function mount(builds: readonly Build[], reference: string | null): void {
     if (!button) return;
     if (button.hasAttribute('data-close')) button.closest('dialog')?.close();
     const view = choice(
-      ['routes', 'packages', 'modules', 'chunks'] as const,
+      ['treemap', 'routes', 'packages', 'modules', 'chunks'] as const,
       button.dataset.dataView,
     );
     if (view) {
