@@ -15,8 +15,6 @@ on:
         description: Original published commit SHA (required only for recovery)
         required: false
         type: string
-  push:
-    tags: ['v*']
 
 permissions:
   contents: read
