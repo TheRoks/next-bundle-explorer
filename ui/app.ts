@@ -19,6 +19,7 @@ import { nonEmptyLines, observedAssets } from '../src/infrastructure/formats/har
 import { errorMessage, record } from '../src/infrastructure/formats/json.js';
 import { parse } from '../src/infrastructure/formats/parse.js';
 import { $, options } from './dom.js';
+import { applyTheme, loadPreferences, savePreferences, THEMES } from './preferences.js';
 import { bytesLimit, readFile } from './files.js';
 import { escape, initializeIcons, metricLabels } from './presentation.js';
 import { initializeHelp } from './components/help.js';
@@ -42,6 +43,40 @@ function mount(
 ): void {
   const session = new ExplorerSession(builds, reference);
   const state = session.state;
+  const preferences = loadPreferences();
+  let theme = preferences.theme ?? 'system';
+  if (preferences.view) session.setView(preferences.view);
+  $('theme').value = theme;
+  $('scope').value = state.scope;
+  $('search').value = state.search;
+  $('routes-search').value = preferences.routeSearch ?? '';
+  $('attribution-search').value = preferences.sourceSearch ?? '';
+  const category = $('attribution-category');
+  category.value = preferences.category ?? 'all';
+  if (!category.value) category.value = 'all';
+  applyTheme(theme);
+  const persist = () =>
+    savePreferences({
+      theme,
+      view: {
+        metric: state.metric,
+        scope: state.scope,
+        filter: state.filter,
+        sort: state.sort,
+        search: state.search,
+      },
+      routeSearch: $('routes-search').value,
+      sourceSearch: $('attribution-search').value,
+      category: category.value,
+    });
+  $('theme').addEventListener('change', () => {
+    theme = choice(THEMES, $('theme').value) ?? 'system';
+    applyTheme(theme);
+    persist();
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    if (theme === 'system') applyTheme(theme);
+  });
   let current: Current;
   let inspector: Inspector | undefined;
   let files: File[] = [];
@@ -128,6 +163,7 @@ function mount(
     }
     const available = availableMetrics(selected);
     if (!available.includes(state.metric)) session.setView({ metric: available[0] ?? 'raw' });
+    $('scope').value = state.scope;
     options(
       $('metric'),
       (available.length ? available : (['raw'] as const)).map((metric) => [
@@ -170,6 +206,7 @@ function mount(
     renderActiveView();
   };
   const repage = () => {
+    persist();
     session.setView({ page: 0 });
     session.setView({ page: renderRows(current, state) });
   };
@@ -291,6 +328,7 @@ function mount(
     const value = choice(METRICS, $('metric').value);
     if (value) {
       session.setView({ metric: value });
+      persist();
       refresh(true);
     }
   });
@@ -298,6 +336,7 @@ function mount(
     const value = choice(SCOPES, $('scope').value);
     if (value) {
       session.setView({ scope: value });
+      persist();
       renderStats(current, state);
       renderChart(current, state);
       attributionPage = 0;
@@ -315,14 +354,17 @@ function mount(
       repage();
     }
   });
-  $('routes-search').addEventListener('input', () =>
-    renderRoutes(current, state, $('routes-search').value),
-  );
+  $('routes-search').addEventListener('input', () => {
+    persist();
+    renderRoutes(current, state, $('routes-search').value);
+  });
   $('attribution-search').addEventListener('input', () => {
+    persist();
     attributionPage = 0;
     renderActiveView();
   });
   $('attribution-category').addEventListener('change', () => {
+    persist();
     attributionPage = 0;
     renderActiveView();
   });

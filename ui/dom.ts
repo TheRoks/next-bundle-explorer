@@ -11,6 +11,7 @@ const elementTypes = {
   'routes-search': HTMLInputElement,
   metric: HTMLSelectElement,
   scope: HTMLSelectElement,
+  theme: HTMLSelectElement,
   sort: HTMLSelectElement,
   search: HTMLInputElement,
   files: HTMLInputElement,
