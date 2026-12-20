@@ -347,3 +347,7 @@ Open Treemap to explore reported module attribution by area. Select a package to
 ## Optimization opportunities
 
 Opportunities ranks observed eager imports, unverified lazy candidates, shared sources and application sources. Each lead includes its evidence, affected routes and an investigation action. Inspect route opens the source list for the first affected route. The size is reported module attribution (the largest route for shared sources), never a guaranteed saving. Capture again and verify the actual network requests to measure impact.
+
+## Import chains
+
+Expand a module in the chunk inspector and select Explore import chains to follow recorded importers. Select a path to inspect the corresponding chunk when it is listed for the route. Chains are bounded to 12 steps and five paths, and identify cycles and missing graph edges. A chain ending at an unavailable importer does not prove a route entry point or client boundary.

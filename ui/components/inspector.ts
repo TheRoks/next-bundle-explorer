@@ -1,3 +1,4 @@
+import { renderImportChain } from './import-chain.js';
 import { $ } from '../dom.js';
 import {
   escape,
@@ -119,6 +120,7 @@ export function renderModules(current: Current, inspector: Inspector) {
                 .join('') +
               '</ul>'
             : '<p>Direct importers unavailable.</p>') +
+          renderImportChain(current[side]?.route ?? current.target.route, m.path, side) +
           '<label class="field">Record render status for this route <select data-render-path="' +
           escape(m.path) +
           '">' +

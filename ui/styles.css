@@ -1189,3 +1189,33 @@ pre {
   gap: 6px;
   white-space: nowrap;
 }
+
+.import-chain {
+  margin: 8px 0;
+}
+.chain-path {
+  border-left: 2px solid var(--line);
+  padding: 6px 10px;
+  margin: 8px 0;
+}
+.chain-path ol {
+  padding-left: 20px;
+  margin: 5px 0;
+}
+.chain-path li {
+  margin: 5px 0;
+  overflow-wrap: anywhere;
+}
+.chain-path li small {
+  display: block;
+}
+.chain-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--purple-dark);
+  text-align: left;
+  text-decoration: underline;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}

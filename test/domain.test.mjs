@@ -334,3 +334,33 @@ test('opportunities distinguish observed evidence from shared attribution', asyn
   assert.equal(leads[1].kind, 'shared-dependency');
   assert.equal(leads[1].bytes, 40);
 });
+
+test('import chains follow known edges and terminate cycles and depth limits', async () => {
+  const { importChains, locateModule } = await import('../dist/src/domain/import-chain.js');
+  const route = normalize({
+    routes: [
+      {
+        path: '/',
+        chunks: [
+          {
+            file: 'static/chunks/a.js',
+            modules: [
+              { path: 'a', imports: [{ path: 'b', kind: 'async' }] },
+              { path: 'b', imports: [{ path: 'c', kind: 'sync' }] },
+              { path: 'c', imports: [{ path: 'b', kind: 'sync' }] },
+            ],
+          },
+        ],
+      },
+    ],
+  }).routes[0];
+  const chains = importChains(route, 'a');
+  assert.equal(chains[0].end, 'cycle');
+  assert.deepEqual(
+    chains[0].steps.map((x) => x.path),
+    ['a', 'b', 'c', 'b'],
+  );
+  assert.equal(importChains(route, 'a', 2)[0].end, 'limit');
+  assert.equal(locateModule(route, 'b').file, 'static/chunks/a.js');
+  assert.deepEqual(importChains(route, 'missing'), []);
+});

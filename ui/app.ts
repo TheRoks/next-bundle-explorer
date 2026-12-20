@@ -10,6 +10,7 @@ import {
 } from '../src/application/explorer.js';
 import { ExplorerSession } from '../src/application/session.js';
 import { availableMetrics, compareSelections } from '../src/application/read-model.js';
+import { locateModule } from '../src/domain/import-chain.js';
 import { matchObservedAssets } from '../src/domain/evidence.js';
 import { unique } from '../src/domain/collections.js';
 import { combine } from '../src/domain/merge.js';
@@ -387,6 +388,15 @@ function mount(builds: readonly Build[], reference: string | null): void {
         choice(SIDES, button.dataset.side),
         button.dataset.module,
       );
+    if (button.dataset.chainPath) {
+      const chainSide = choice(SIDES, button.dataset.chainSide);
+      const selection = chainSide ? current[chainSide] : null;
+      const chunk = selection ? locateModule(selection.route, button.dataset.chainPath) : undefined;
+      const row = chunk
+        ? current.rows.find((candidate) => candidate[chainSide ?? 'target'] === chunk)
+        : undefined;
+      if (row && chainSide) openDetail(row.index, chainSide, button.dataset.chainPath);
+    }
     const side = choice(SIDES, button.dataset.detailSide);
     if (side && inspector && current.rows[inspector.index]?.[side]) {
       inspector.side = side;
