@@ -64,7 +64,7 @@ jobs:
             git show origin/main:scripts/plan-release.mjs > scripts/plan-release.mjs
             git show origin/main:scripts/release-policy.mjs > scripts/release-policy.mjs
           else
-            pnpm exec changeset status --output "$RUNNER_TEMP/changesets.json"
+            pnpm exec changeset status --since origin/main --output "$RUNNER_TEMP/changesets.json"
           fi
           node scripts/plan-release.mjs "$RUNNER_TEMP/changesets.json"
 
