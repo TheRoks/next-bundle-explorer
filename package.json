@@ -1,0 +1,56 @@
+{
+  "name": "next-bundle-explorer",
+  "version": "0.2.0",
+  "description": "Local route and build comparison for Next.js Turbopack analyzer snapshots",
+  "type": "module",
+  "bin": {
+    "next-bundle-explorer": "./dist/bin/next-bundle-explorer.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "peerDependencies": {
+    "next": ">=16.5.0 <16.6.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/copy-assets.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "pnpm build && node --test test/cli.test.mjs test/model.test.mjs",
+    "check": "pnpm typecheck && pnpm test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepack": "pnpm build",
+    "test:browser": "pnpm build && node --test test/browser.test.mjs",
+    "test:integration": "node scripts/smoke.mjs"
+  },
+  "keywords": [
+    "nextjs",
+    "turbopack",
+    "bundle-analyzer",
+    "app-router",
+    "sitecore",
+    "cli"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TheRoks/next-bundle-explorer.git"
+  },
+  "homepage": "https://github.com/TheRoks/next-bundle-explorer#readme",
+  "bugs": {
+    "url": "https://github.com/TheRoks/next-bundle-explorer/issues"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2"
+  },
+  "packageManager": "pnpm@11.25.0"
+}

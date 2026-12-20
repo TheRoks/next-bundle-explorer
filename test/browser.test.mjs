@@ -1,0 +1,93 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+import { parse } from '../dist/ui/model.js';
+import { startServer } from '../dist/src/server.js';
+
+const widget = 'src/sitecore/Widget.tsx';
+const createBuild = (name, bytes) =>
+  parse(
+    JSON.stringify({
+      name,
+      routes: [
+        {
+          path: '/',
+          chunks: [
+            {
+              file: 'static/chunks/widget.js',
+              bytes,
+              phase: 'render',
+              modules: [
+                { path: widget, lazy: true, imports: [{ path: 'src/registry.ts', kind: 'async' }] },
+              ],
+            },
+            { file: 'static/chunks/runtime.js', bytes: 1000, phase: 'bootstrap' },
+          ],
+        },
+        {
+          path: '/insurance',
+          chunks: [{ file: 'static/chunks/insurance.js', bytes: 2000, phase: 'initial' }],
+        },
+      ],
+    }),
+  );
+
+test('dashboard compares, filters, inspects, records evidence and imports data', async (t) => {
+  const { server, url } = await startServer(
+    [createBuild('Before', 12000), createBuild('After', 24000)],
+    0,
+  );
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args: ['--no-sandbox'],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(url);
+  await page.locator('#row-count').waitFor();
+  await page.waitForFunction(() =>
+    document.getElementById('row-count').textContent.includes('2 of 2'),
+  );
+  assert.match(await page.locator('#stats').innerText(), /Before|Baseline/);
+  assert.match(await page.locator('#stats').innerText(), /11.7 KiB/);
+  await page.locator('#search').fill('Widget');
+  assert.match(await page.locator('#row-count').textContent(), /1 of 2/);
+  await page.locator('.chunk-link').click();
+  assert.match(await page.locator('#detail-dialog').innerText(), /Widget/);
+  await page.locator('#detail-modules summary').click();
+  assert.match(await page.locator('#detail-modules').innerText(), /src\/registry.ts/);
+  await page.locator('#detail-dialog [data-close]').click();
+  await page.locator('#search').fill('');
+  await page.locator('#evidence').click();
+  await page.locator('#observed').fill('static/chunks/widget.js');
+  await page.locator('#absent').fill(widget);
+  await page.locator('#evidence-form button[type=submit]').click();
+  assert.match(await page.locator('#suspect-list').innerText(), /Observed eager/);
+  await page.locator('#show-suspects').click();
+  assert.match(await page.locator('#row-count').textContent(), /1 of 2/);
+  await page.locator('#target-route').selectOption('/insurance');
+  assert.equal(await page.locator('#suspect-list .suspect-row').count(), 0);
+  await page.locator('#swap').click();
+  assert.equal(await page.locator('#baseline-route').inputValue(), '/insurance');
+  await page.locator('#open-import').click();
+  await page.locator('#paste').fill(
+    JSON.stringify({
+      name: 'Imported',
+      routes: [
+        { path: '/', chunks: [{ file: 'static/chunks/new.js', bytes: 4096, phase: 'initial' }] },
+      ],
+    }),
+  );
+  await page.locator('#submit-import').click();
+  await page.waitForFunction(() =>
+    document.querySelector('#target-build').selectedOptions[0].textContent.includes('Imported'),
+  );
+  assert.match(await page.locator('#rows').innerText(), /new.js/);
+  assert.deepEqual(errors, []);
+});

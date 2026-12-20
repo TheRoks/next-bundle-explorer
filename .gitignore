@@ -1,0 +1,9 @@
+node_modules/
+.next/
+*.tgz
+coverage/
+.DS_Store
+dist/
+.env*
+playwright-report/
+test-results/

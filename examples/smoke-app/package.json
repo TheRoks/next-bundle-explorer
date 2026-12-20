@@ -1,0 +1,13 @@
+{
+  "name": "bundle-explorer-smoke-app",
+  "private": true,
+  "scripts": {
+    "capture": "next analyze --output",
+    "explore": "next-bundle-explorer"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  }
+}

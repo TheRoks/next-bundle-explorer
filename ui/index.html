@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta
+      name="description"
+      content="Compare Next.js App Router builds and investigate eager Sitecore component chunks."
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Next.js Bundle Explorer</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <div class="top-inner">
+        <a href="./" class="brand"
+          ><span class="mark" data-icon="layers"></span><span>Bundle Explorer</span></a
+        >
+        <span class="top-separator"></span><span class="top-sub">Next.js App Router</span>
+        <span class="privacy"><span data-icon="lock"></span> Local workspace</span>
+        <button class="button primary" id="open-import">
+          <span data-icon="upload"></span> Import data
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="intro">
+        <div class="eyebrow"><span></span> APP ROUTER BUNDLE ANALYSIS</div>
+        <h1>Bundle Explorer</h1>
+        <p>
+          Compare routes and builds to find lazy Sitecore components in the initial client payload.
+        </p>
+      </section>
+      <section class="comparison" aria-label="Comparison controls">
+        <div class="control-set">
+          <span class="section-label"><i class="baseline-dot"></i> BASELINE</span>
+          <div class="selects">
+            <label
+              ><span class="sr">Baseline build</span
+              ><select id="baseline-build"></select
+            ></label>
+            <label
+              ><span class="sr">Baseline route</span
+              ><select id="baseline-route"></select
+            ></label>
+          </div>
+        </div>
+        <button
+          class="button swap"
+          id="swap"
+          aria-label="Swap baseline and target"
+          title="Swap baseline and target"
+        >
+          <span data-icon="swap"></span>
+        </button>
+        <div class="control-set">
+          <span class="section-label"><i class="target-dot"></i> TARGET</span>
+          <div class="selects">
+            <label
+              ><span class="sr">Target build</span
+              ><select id="target-build"></select
+            ></label>
+            <label
+              ><span class="sr">Target route</span
+              ><select id="target-route"></select
+            ></label>
+          </div>
+        </div>
+        <div class="comparison-tools">
+          <label
+            ><span class="sr">Size metric</span
+            ><select id="metric"></select></label
+          ><button class="button" id="evidence">
+            <span data-icon="clipboard"></span> Route evidence
+          </button>
+        </div>
+      </section>
+      <div id="context" class="context" role="status"></div>
+      <section id="stats" class="stats" aria-label="Comparison summary"></section>
+      <div class="panels">
+        <section class="panel composition" aria-labelledby="composition-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="composition-title">Bundle composition</h2>
+              <p id="chart-caption"></p>
+            </div>
+            <label
+              ><span class="sr">Composition scope</span
+              ><select id="scope">
+                <option value="initial">Initial candidates</option>
+                <option value="all" selected>All client JS</option>
+              </select></label
+            >
+          </div>
+          <div id="chart"></div>
+        </section>
+        <section class="panel suspects" aria-labelledby="suspect-title">
+          <div class="panel-head">
+            <div>
+              <h2 id="suspect-title">
+                <span class="heading-icon" data-icon="warning"></span> Biggest suspects
+              </h2>
+              <p id="suspect-caption"></p>
+            </div>
+            <button class="text-button" id="show-suspects">
+              View all <span aria-hidden="true">→</span>
+            </button>
+          </div>
+          <div id="suspect-list"></div>
+        </section>
+      </div>
+      <section class="panel explorer" id="explorer" aria-labelledby="explorer-title">
+        <div class="panel-head explorer-heading">
+          <div>
+            <h2 id="explorer-title">Chunk explorer</h2>
+            <p>Inspect route chunks, module membership, and direct importers.</p>
+          </div>
+          <span id="row-count" role="status"></span>
+        </div>
+        <div class="filters">
+          <div class="tabs" aria-label="Filter chunks by phase">
+            <button data-filter="all" class="active" aria-pressed="true">All chunks</button>
+            <button data-filter="initial" aria-pressed="false">Initial</button>
+            <button data-filter="deferred" aria-pressed="false">Other phases</button>
+            <button data-filter="suspect" aria-pressed="false">Suspects</button>
+          </div>
+          <div class="filter-tools">
+            <label class="search"
+              ><span data-icon="search"></span><span class="sr">Search chunks and modules</span
+              ><input id="search" type="search" placeholder="Search chunks or modules"
+            /></label>
+            <label
+              ><span class="sr">Sort chunks</span
+              ><select id="sort">
+                <option value="size">Largest first</option>
+                <option value="delta">Biggest increase</option>
+                <option value="name">File name</option>
+              </select></label
+            >
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>CHUNK / MODULES</th>
+                <th>TARGET PHASE</th>
+                <th class="num">BASELINE</th>
+                <th class="num">TARGET</th>
+                <th class="num">CHANGE</th>
+                <th><span class="sr">Inspect</span></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div id="pagination"></div>
+      </section>
+      <footer>
+        <span>Snapshots are served locally. Browser imports and annotations stay in this tab.</span
+        ><button class="text-button" id="help">
+          Formats &amp; evidence <span aria-hidden="true">↗</span>
+        </button>
+      </footer>
+    </main>
+    <dialog id="import-dialog" aria-labelledby="import-title">
+      <form id="import-form">
+        <div class="dialog-head">
+          <div>
+            <h2 id="import-title">Import a build</h2>
+            <p>Load a file or paste an export. Each import adds one build.</p>
+          </div>
+          <button type="button" class="button icon-only" data-close aria-label="Close import">
+            ×
+          </button>
+        </div>
+        <label class="field"
+          >Build name
+          <input id="build-name" placeholder="e.g. PBD · before registry change" maxlength="100"
+        /></label>
+        <label class="upload-box" id="dropzone"
+          ><span data-icon="upload"></span
+          ><span
+            ><strong>Choose files or drop them here</strong
+            ><small
+              >JSON, JSONL, or gzip. Add matching route diagnostics with a Turbopack graph.</small
+            ></span
+          ><input
+            id="files"
+            type="file"
+            multiple
+            accept=".json,.jsonl,.ndjson,.gz,application/json,application/gzip"
+        /></label>
+        <div id="file-names"></div>
+        <label class="field"
+          >Paste analysis data
+          <textarea
+            id="paste"
+            rows="7"
+            placeholder='{"name":"My build","routes":[{"path":"/","chunks":[]}]}'
+          ></textarea>
+        </label>
+        <details class="format-help">
+          <summary>Supported formats and export commands</summary>
+          <div data-formats></div>
+        </details>
+        <p id="import-error" class="error" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" class="button" data-close>Cancel</button
+          ><button class="button primary" id="submit-import" type="submit">Import build</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="evidence-dialog" aria-labelledby="evidence-title">
+      <form id="evidence-form">
+        <div class="dialog-head">
+          <div>
+            <h2 id="evidence-title">Route evidence</h2>
+            <p id="evidence-route"></p>
+          </div>
+          <button
+            type="button"
+            class="button icon-only"
+            data-close
+            aria-label="Close route evidence"
+          >
+            ×
+          </button>
+        </div>
+        <label class="field"
+          >Expected lazy component paths
+          <input id="patterns" placeholder="e.g. /sitecore/components/, rendering-map" /><small
+            >Comma-separated path fragments. These matches are treated as hypotheses when import
+            evidence is missing. Explicit eager declarations take precedence.</small
+          ></label
+        >
+        <label class="field"
+          >Observed initial requests
+          <textarea
+            id="observed"
+            rows="5"
+            placeholder="Paste a browser HAR, or one chunk filename or URL per line"
+          ></textarea
+          ><small
+            >Capture a cold direct navigation and stop before interaction. Only supply requests you
+            verified were part of the initial load.</small
+          ></label
+        >
+        <label class="field"
+          >Components absent from the rendered route
+          <textarea
+            id="absent"
+            rows="4"
+            placeholder="One exact module path, component name, or explicit Sitecore component label per line"
+          ></textarea
+          ><small
+            >Use the same URL, content variant, and render conditions as the network capture. You
+            can also mark exact module paths from the chunk inspector.</small
+          ></label
+        >
+        <p id="evidence-error" class="error" role="alert"></p>
+        <div class="dialog-actions">
+          <button type="button" class="button" data-close>Cancel</button
+          ><button class="button primary" type="submit">Apply evidence</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="help-dialog" aria-labelledby="help-title">
+      <div class="dialog-head">
+        <div>
+          <h2 id="help-title">Formats &amp; evidence</h2>
+          <p>Choose an input that matches the evidence you have.</p>
+        </div>
+        <button type="button" class="button icon-only" data-close aria-label="Close help">×</button>
+      </div>
+      <div data-formats></div>
+      <h3>Reading the results</h3>
+      <p>
+        A first-load list or bootstrap group is build evidence. Add observed requests and
+        rendered-component evidence to check what actually happened on a cold navigation.
+        Render-dependent groups can load during initial rendering or later. They are included as
+        lower-confidence suspects. For next/dynamic, the explorer follows same-source synchronous
+        edges from an async server entry to a client module identity.
+      </p>
+      <p>
+        Chunk sizes describe the whole file. Turbopack attribution is separate from network
+        transfer, and a suspect’s containing chunk size is never a savings estimate. Chunk matching
+        uses the full file path first, then an explicit stable key or an unambiguous module set.
+      </p>
+      <div class="dialog-actions">
+        <button type="button" class="button" data-close>Done</button>
+      </div>
+    </dialog>
+    <dialog id="detail-dialog" class="drawer" aria-label="Chunk inspector">
+      <div id="detail"></div>
+    </dialog>
+  </body>
+</html>
