@@ -1219,3 +1219,10 @@ pre {
   font-size: 11px;
   overflow-wrap: anywhere;
 }
+
+.source-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 6px 0;
+}

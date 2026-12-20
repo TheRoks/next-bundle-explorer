@@ -203,3 +203,48 @@ test('dependency version view opens an affected route', async (t) => {
   assert.equal(await page.locator('#attribution').isVisible(), true);
   assert.match(await page.locator('#attribution-rows').innerText(), /lib/);
 });
+
+test('source links use the configured root for project modules', async (t) => {
+  const build = parse(
+    JSON.stringify({
+      name: 'Source',
+      routes: [
+        {
+          path: '/',
+          chunks: [
+            {
+              file: 'static/chunks/a.js',
+              phase: 'initial',
+              modules: [
+                { path: '[project]/src/My Widget.tsx', bytes: 100 },
+                { path: '[runtime]/generated', bytes: 20 },
+              ],
+            },
+          ],
+        },
+      ],
+    }),
+  );
+  const { server, url } = await startServer([build], 0, { sourceRoot: '/work/app' });
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args: ['--no-sandbox'],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(url);
+  await page.waitForFunction(() =>
+    document.getElementById('context')?.textContent?.includes('LOCAL SNAPSHOTS'),
+  );
+  await page.locator('[data-data-view=chunks]').click();
+  await page.locator('#rows .chunk-link').first().click();
+  assert.equal(await page.locator('#detail-modules a[href^="vscode:"]').count(), 1);
+  assert.equal(
+    await page.locator('#detail-modules a[href^="vscode:"]').getAttribute('href'),
+    'vscode://file/work/app/src/My%20Widget.tsx',
+  );
+});

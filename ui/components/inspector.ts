@@ -1,3 +1,4 @@
+import { sourceLocation } from '../../src/domain/source-path.js';
 import { renderImportChain } from './import-chain.js';
 import { $ } from '../dom.js';
 import {
@@ -11,7 +12,12 @@ import {
 import { filename, moduleLabel, phaseOf } from '../../src/domain/assets.js';
 import type { Current, State, Inspector } from '../../src/application/explorer.js';
 
-export function renderDetail(current: Current, state: State, inspector: Inspector) {
+export function renderDetail(
+  current: Current,
+  state: State,
+  inspector: Inspector,
+  sourceRoot: string | null,
+) {
   const { index, side, query } = inspector;
   const row = current.rows[index];
   const chunk = row?.[side];
@@ -67,10 +73,10 @@ export function renderDetail(current: Current, state: State, inspector: Inspecto
         '"></label>'
       : '<p>There is no module data for this chunk.</p>') +
     '<div id="detail-modules"></div>';
-  renderModules(current, inspector);
+  renderModules(current, inspector, sourceRoot);
 }
 
-export function renderModules(current: Current, inspector: Inspector) {
+export function renderModules(current: Current, inspector: Inspector, sourceRoot: string | null) {
   const { index, side, modulePath, query } = inspector;
   const row = current.rows[index];
   const chunk = row?.[side];
@@ -92,6 +98,7 @@ export function renderModules(current: Current, inspector: Inspector) {
       .slice(0, 100)
       .map((m) => {
         const hit = hits.get(m.path);
+        const location = sourceLocation(sourceRoot, m.path);
         const render =
           m.rendered === false ? 'absent' : m.rendered === true ? 'rendered' : 'unknown';
         return (
@@ -102,7 +109,15 @@ export function renderModules(current: Current, inspector: Inspector) {
           (hit ? ' <span class="badge sus">' + escape(strengthLabel(hit)) + '</span>' : '') +
           '</summary><p>' +
           escape(m.path) +
-          '</p><p>' +
+          '</p>' +
+          (location
+            ? '<div class="source-actions"><a class="text-button" href="' +
+              escape(location.editorUrl) +
+              '">Open in VS Code</a><button class="text-button" data-copy-source="' +
+              escape(location.path) +
+              '">Copy source path</button></div>'
+            : '') +
+          '<p>' +
           escape(renderLabel(m.rendered)) +
           ' · ' +
           (m.lazy === true

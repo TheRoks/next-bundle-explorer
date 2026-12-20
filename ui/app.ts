@@ -35,7 +35,11 @@ import { renderSuspects } from './components/suspects.js';
 import { renderDetail, renderModules } from './components/inspector.js';
 
 /** The browser composition root: bind UI events to application commands and read models. */
-function mount(builds: readonly Build[], reference: string | null): void {
+function mount(
+  builds: readonly Build[],
+  reference: string | null,
+  sourceRoot: string | null,
+): void {
   const session = new ExplorerSession(builds, reference);
   const state = session.state;
   let current: Current;
@@ -181,7 +185,7 @@ function mount(builds: readonly Build[], reference: string | null): void {
       modulePath,
       query: '',
     };
-    renderDetail(current, state, inspector);
+    renderDetail(current, state, inspector, sourceRoot);
     if (!$('detail-dialog').open) $('detail-dialog').showModal();
     if (modulePath)
       $('detail-modules').querySelector('details[open]')?.scrollIntoView({ block: 'nearest' });
@@ -334,6 +338,18 @@ function mount(builds: readonly Build[], reference: string | null): void {
   document.addEventListener('click', (event) => {
     const button = event.target instanceof Element ? event.target.closest('button') : null;
     if (!button) return;
+    if (button.dataset.copySource) {
+      const path = button.dataset.copySource;
+      void navigator.clipboard?.writeText(path).then(
+        () => {
+          button.textContent = 'Copied';
+        },
+        () => {
+          window.prompt('Copy source path', path);
+        },
+      );
+      if (!navigator.clipboard) window.prompt('Copy source path', path);
+    }
     if (button.hasAttribute('data-close')) button.closest('dialog')?.close();
     const view = choice(
       ['versions', 'opportunities', 'treemap', 'routes', 'packages', 'modules', 'chunks'] as const,
@@ -421,7 +437,7 @@ function mount(builds: readonly Build[], reference: string | null): void {
     const side = choice(SIDES, button.dataset.detailSide);
     if (side && inspector && current.rows[inspector.index]?.[side]) {
       inspector.side = side;
-      renderDetail(current, state, inspector);
+      renderDetail(current, state, inspector, sourceRoot);
       document.querySelector<HTMLElement>('[data-detail-side="' + side + '"]')?.focus();
     }
     if (button.dataset.page === '1' || button.dataset.page === '-1') {
@@ -437,7 +453,7 @@ function mount(builds: readonly Build[], reference: string | null): void {
     )
       return;
     inspector.query = event.target.value;
-    renderModules(current, inspector);
+    renderModules(current, inspector, sourceRoot);
   });
   $('detail').addEventListener('change', (event) => {
     if (!inspector || !(event.target instanceof HTMLSelectElement)) return;
@@ -450,7 +466,7 @@ function mount(builds: readonly Build[], reference: string | null): void {
     session.recordRenderStatus(selection, path, rendered);
     inspector.modulePath = path;
     refresh();
-    renderModules(current, inspector);
+    renderModules(current, inspector, sourceRoot);
     [...$('detail-modules').querySelectorAll<HTMLSelectElement>('[data-render-path]')]
       .find((select) => select.dataset.renderPath === path)
       ?.focus({ preventScroll: true });
@@ -464,8 +480,12 @@ try {
   const data: unknown = await response.json();
   if (!Array.isArray(data)) throw new Error('Unexpected snapshot response.');
   const preferences = await fetch('/api/preferences', { cache: 'no-store' });
-  const reference = preferences.ok ? record(await preferences.json()).reference : null;
-  mount(data.map(normalize), typeof reference === 'string' ? reference : null);
+  const settings = preferences.ok ? record(await preferences.json()) : {};
+  mount(
+    data.map(normalize),
+    typeof settings.reference === 'string' ? settings.reference : null,
+    typeof settings.sourceRoot === 'string' ? settings.sourceRoot : null,
+  );
 } catch (error) {
   $('context').textContent = 'Unable to start the explorer: ' + errorMessage(error);
   $('context').setAttribute('role', 'alert');

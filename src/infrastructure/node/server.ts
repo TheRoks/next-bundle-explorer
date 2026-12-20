@@ -16,7 +16,7 @@ const policy =
 export async function startServer(
   builds: readonly Build[],
   port: number,
-  preferences: { readonly reference?: string | null } = {},
+  preferences: { readonly reference?: string | null; readonly sourceRoot?: string | null } = {},
 ) {
   const content = new Map(
     await Promise.all(

@@ -394,3 +394,13 @@ The report uses the newest local capture and the pinned reference for increase l
 ## Dependency versions
 
 The Versions tab lists packages with multiple identified versions in the selected build and scope. Inspect a version to open the package list for one affected route. Version identification depends on analyzer paths such as pnpm's version-qualified store. Unversioned paths are listed separately where a conflict is known. Multiple versions may be intentional, and the reported attribution does not establish duplicate bytes.
+
+## Open source in your editor
+
+Expand a module in the chunk inspector to open its source in VS Code or copy the local path. Project-relative analyzer paths are resolved under the application directory. In a monorepo, set the Turbopack project root explicitly when it differs from the app directory.
+
+```sh
+pnpm exec next-bundle-explorer serve --project apps/web --source-root ../..
+```
+
+The explorer only creates links for safe relative paths. Paths outside the configured root and generated identifiers are left as plain text. Your browser may ask permission to open VS Code.
