@@ -31,3 +31,7 @@ pnpm docs:screenshots
 ```
 
 The script builds the package, starts the local server, exercises the dashboard with the fixtures, and saves PNGs to `docs/images/`. Review the generated screenshots and commit them alongside the relevant documentation changes. Never use real application snapshots or HAR captures for public documentation.
+
+## Releases
+
+Maintainers follow the [release guide](docs/releasing.md). Ordinary pull requests and pushes to `main` never publish to npm.

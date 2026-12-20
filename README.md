@@ -4,9 +4,9 @@
 
 A local, installable CLI for understanding the client JavaScript in your Next.js App Router application. Compare routes and builds using the official Turbopack analyzer snapshots, inspect chunk contents and import relationships, and investigate lazy components that may be loaded earlier than expected.
 
-[Usage guide](docs/usage.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+[Usage guide](docs/usage.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Release guide](docs/releasing.md)
 
-[![Bundle Explorer dashboard comparing two builds and highlighting lazy-import suspects using synthetic data](docs/images/dashboard.png)](docs/usage.md)
+[![Bundle Explorer dashboard comparing two builds and highlighting lazy-import suspects using synthetic data](https://raw.githubusercontent.com/TheRoks/next-bundle-explorer/main/docs/images/dashboard.png)](docs/usage.md)
 
 _Synthetic example showing a build comparison and route-specific evidence. See the [illustrated usage guide](docs/usage.md) to reproduce it._
 
@@ -25,20 +25,14 @@ A bundle graph shows which modules belong to output groups, but that does not ne
 
 **Requirements:** Node.js 22.12+, Next.js 16.5.x and Turbopack analyzer snapshots. No Next.js configuration changes or production instrumentation are required.
 
-The package is not yet published to npm. Build an installable tarball using the pnpm version pinned in `package.json`:
+Install from npm in your Next.js application:
 
 ```sh
-git clone https://github.com/TheRoks/next-bundle-explorer.git
-cd next-bundle-explorer
-pnpm install --frozen-lockfile
-pnpm pack
+pnpm add -D next-bundle-explorer
+# or npm install --save-dev next-bundle-explorer
 ```
 
-In your Next.js app, install the resulting tarball as a development dependency (adjust the path to your checkout):
-
-```sh
-pnpm add -D /absolute/path/next-bundle-explorer-0.3.0.tgz
-```
+To build from source, see the [usage guide](docs/usage.md#1-install-the-cli).
 
 Capture a baseline using the official analyzer, make your application change, and capture the target:
 

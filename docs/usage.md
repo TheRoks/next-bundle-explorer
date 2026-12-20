@@ -25,7 +25,17 @@ _The screenshots throughout this guide use fictional, reproducible example build
 
 **Requirements:** Node.js 22.12 or newer, a Next.js 16.5.x application using Turbopack, and the pnpm version pinned in this project's `package.json` when building from source.
 
-The package is not yet published to npm. Build an installable tarball from the source repository:
+Install the published package from your application's directory:
+
+```sh
+pnpm add -D next-bundle-explorer
+# or npm install --save-dev next-bundle-explorer
+pnpm exec next-bundle-explorer --help
+```
+
+### Build from source
+
+Alternatively, build an installable tarball from the source repository:
 
 ```sh
 git clone https://github.com/TheRoks/next-bundle-explorer.git

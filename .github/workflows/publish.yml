@@ -1,0 +1,123 @@
+name: Publish to npm
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Exact package version to publish (for example 0.3.0)
+        required: true
+        type: string
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+# Serialize releases; never cancel a publish that has already started.
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate release
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+      dist-tag: ${{ steps.release.outputs.dist-tag }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate source and requested version
+        id: release
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+          RELEASE_REF: ${{ github.ref }}
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          node scripts/validate-release.mjs
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm check
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:browser
+      - run: pnpm test:integration 16.5.0
+      - run: pnpm test:integration 16.5.3
+      - name: Pack and verify exact publish artifact
+        run: |
+          mkdir -p release-artifact
+          pnpm pack --pack-destination release-artifact
+          node scripts/check-package.mjs "release-artifact/next-bundle-explorer-${{ steps.release.outputs.version }}.tgz"
+          (cd release-artifact && sha256sum *.tgz > SHA256SUMS)
+      - uses: actions/upload-artifact@v6
+        with:
+          name: npm-package
+          path: release-artifact/
+          if-no-files-found: error
+
+  publish:
+    name: Publish verified package
+    needs: validate
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: npm-package
+          path: release-artifact
+      - name: Verify artifact checksum
+        working-directory: release-artifact
+        run: sha256sum --check SHA256SUMS
+      - name: Publish using npm trusted publishing
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+          DIST_TAG: ${{ needs.validate.outputs.dist-tag }}
+        run: |
+          npm --version
+          npm publish "./release-artifact/next-bundle-explorer-${VERSION}.tgz" --access public --tag "$DIST_TAG" --provenance
+      - name: Verify registry publication
+        env:
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          npm view "next-bundle-explorer@${VERSION}" version --fetch-retries=3
+          echo "Published next-bundle-explorer@${VERSION}" >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: Record GitHub release
+    needs: [validate, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Create matching GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.validate.outputs.version }}
+          DIST_TAG: ${{ needs.validate.outputs.dist-tag }}
+        run: |
+          tag="v${VERSION}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists."
+            exit 0
+          fi
+          flags=()
+          if [ "$DIST_TAG" != latest ]; then flags+=(--prerelease); fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tag" --generate-notes "${flags[@]}"

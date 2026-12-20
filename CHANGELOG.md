@@ -1,7 +1,9 @@
 # Changelog
 
-## 0.3.0 — Unreleased
+## 0.3.0 — 2026-12-20
 
+- Add illustrated usage documentation and reproducible screenshots.
+- Add validated npm release automation with trusted publishing.
 - Separate immutable bundle domain, application use cases and platform-specific adapters.
 - Decode untrusted exports through validated, format-specific boundaries with discriminated graph records.
 - Enforce strict indexed access, exact optional properties, unused-code checks and environment-specific type checking.
