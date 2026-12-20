@@ -355,3 +355,17 @@ Expand a module in the chunk inspector and select Explore import chains to follo
 ## Source comparisons
 
 In comparison mode, Packages and Modules show size changes using source identities across builds. Renamed chunks can therefore retain a source match. Removed sources are listed separately. Deltas remain unavailable when attribution is missing or partial. These values describe reported module attribution and can differ from emitted file or network sizes.
+
+## Record local browser requests
+
+Start the application locally, then install Playwright and its Chromium browser in the app if they are not already available.
+
+```sh
+pnpm add -D playwright
+pnpm exec playwright install chromium
+pnpm exec next-bundle-explorer trace --url http://127.0.0.1:3000/products --output products-trace.json
+```
+
+Open the matching build and route, then paste the trace JSON into **Route evidence**. The trace records successful same-origin script responses through two seconds after DOMContentLoaded. Use `--wait 5000` to change the observation window. Requests to other origins are blocked, and query strings, headers and bodies are omitted. The output is a minimal HAR-compatible request list, and an existing output file is never overwritten.
+
+A trace alone cannot establish whether a component rendered. Verify render status separately. Repeat with representative routes and the same wait window when comparing changes.
