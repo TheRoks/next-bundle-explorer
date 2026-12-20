@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       recover_existing:
-        description: Recover a GitHub release for an already-published version (no npm publish)
+        description: Verify an already-published version (no npm publish)
         default: false
         type: boolean
       source_commit:
@@ -127,6 +127,7 @@ jobs:
       - name: Wait for registry processing and verify exact tarball
         env:
           VERSION: ${{ needs.validate.outputs.version }}
+          SOURCE_COMMIT: ${{ needs.validate.outputs.source-commit }}
         run: |
           archive="release-artifact/next-bundle-explorer-${VERSION}.tgz"
           expected="sha512-$(openssl dgst -sha512 -binary "$archive" | openssl base64 -A)"
@@ -136,7 +137,13 @@ jobs:
                 echo "::error::Published tarball does not match the verified artifact."
                 exit 1
               fi
-              echo "Verified next-bundle-explorer@${VERSION}" >> "$GITHUB_STEP_SUMMARY"
+              {
+                echo "## Verified next-bundle-explorer@${VERSION}"
+                echo "- npm: https://www.npmjs.com/package/next-bundle-explorer/v/${VERSION}"
+                echo "- Source commit: $SOURCE_COMMIT"
+                echo "- Release tag: v${VERSION}"
+                echo "- Create the matching GitHub release after verification: https://github.com/${GITHUB_REPOSITORY}/releases/new"
+              } >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             echo "Waiting for registry processing (attempt $attempt/20)"
@@ -144,34 +151,3 @@ jobs:
           done
           echo "::error::Registry verification timed out. Retry verification, not npm publishing."
           exit 1
-
-  release:
-    name: Record GitHub release
-    needs: [validate, verify]
-    if: ${{ always() && needs.validate.result == 'success' && needs.verify.result == 'success' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - name: Create matching GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.validate.outputs.version }}
-          DIST_TAG: ${{ needs.validate.outputs.dist-tag }}
-          SOURCE_COMMIT: ${{ needs.validate.outputs.source-commit }}
-        run: |
-          tag="v${VERSION}"
-          # Never attach the release to a tag that points at another commit.
-          if existing=$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha 2>/dev/null); then
-            [ "$existing" = "$SOURCE_COMMIT" ] || { echo "::error::Existing tag points at a different commit"; exit 1; }
-          fi
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release $tag already exists."
-            exit 0
-          fi
-          flags=()
-          if [ "$DIST_TAG" != latest ]; then flags+=(--prerelease); fi
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$SOURCE_COMMIT" --title "$tag" --generate-notes "${flags[@]}"
