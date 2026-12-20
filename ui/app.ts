@@ -41,12 +41,27 @@ function mount(builds: readonly Build[]): void {
       build.id,
       build.name + (build.nextVersion ? ' · Next ' + build.nextVersion : ''),
     ]);
+    const comparing = selected.baseline !== null;
+    $('reference-controls').hidden = !comparing;
+    $('swap').hidden = !comparing;
+    $('inspect-mode').classList.toggle('active', !comparing);
+    $('compare-mode').classList.toggle('active', comparing);
+    $('inspect-mode').setAttribute('aria-pressed', String(!comparing));
+    $('compare-mode').setAttribute('aria-pressed', String(comparing));
+    document.querySelectorAll<HTMLElement>('.compare-column').forEach((column) => {
+      column.hidden = !comparing;
+    });
+    const deltaOption = $('sort').querySelector<HTMLOptionElement>('option[value="delta"]');
+    if (deltaOption) deltaOption.disabled = !comparing;
+    $('sort').value = state.sort;
     for (const side of SIDES) {
+      const selection = selected[side];
+      if (!selection) continue;
       options($(`${side}-build`), names, state[side]);
       options(
         $(`${side}-route`),
-        selected[side].build.routes.map((route) => [route.path, route.path]),
-        selected[side].route.path,
+        selection.build.routes.map((route) => [route.path, route.path]),
+        selection.route.path,
       );
     }
     const available = availableMetrics(selected);
@@ -62,7 +77,11 @@ function mount(builds: readonly Build[]): void {
     const count = selected.target.saved.observed.length;
     $('context').innerHTML =
       '<span class="context-tag">LOCAL SNAPSHOTS</span><span>' +
-      escape(unique(Object.values(selected).map((s) => s.build.format)).join(' / ')) +
+      escape(
+        unique(
+          [selected.baseline, selected.target].flatMap((s) => (s ? [s.build.format] : [])),
+        ).join(' / '),
+      ) +
       ' · ' +
       (count
         ? count + ' recorded initial requests matched'
@@ -180,6 +199,14 @@ function mount(builds: readonly Build[]): void {
       refresh(true);
     });
   }
+  $('inspect-mode').addEventListener('click', () => {
+    session.setMode('inspect');
+    refresh(true);
+  });
+  $('compare-mode').addEventListener('click', () => {
+    session.setMode('compare');
+    refresh(true);
+  });
   $('swap').addEventListener('click', () => {
     session.swap();
     refresh(true);
@@ -259,7 +286,9 @@ function mount(builds: readonly Build[]): void {
     if (!path) return;
     const rendered =
       event.target.value === 'absent' ? false : event.target.value === 'rendered' ? true : null;
-    session.recordRenderStatus(current[inspector.side], path, rendered);
+    const selection = current[inspector.side];
+    if (!selection) return;
+    session.recordRenderStatus(selection, path, rendered);
     inspector.modulePath = path;
     refresh();
     renderModules(current, inspector);

@@ -22,12 +22,17 @@ export type Row = Comparison & {
   readonly baselineHits: readonly Suspect[];
 };
 export type Ranked = Suspect & { readonly row: Row; readonly chunk: Chunk };
-export type Selected = Record<Side, Selection>;
+export type ViewMode = 'inspect' | 'compare';
+export interface Selected {
+  readonly baseline: Selection | null;
+  readonly target: Selection;
+}
 export interface Current extends Selected {
   readonly rows: readonly Row[];
   readonly ranked: readonly Ranked[];
 }
 export interface State {
+  readonly mode: ViewMode;
   readonly baseline: string;
   readonly target: string;
   readonly baselineRoute: string;

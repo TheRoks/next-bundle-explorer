@@ -5,7 +5,7 @@ import type { Current } from '../../src/application/explorer.js';
 
 export function renderSuspects(current: Current) {
   const { ranked } = current;
-  $('suspect-caption').textContent = 'Target route · ranked by evidence, then module size';
+  $('suspect-caption').textContent = 'Current route · ranked by evidence, then module size';
   $('show-suspects').hidden = !ranked.length;
   $('suspect-list').innerHTML = ranked.length
     ? ranked

@@ -31,21 +31,23 @@
       </div>
     </header>
     <main>
-      <section class="intro">
-        <div class="eyebrow"><span></span> APP ROUTER BUNDLE ANALYSIS</div>
-        <h1>Bundle Explorer</h1>
-        <p>Compare routes and builds to find lazy components in the initial client payload.</p>
-      </section>
+      <div class="workspace-heading">
+        <h1>Bundle analysis</h1>
+        <div class="tabs mode-switch" role="group" aria-label="Analysis mode">
+          <button id="inspect-mode" aria-pressed="true" class="active">Inspect build</button>
+          <button id="compare-mode" aria-pressed="false">Compare builds or routes</button>
+        </div>
+      </div>
       <section class="comparison" aria-label="Comparison controls">
-        <div class="control-set">
-          <span class="section-label"><i class="baseline-dot"></i> BASELINE</span>
+        <div class="control-set" id="reference-controls" hidden>
+          <span class="section-label"><i class="baseline-dot"></i> REFERENCE BUILD</span>
           <div class="selects">
             <label
-              ><span class="sr">Baseline build</span
+              ><span class="sr">Reference build</span
               ><select id="baseline-build"></select
             ></label>
             <label
-              ><span class="sr">Baseline route</span
+              ><span class="sr">Reference route</span
               ><select id="baseline-route"></select
             ></label>
           </div>
@@ -53,20 +55,21 @@
         <button
           class="button swap"
           id="swap"
-          aria-label="Swap baseline and target"
-          title="Swap baseline and target"
+          hidden
+          aria-label="Swap reference and current"
+          title="Swap reference and current"
         >
           <span data-icon="swap"></span>
         </button>
         <div class="control-set">
-          <span class="section-label"><i class="target-dot"></i> TARGET</span>
+          <span class="section-label"><i class="target-dot"></i> CURRENT BUILD</span>
           <div class="selects">
             <label
-              ><span class="sr">Target build</span
+              ><span class="sr">Current build</span
               ><select id="target-build"></select
             ></label>
             <label
-              ><span class="sr">Target route</span
+              ><span class="sr">Current route</span
               ><select id="target-route"></select
             ></label>
           </div>
@@ -138,7 +141,7 @@
               ><span class="sr">Sort chunks</span
               ><select id="sort">
                 <option value="size">Largest first</option>
-                <option value="delta">Biggest increase</option>
+                <option value="delta" disabled>Biggest increase</option>
                 <option value="name">File name</option>
               </select></label
             >
@@ -149,10 +152,10 @@
             <thead>
               <tr>
                 <th>CHUNK / MODULES</th>
-                <th>TARGET PHASE</th>
-                <th class="num">BASELINE</th>
-                <th class="num">TARGET</th>
-                <th class="num">CHANGE</th>
+                <th>LOAD PHASE</th>
+                <th class="num compare-column" hidden>REFERENCE</th>
+                <th class="num">CURRENT SIZE</th>
+                <th class="num compare-column" hidden>CHANGE</th>
                 <th><span class="sr">Inspect</span></th>
               </tr>
             </thead>

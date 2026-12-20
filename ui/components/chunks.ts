@@ -42,19 +42,26 @@ export function renderRows(current: Current, state: State) {
             '<td><span class="badge ' +
             (phase ?? '') +
             '">' +
-            (phase ? phaseLabels[phase] : 'Baseline only') +
+            (phase ? phaseLabels[phase] : 'Reference only') +
             '</span>' +
             (row.hits.length ? '<span class="badge sus">Suspect</span>' : '') +
             '</td>' +
+            (current.baseline ? '<td class="num">' + fmt(row.left) + '</td>' : '') +
             '<td class="num">' +
-            fmt(row.left) +
-            '</td><td class="num">' +
             fmt(row.right) +
-            '</td><td class="num ' +
-            signClass(row.delta) +
-            '">' +
-            (row.baseline && row.target ? signed(row.delta) : row.target ? 'Added' : 'Removed') +
-            '</td><td><button data-row="' +
+            '</td>' +
+            (current.baseline
+              ? '<td class="num ' +
+                signClass(row.delta) +
+                '">' +
+                (row.baseline && row.target
+                  ? signed(row.delta)
+                  : row.target
+                    ? 'Added'
+                    : 'Removed') +
+                '</td>'
+              : '') +
+            '<td><button data-row="' +
             row.index +
             '" class="text-button chevron" aria-label="Inspect ' +
             escape(filename(chunk.file)) +
@@ -62,7 +69,9 @@ export function renderRows(current: Current, state: State) {
           );
         })
         .join('')
-    : '<tr><td colspan="6" class="table-empty">No chunks match these filters.</td></tr>';
+    : '<tr><td colspan="' +
+      (current.baseline ? 6 : 4) +
+      '" class="table-empty">No chunks match these filters.</td></tr>';
   $('pagination').innerHTML =
     pages > 1
       ? '<button class="button" data-page="-1" ' +

@@ -55,7 +55,12 @@ test('dashboard compares, filters, inspects, records evidence and imports data',
   await page.waitForFunction(() =>
     document.getElementById('row-count').textContent.includes('2 of 2'),
   );
-  assert.match(await page.locator('#stats').innerText(), /Before|Baseline/);
+  assert.match(await page.locator('#stats').innerText(), /Initial JS candidates/);
+  assert.equal(await page.locator('#reference-controls').isVisible(), false);
+  assert.doesNotMatch(await page.locator('#rows').innerText(), /Added|Removed/);
+  await page.locator('#compare-mode').click();
+  assert.equal(await page.locator('#reference-controls').isVisible(), true);
+  assert.match(await page.locator('#stats').innerText(), /Reference/);
   assert.match(await page.locator('#stats').innerText(), /11.7 KiB/);
   await page.locator('#search').fill('Widget');
   assert.match(await page.locator('#row-count').textContent(), /1 of 2/);
@@ -120,5 +125,8 @@ test('dashboard compares, filters, inspects, records evidence and imports data',
     document.querySelector('#target-build').selectedOptions[0].textContent.includes('Compressed'),
   );
   assert.match(await page.locator('#rows').innerText(), /compressed.js/);
+  await page.locator('#inspect-mode').click();
+  assert.equal(await page.locator('#reference-controls').isVisible(), false);
+  assert.doesNotMatch(await page.locator('#rows').innerText(), /Added|Removed/);
   assert.deepEqual(errors, []);
 });

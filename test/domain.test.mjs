@@ -132,6 +132,7 @@ test('blank evidence clears observations; HAR excludes failed requests and malfo
 
 test('session keeps annotations scoped to build and route, filters results, and swaps selection', () => {
   const session = new ExplorerSession([makeBuild('Before', 100), makeBuild('After', 200)]);
+  session.setMode('compare');
   const initial = session.select();
   session.saveEvidence(initial.target, { ...EMPTY_EVIDENCE, observed: [file], absent: [widget] });
   let model = compareSelections(session.select(), 'raw');
@@ -195,8 +196,26 @@ test('accepts webpack client stats and detects dynamic reasons', () => {
 
 test('summary suppresses incomparable deltas and pagination clamps requested pages', () => {
   const session = new ExplorerSession([makeBuild('Before', 100), makeBuild('After', 200)]);
+  session.setMode('compare');
   const model = compareSelections(session.select(), 'raw');
   assert.equal(summarize(model, 'raw', 'all').delta, 100);
   assert.equal(summarize(model, 'gzip', 'all').delta, null);
   assert.deepEqual(paginate([1, 2, 3], 99, 2), { page: 1, pages: 2, items: [3], count: 3 });
+});
+
+test('inspect mode uses only the current build and comparison is explicit', () => {
+  const session = new ExplorerSession([makeBuild('Before', 100), makeBuild('After', 200)]);
+  assert.equal(session.state.mode, 'inspect');
+  const current = compareSelections(session.select(), 'raw');
+  assert.equal(current.baseline, null);
+  assert.equal(current.rows[0].left, null);
+  assert.equal(summarize(current, 'raw', 'all').delta, null);
+  assert.equal(summarize(current, 'raw', 'all').added, 0);
+  session.setMode('compare');
+  assert.equal(summarize(compareSelections(session.select(), 'raw'), 'raw', 'all').delta, 100);
+  session.add(makeBuild('Third', 300), '');
+  assert.equal(session.select().baseline.build.name, 'Before');
+  session.setMode('inspect');
+  assert.equal(session.select().baseline, null);
+  assert.equal(session.select().target.build.name, 'Third');
 });

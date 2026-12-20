@@ -37,6 +37,7 @@ try {
 
   await page.goto(url);
   await page.waitForFunction(() => document.querySelector('#target-route')?.options.length === 2);
+  await page.locator('#compare-mode').click();
   await page.locator('#baseline-route').selectOption('/products');
   await page.locator('#target-route').selectOption('/products');
   await page.locator('#scope').selectOption('all');
