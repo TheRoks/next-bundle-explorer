@@ -248,3 +248,35 @@ test('source links use the configured root for project modules', async (t) => {
     'vscode://file/work/app/src/My%20Widget.tsx',
   );
 });
+
+test('theme and filters survive a reload on the same origin', async (t) => {
+  const { server, url } = await startServer([createBuild('Preferences', 12000)], 0);
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args: ['--no-sandbox'],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(url);
+  await page.waitForFunction(() =>
+    document.getElementById('context')?.textContent?.includes('LOCAL SNAPSHOTS'),
+  );
+  await page.locator('#theme').selectOption('dark');
+  await page.locator('#scope').selectOption('initial');
+  await page.locator('[data-data-view=chunks]').click();
+  await page.locator('#search').fill('Widget');
+  await page.reload();
+  await page.waitForFunction(() =>
+    document.getElementById('context')?.textContent?.includes('LOCAL SNAPSHOTS'),
+  );
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+  assert.equal(await page.locator('#theme').inputValue(), 'dark');
+  assert.equal(await page.locator('#scope').inputValue(), 'initial');
+  assert.equal(await page.locator('#search').inputValue(), 'Widget');
+  await page.locator('#theme').selectOption('light');
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+});

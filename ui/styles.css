@@ -1226,3 +1226,100 @@ pre {
   align-items: center;
   margin: 6px 0;
 }
+
+.theme-control {
+  flex: none;
+}
+.theme-control select {
+  min-height: 36px;
+  width: auto;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  color: #ecebf5;
+  background: #171622;
+  --ink: #ecebf5;
+  --muted: #b0aec1;
+  --line: #393748;
+  --purple: #987df4;
+  --purple-dark: #c3b4ff;
+  --purple-soft: #33284f;
+  --orange: #ffc08b;
+  --orange-soft: #473020;
+  --green: #82d7ad;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+[data-theme='dark']
+  :is(.top, .panel, .stat, .comparison, .button, select, input, textarea, dialog, .tree-key) {
+  background: #232231;
+  color: var(--ink);
+  border-color: var(--line);
+}
+[data-theme='dark']
+  :is(
+    .button:hover,
+    .tabs button:hover,
+    .chunk-link:hover,
+    tr:hover,
+    .upload-box,
+    .dropzone,
+    .chain-path,
+    th
+  ) {
+  background: #302d40;
+}
+[data-theme='dark']
+  :is(
+    .privacy,
+    .section-label,
+    .eyebrow,
+    .stat-title,
+    .bar-row strong,
+    .bar-row output,
+    .tabs button,
+    .chunk-link,
+    th,
+    .field
+  ) {
+  color: var(--muted);
+}
+[data-theme='dark'] :is(.tabs button.active, .context-tag, .badge.initial, .badge.bootstrap) {
+  color: var(--purple-dark);
+  background: var(--purple-soft);
+  border-color: var(--line);
+}
+[data-theme='dark'] .stat.risk {
+  background: #30261f;
+  border-color: #554132;
+}
+[data-theme='dark'] .badge {
+  background: #373347;
+  color: var(--ink);
+}
+[data-theme='dark'] .badge.sus {
+  color: var(--orange);
+  background: var(--orange-soft);
+}
+[data-theme='dark'] :is(.badge.async, .badge.observed) {
+  color: var(--green);
+  background: #213b30;
+}
+[data-theme='dark'] .button.primary {
+  background: #6747d2;
+  color: white;
+  border-color: #6747d2;
+}
+[data-theme='dark'] :is(.mark, .tree-tile) {
+  color: white;
+}
+[data-theme='dark'] .error {
+  color: #ff9baa !important;
+}
+@media (max-width: 700px) {
+  .theme-control select {
+    max-width: 100px;
+    font-size: 11px;
+  }
+}

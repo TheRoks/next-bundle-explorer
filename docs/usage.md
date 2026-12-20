@@ -404,3 +404,7 @@ pnpm exec next-bundle-explorer serve --project apps/web --source-root ../..
 ```
 
 The explorer only creates links for safe relative paths. Paths outside the configured root and generated identifiers are left as plain text. Your browser may ask permission to open VS Code.
+
+## View preferences
+
+Choose System, Light or Dark in the header. The browser remembers the theme, scope, metric, filters and search text for the current origin. Use a consistent port such as `serve --port 4317` to retain settings across CLI runs. Settings stay in browser storage and can be removed by clearing site data for that loopback origin.
