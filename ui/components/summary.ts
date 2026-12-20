@@ -2,6 +2,7 @@ import { $ } from '../dom.js';
 import { escape, fmt, icon, iconPaths, signed, signClass, metricLabels } from '../presentation.js';
 import { firstLoad, filename } from '../../src/domain/assets.js';
 import { SIDES as sides, type Current, type State } from '../../src/application/explorer.js';
+import { routeTotals } from '../../src/domain/totals.js';
 import { summarize } from '../../src/application/read-model.js';
 import type { Chunk, RouteTotal } from '../../src/domain/bundle.js';
 
@@ -45,9 +46,25 @@ export function renderStats(current: Current, state: State) {
     flaggedChunks,
   } = summarize(current, state.metric, state.scope);
   const sizeLabel = state.scope === 'all' ? 'client JS' : 'initial candidates';
+  if (!a) {
+    const initial = routeTotals(current.target.route, state.metric, 'initial');
+    const all = routeTotals(current.target.route, state.metric, 'all');
+    $('stats').innerHTML =
+      stat('Initial JS candidates', 'gauge', fmt(initial.size), foot(initial)) +
+      stat('All listed client JS', 'layers', fmt(all.size), foot(all)) +
+      stat('Client chunks', 'cube', all.count, initial.count + ' initial candidates') +
+      stat(
+        'Suspect modules',
+        'warning',
+        ranked.length,
+        observedSuspects + ' observed eager · ' + flaggedChunks + ' flagged chunks',
+        'risk',
+      );
+    return;
+  }
   $('stats').innerHTML =
-    stat('Baseline ' + sizeLabel, 'layers', fmt(a.size), foot(a)) +
-    stat('Target ' + sizeLabel, 'gauge', fmt(b.size), foot(b)) +
+    stat('Reference ' + sizeLabel, 'layers', fmt(a.size), foot(a)) +
+    stat('Current ' + sizeLabel, 'gauge', fmt(b.size), foot(b)) +
     stat(
       'Change in ' + sizeLabel,
       'swap',
@@ -83,14 +100,15 @@ export function renderChart(current: Current, state: State) {
   const { rows } = current;
   const { scope, metric } = state;
   const totals = summarize(current, metric, scope);
-  const max = Math.max(1, totals.baseline.size ?? 0, totals.target.size ?? 0);
+  const max = Math.max(1, totals.baseline?.size ?? 0, totals.target.size ?? 0);
   $('chart-caption').textContent =
     metricLabels[metric] +
     (scope === 'initial'
       ? ' · observed, first-load list, or bootstrap'
       : ' · all listed client JavaScript');
-  const chartRows = sides.map((side, i) => {
+  const chartRows = sides.flatMap((side) => {
     const total = totals[side];
+    if (!total) return [];
     const inScope = (chunk: Chunk) =>
       scope === 'all' ||
       (total.basis === 'diagnostics' ? chunk.phase === 'initial' : firstLoad(chunk));
@@ -137,7 +155,7 @@ export function renderChart(current: Current, state: State) {
       );
     return (
       '<div class="bar-row"><strong>' +
-      (i ? 'Target' : 'Baseline') +
+      (side === 'target' ? 'Current' : 'Reference') +
       '</strong><div class="bar-track">' +
       pieces.join('') +
       '</div><output title="' +
@@ -151,5 +169,7 @@ export function renderChart(current: Current, state: State) {
   $('chart').innerHTML =
     '<div class="chart">' +
     chartRows.join('') +
-    '<div class="legend"><span><i class="tone-baseline"></i> Baseline chunks</span><span><i class="tone-normal"></i> Target chunks</span><span><i class="tone-suspect"></i> Flagged chunks</span><span><i class="tone-other"></i> Remaining size</span></div></div>';
+    '<div class="legend">' +
+    (totals.baseline ? '<span><i class="tone-baseline"></i> Reference chunks</span>' : '') +
+    '<span><i class="tone-normal"></i> Current chunks</span><span><i class="tone-suspect"></i> Flagged chunks</span><span><i class="tone-other"></i> Remaining size</span></div></div>';
 }

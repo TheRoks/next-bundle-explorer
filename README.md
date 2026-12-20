@@ -43,7 +43,7 @@ pnpm exec next analyze --output --snapshot after
 pnpm exec next-bundle-explorer --snapshot before --snapshot after
 ```
 
-Your browser opens the local dashboard. Select the same route on both sides to compare builds, or two routes in the same build to investigate route-specific dependencies. Use **Route evidence** to add observations from a cold navigation and the **Chunk explorer** to inspect individual modules.
+Your browser opens in **Inspect build** mode for the newest selected snapshot. Choose **Compare builds or routes** to explicitly compare a reference and current build, or two routes in the same build. Use **Route evidence** to add observations from a cold navigation and the **Chunk explorer** to inspect individual modules.
 
 Run `pnpm exec next-bundle-explorer list` to see retained snapshots or `pnpm exec next-bundle-explorer` to automatically load the two most recent ones. Stop the local server with `Ctrl+C`.
 

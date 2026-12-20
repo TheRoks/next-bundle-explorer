@@ -18,7 +18,7 @@ export function displayedChunk(row: Row): Chunk {
 /** Pure read model for the comparison screen; independent of the browser and input formats. */
 export function compareSelections(selected: Selected, metric: Metric): Current {
   const { baseline, target } = selected;
-  const rows: Row[] = compare(baseline.route, target.route).map((row, index) => {
+  const rows: Row[] = compare(baseline?.route, target.route).map((row, index) => {
     const right = row.target?.sizes[metric] ?? null;
     const left = row.baseline?.sizes[metric] ?? null;
     return {
@@ -28,7 +28,8 @@ export function compareSelections(selected: Selected, metric: Metric): Current {
       right,
       delta: left !== null && right !== null ? right - left : null,
       hits: row.target ? findSuspects(row.target, {}, target.saved.patterns) : [],
-      baselineHits: row.baseline ? findSuspects(row.baseline, {}, baseline.saved.patterns) : [],
+      baselineHits:
+        row.baseline && baseline ? findSuspects(row.baseline, {}, baseline.saved.patterns) : [],
     };
   });
   const suspects: Ranked[] = rows.flatMap((row) => {
@@ -48,11 +49,14 @@ export function compareSelections(selected: Selected, metric: Metric): Current {
 
 export function availableMetrics(selected: Selected): Metric[] {
   return METRICS.filter((metric) =>
-    Object.values(selected).some(
-      ({ route }) =>
+    [selected.baseline, selected.target].some((selection) => {
+      if (!selection) return false;
+      const { route } = selection;
+      return (
         (metric === 'raw' && route.total !== null) ||
-        route.chunks.some((chunk) => chunk.sizes[metric] !== null),
-    ),
+        route.chunks.some((chunk) => chunk.sizes[metric] !== null)
+      );
+    }),
   );
 }
 
@@ -94,7 +98,7 @@ export function filterRows(
 }
 
 export interface ComparisonSummary {
-  readonly baseline: RouteTotal;
+  readonly baseline: RouteTotal | null;
   readonly target: RouteTotal;
   readonly delta: number | null;
   readonly matched: number;
@@ -104,9 +108,10 @@ export interface ComparisonSummary {
   readonly flaggedChunks: number;
 }
 export function summarize(current: Current, metric: Metric, scope: Scope): ComparisonSummary {
-  const baseline = routeTotals(current.baseline.route, metric, scope);
+  const baseline = current.baseline ? routeTotals(current.baseline.route, metric, scope) : null;
   const target = routeTotals(current.target.route, metric, scope);
   const delta =
+    baseline !== null &&
     baseline.size !== null &&
     target.size !== null &&
     baseline.exact &&
@@ -119,7 +124,7 @@ export function summarize(current: Current, metric: Metric, scope: Scope): Compa
     target,
     delta,
     matched: current.rows.filter((row) => row.baseline && row.target).length,
-    added: current.rows.filter((row) => !row.baseline).length,
+    added: current.baseline ? current.rows.filter((row) => !row.baseline).length : 0,
     removed: current.rows.filter((row) => !row.target).length,
     observedSuspects: current.ranked.filter((hit) => hit.strength === EVIDENCE_STRENGTH.observed)
       .length,

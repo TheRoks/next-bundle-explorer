@@ -32,7 +32,7 @@ export function renderDetail(current: Current, state: State, inspector: Inspecto
               '" data-detail-side="' +
               s +
               '">' +
-              (s === 'baseline' ? 'Baseline' : 'Target') +
+              (s === 'baseline' ? 'Reference' : 'Current') +
               '</button>',
           )
           .join('')
@@ -45,7 +45,7 @@ export function renderDetail(current: Current, state: State, inspector: Inspecto
     fmt(chunk.sizes[state.metric]) +
     '</div>' +
     '<div><small>Comparison match</small>' +
-    escape(row.match || 'No matching chunk') +
+    escape(current.baseline ? row.match || 'No matching chunk' : 'Not comparing') +
     '</div><div><small>Module coverage</small>' +
     escape(chunk.coverage) +
     '</div></div>' +

@@ -82,7 +82,7 @@ pnpm exec next-bundle-explorer list
 pnpm exec next-bundle-explorer
 ```
 
-If only one snapshot exists, it appears on both sides so you can compare routes within the same build. After recording another native snapshot, rerun the CLI to load it.
+The dashboard starts in Inspect build mode, showing only the current build and its route. Select Compare builds or routes to enable an explicit reference (including another route of the same snapshot). After recording another native snapshot, rerun the CLI to load it.
 
 ### Add convenient package scripts
 
@@ -102,7 +102,7 @@ Run `pnpm analyze:capture --snapshot before` or `pnpm analyze:explore --snapshot
 
 ## 3. Compare routes and builds
 
-The **Baseline** and **Target** selectors are independent. Compare the same route across two builds to evaluate a code change, or select two routes in the same build to investigate route-specific dependencies. Use the swap button to reverse the comparison.
+Select **Compare builds or routes** to enable the **Reference build** and **Current build** selectors. The selectors are independent. Compare the same route across two builds to evaluate a code change, or select two routes in the same build to investigate route-specific dependencies. Use the swap button to reverse the comparison.
 
 For a before/after study:
 
@@ -172,7 +172,7 @@ pnpm exec next analyze export --snapshot after > after.jsonl
 
 Large exports may be compressed with `gzip -k after.jsonl` where gzip is available.
 
-With the dashboard running, choose **Import data**, enter an optional build name, and choose a file, drop it onto the dialog, or paste the export. Select **Import build**. The imported build becomes the target and the previous target moves to the baseline.
+With the dashboard running, choose **Import data**, enter an optional build name, and choose a file, drop it onto the dialog, or paste the export. Select **Import build**. The imported build becomes the current build. In inspect mode, the previous current build is available as the reference when entering comparison; in comparison mode, the selected reference is retained.
 
 ![Import build dialog with a selected example JSON file, paste field and supported format help](images/import-build.png)
 

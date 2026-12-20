@@ -1009,3 +1009,40 @@ pre {
     width: 100%;
   }
 }
+
+/* Inspect mode keeps a compact, actionable single-build workspace. */
+[hidden] {
+  display: none !important;
+}
+.workspace-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.workspace-heading h1 {
+  font-size: 24px;
+  letter-spacing: -0.035em;
+}
+.mode-switch {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 3px;
+  border-radius: 9px;
+}
+.comparison:has(#reference-controls[hidden]) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.comparison:has(#reference-controls[hidden]) .selects {
+  max-width: 680px;
+}
+@media (max-width: 700px) {
+  .comparison:has(#reference-controls[hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mode-switch {
+    width: 100%;
+  }
+}

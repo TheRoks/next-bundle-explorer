@@ -1,6 +1,6 @@
 import type { Build, RenderStatus } from '../domain/bundle.js';
 import { applyEvidence, EMPTY_EVIDENCE, type RouteEvidence } from '../domain/evidence.js';
-import type { BuildEntry, Selected, Selection, Side, State } from './explorer.js';
+import type { BuildEntry, Selected, Selection, Side, State, ViewMode } from './explorer.js';
 
 /** A session aggregate owns imported builds, route selection and per-route observations. */
 export class ExplorerSession {
@@ -16,6 +16,7 @@ export class ExplorerSession {
       last = this.#builds.at(-1);
     if (!first || !last) throw new Error('No snapshots were loaded.');
     this.#state = {
+      mode: 'inspect',
       baseline: first.id,
       target: last.id,
       baselineRoute: '/',
@@ -33,6 +34,16 @@ export class ExplorerSession {
   }
   get builds(): readonly BuildEntry[] {
     return this.#builds;
+  }
+  setMode(mode: ViewMode): void {
+    if (mode === this.#state.mode) return;
+    this.#state.mode = mode;
+    if (mode === 'compare') {
+      this.#state.baselineRoute = this.selection('target').route.path;
+    } else if (this.#state.sort === 'delta') {
+      this.#state.sort = 'size';
+    }
+    this.#state.page = 0;
   }
   selectBuild(side: Side, id: string): void {
     if (!this.#builds.some((build) => build.id === id)) throw new Error('Unknown build selection.');
@@ -65,7 +76,10 @@ export class ExplorerSession {
     return { build, saved, route: applyEvidence(route, saved) };
   }
   select(): Selected {
-    return { baseline: this.selection('baseline'), target: this.selection('target') };
+    return {
+      baseline: this.#state.mode === 'compare' ? this.selection('baseline') : null,
+      target: this.selection('target'),
+    };
   }
   add(build: Build, fallbackName: string): void {
     if (!build.routes.length) throw new Error('A build must contain at least one route.');
@@ -75,9 +89,11 @@ export class ExplorerSession {
       id,
       name: build.name || fallbackName || 'Build ' + (this.#builds.length + 1),
     });
-    this.#state.baseline = this.#state.target;
+    if (this.#state.mode === 'inspect') {
+      this.#state.baseline = this.#state.target;
+      this.#state.baselineRoute = this.#state.targetRoute;
+    }
     this.#state.target = id;
-    this.#state.baselineRoute = this.#state.targetRoute;
     this.#state.filter = 'all';
     this.#state.search = '';
     this.#state.page = 0;
@@ -93,6 +109,7 @@ export class ExplorerSession {
   }
   swap(): void {
     const state = this.#state;
+    if (state.mode !== 'compare') return;
     [state.baseline, state.target] = [state.target, state.baseline];
     [state.baselineRoute, state.targetRoute] = [state.targetRoute, state.baselineRoute];
   }
