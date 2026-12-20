@@ -281,3 +281,43 @@ test('theme and filters survive a reload on the same origin', async (t) => {
   await page.locator('#theme').selectOption('light');
   assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
 });
+
+test('client boundaries link to the matching chunk', async (t) => {
+  const build = parse(
+    JSON.stringify({
+      name: 'Boundary',
+      routes: [
+        {
+          path: '/',
+          boundaries: [{ path: 'src/Widget.tsx', importers: ['src/page.tsx'] }],
+          chunks: [
+            {
+              file: 'static/chunks/a.js',
+              phase: 'initial',
+              modules: [{ path: 'src/Widget.tsx', bytes: 100 }],
+            },
+          ],
+        },
+      ],
+    }),
+  );
+  const { server, url } = await startServer([build], 0);
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args: ['--no-sandbox'],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(url);
+  await page.waitForFunction(() =>
+    document.getElementById('context')?.textContent?.includes('LOCAL SNAPSHOTS'),
+  );
+  await page.locator('[data-data-view=boundaries]').click();
+  assert.match(await page.locator('#boundaries-list').innerText(), /src\/page.tsx/);
+  await page.locator('[data-boundary]').click();
+  assert.equal(await page.locator('#detail-dialog').isVisible(), true);
+});

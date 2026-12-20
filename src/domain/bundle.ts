@@ -37,12 +37,17 @@ export interface Chunk {
   readonly coverage: string;
   readonly client: boolean;
 }
+export interface ClientBoundary {
+  readonly path: string;
+  readonly importers: readonly string[];
+}
 export interface Route {
   readonly path: string;
   readonly chunks: readonly Chunk[];
   readonly total: ByteSize;
   readonly note: string;
   readonly unknownGroupCoverage: boolean;
+  readonly boundaries?: readonly ClientBoundary[];
 }
 export interface Build {
   readonly name: string;

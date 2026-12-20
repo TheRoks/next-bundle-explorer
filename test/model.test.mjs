@@ -107,3 +107,16 @@ test('does not classify a disconnected module with the same source path as lazy'
   const home = parseGraph(disconnected).routes[0].chunks[0];
   assert.equal(home.modules[0].lazy, null);
 });
+
+test('identifies client boundaries only for reachable proxies with emitted client variants', () => {
+  const { routes } = parseGraph(records);
+  assert.deepEqual(routes[0].boundaries, [{ path: widgetPath, importers: ['/page.tsx'] }]);
+  assert.deepEqual(routes[1].boundaries, []);
+  const disconnected = structuredClone(records);
+  disconnected.find((record) => record.ident === proxy).dependencies.sync = [];
+  assert.deepEqual(parseGraph(disconnected).routes[0].boundaries, []);
+  const incomplete = structuredClone(records);
+  incomplete.find((record) => record.type === 'route' && record.route === '/').coverage.entries =
+    'unknown';
+  assert.equal(parseGraph(incomplete).routes[0].boundaries, undefined);
+});

@@ -412,3 +412,7 @@ Choose System, Light or Dark in the header. The browser remembers the theme, sco
 ## Large analysis graphs
 
 Source groupings and import indexes are reused for immutable routes during a session. Import chains are calculated when opened. The inspector displays at most 100 matching modules at once, and the treemap displays at most 100 groups. Narrow the source filter to inspect entries outside those limits.
+
+## Client boundaries
+
+The Boundaries tab lists client-reference proxies reachable from the selected route when the analyzer reports exact route entries. Select a source to inspect its client chunk. Importers come from recorded graph edges. Exports without this coverage show an unavailable state.

@@ -1,6 +1,6 @@
 import type { Build, Phase } from '../../../domain/bundle.js';
 import { isScript } from '../../../domain/assets.js';
-import { unique } from '../../../domain/collections.js';
+import { traverse, unique } from '../../../domain/collections.js';
 import { normalize } from '../explorer.js';
 import { decodeRecord } from './records.js';
 import { indexGraph, type GraphIndex, type RouteGraph } from './index.js';
@@ -69,7 +69,57 @@ function projectRoute(graph: GraphIndex, path: string, entry: RouteGraph) {
       },
     ];
   });
-  return { path, chunks, unknownGroupCoverage: !record.exactGroups };
+  // A client-reference proxy is explicit graph evidence of a server/client boundary.
+  const emitted = new Set(
+    [...entry.outputs.values()]
+      .filter((output) => output.filename.startsWith('[client-fs]/') && isScript(output.filename))
+      .flatMap((output) => output.modules),
+  );
+  const boundaryPaths = new Map<string, Set<string>>();
+  if (analysis.exact) {
+    for (const id of analysis.reachable) {
+      const proxy = graph.modules.get(id);
+      if (!proxy || !/\[client reference proxy\]/.test(id)) continue;
+      const variants = traverse([id], (variant) => {
+        const module = graph.modules.get(variant);
+        return module?.path === proxy.path
+          ? module.dependencies.sync.filter((next) => graph.modules.get(next)?.path === proxy.path)
+          : [];
+      });
+      if (![...variants].some((variant) => variant !== id && emitted.has(variant))) continue;
+      const sourceVariants = traverse([id], (variant) =>
+        (graph.inbound.get(variant) ?? [])
+          .filter(
+            (edge) =>
+              edge.path === proxy.path &&
+              analysis.reachable.has(edge.sourceId) &&
+              !emitted.has(edge.sourceId),
+          )
+          .map((edge) => edge.sourceId),
+      );
+      const importers = [...sourceVariants].flatMap((variant) =>
+        (graph.inbound.get(variant) ?? [])
+          .filter((edge) => analysis.reachable.has(edge.sourceId) && edge.path !== proxy.path)
+          .map((edge) => edge.path),
+      );
+      if (!importers.length) continue;
+      const paths = boundaryPaths.get(proxy.path) ?? new Set<string>();
+      for (const importer of importers) paths.add(importer);
+      boundaryPaths.set(proxy.path, paths);
+    }
+  }
+  const boundaries = analysis.exact
+    ? [...boundaryPaths].map(([source, importers]) => ({
+        path: source,
+        importers: [...importers].toSorted(),
+      }))
+    : undefined;
+  return {
+    path,
+    chunks,
+    unknownGroupCoverage: !record.exactGroups,
+    ...(boundaries ? { boundaries } : {}),
+  };
 }
 
 export function parseGraph(input: readonly unknown[]): Build {
