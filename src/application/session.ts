@@ -101,6 +101,15 @@ export class ExplorerSession {
     this.#state.search = '';
     this.#state.page = 0;
   }
+  evidenceFor(buildId: string): ReadonlyMap<string, RouteEvidence> {
+    const build = this.#builds.find((candidate) => candidate.id === buildId);
+    const result = new Map<string, RouteEvidence>();
+    for (const route of build?.routes ?? []) {
+      const evidence = this.#evidence.get(this.key(buildId, route.path));
+      if (evidence) result.set(route.path, evidence);
+    }
+    return result;
+  }
   saveEvidence(selection: Selection, evidence: RouteEvidence): void {
     this.#evidence.set(this.key(selection.build.id, selection.route.path), evidence);
   }

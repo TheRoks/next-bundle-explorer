@@ -1,3 +1,4 @@
+import type { RouteEvidence } from '../../src/domain/evidence.js';
 import { opportunities, type OpportunityKind } from '../../src/domain/opportunities.js';
 import type { Current, State } from '../../src/application/explorer.js';
 import { $ } from '../dom.js';
@@ -10,8 +11,12 @@ const labels: Record<OpportunityKind, string> = {
   'large-source': 'Application source',
 };
 
-export function renderOpportunities(current: Current, state: State): void {
-  const items = opportunities(current.target.build, state.scope);
+export function renderOpportunities(
+  current: Current,
+  state: State,
+  evidence: ReadonlyMap<string, RouteEvidence>,
+): void {
+  const items = opportunities(current.target.build, state.scope, evidence);
   $('opportunities-caption').textContent =
     items.length + ' leads across ' + current.target.build.routes.length + ' routes';
   $('opportunities-list').innerHTML =

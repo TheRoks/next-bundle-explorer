@@ -386,3 +386,37 @@ test('module comparison survives chunk renames and keeps unknown sizes unknown',
   assert.equal(changes.find((x) => x.after?.name === 'src/added.ts').delta, 20);
   assert.equal(changes.find((x) => x.after?.name === 'src/unknown.ts').delta, null);
 });
+
+test('opportunity ranking includes saved route observations without leaking to other routes', async () => {
+  const { opportunities } = await import('../dist/src/domain/opportunities.js');
+  const build = parse(
+    JSON.stringify({
+      name: 'Test',
+      routes: ['/a', '/b'].map((path) => ({
+        path,
+        chunks: [
+          {
+            file: 'static/chunks/widget.js',
+            phase: 'render',
+            modules: [{ path: 'src/Widget.tsx', lazy: true, bytes: 100 }],
+          },
+        ],
+      })),
+    }),
+  );
+  const evidence = new Map([
+    [
+      '/a',
+      {
+        patterns: '',
+        observed: ['static/chunks/widget.js'],
+        absent: ['src/Widget.tsx'],
+        overrides: {},
+      },
+    ],
+  ]);
+  const [lead] = opportunities(build, 'all', evidence);
+  assert.equal(lead.kind, 'observed-eager');
+  assert.deepEqual(lead.routes, ['/a', '/b']);
+  assert.equal(opportunities(build)[0].kind, 'lazy-candidate');
+});

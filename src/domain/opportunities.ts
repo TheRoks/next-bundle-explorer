@@ -1,5 +1,6 @@
 import { aggregateModules, type AttributionGroup } from './module-attribution.js';
 import type { Build, Scope, Suspect } from './bundle.js';
+import { applyEvidence, type RouteEvidence } from './evidence.js';
 import { findSuspects } from './suspects.js';
 
 export type OpportunityKind =
@@ -16,10 +17,16 @@ export interface Opportunity {
 }
 
 /** Rank investigation leads by evidence. Sizes describe attribution, not possible savings. */
-export function opportunities(build: Build, scope: Scope = 'all'): Opportunity[] {
+export function opportunities(
+  build: Build,
+  scope: Scope = 'all',
+  evidence: ReadonlyMap<string, RouteEvidence> = new Map(),
+): Opportunity[] {
   const packages = new Map<string, { group: AttributionGroup; routes: Set<string> }>();
   const lazy = new Map<string, { hit: Suspect; routes: Set<string> }>();
-  for (const route of build.routes) {
+  for (const original of build.routes) {
+    const annotation = evidence.get(original.path);
+    const route = annotation ? applyEvidence(original, annotation) : original;
     for (const group of aggregateModules(route, 'package', scope)) {
       const existing = packages.get(group.key);
       if (existing) {
@@ -28,7 +35,7 @@ export function opportunities(build: Build, scope: Scope = 'all'): Opportunity[]
       } else packages.set(group.key, { group, routes: new Set([route.path]) });
     }
     for (const chunk of route.chunks)
-      for (const hit of findSuspects(chunk)) {
+      for (const hit of findSuspects(chunk, {}, annotation?.patterns)) {
         const existing = lazy.get(hit.module.path);
         if (existing) {
           existing.routes.add(route.path);
