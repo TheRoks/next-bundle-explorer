@@ -99,3 +99,20 @@ test('durable captures survive separate invocations and pinned references stay s
     ids.slice(1),
   );
 });
+
+test('validates options per command and emits valid JSON for empty history', async (t) => {
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+  const { mkdtemp, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const run = promisify(execFile);
+  const project = await mkdtemp(join(tmpdir(), 'explorer-options-'));
+  t.after(() => rm(project, { recursive: true, force: true }));
+  const cli = 'dist/bin/next-bundle-explorer.js';
+  const result = await run(process.execPath, [cli, 'history', '--project', project, '--json']);
+  assert.deepEqual(JSON.parse(result.stdout), { reference: null, captures: [] });
+  await assert.rejects(run(process.execPath, [cli, 'history', '--capture-only']), /not supported/);
+  const help = await run(process.execPath, [cli, 'history', '--help']);
+  assert.match(help.stdout, /history.*Options: --project, --json/s);
+});

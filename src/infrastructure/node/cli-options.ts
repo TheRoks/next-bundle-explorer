@@ -1,0 +1,44 @@
+export const COMMAND_OPTIONS = {
+  analyze: ['project', 'dist-dir', 'capture-only', 'source-root', 'port', 'no-open'],
+  serve: [
+    'project',
+    'dist-dir',
+    'snapshot',
+    'capture',
+    'route',
+    'diagnostics',
+    'source-root',
+    'port',
+    'no-open',
+  ],
+  list: ['project', 'dist-dir', 'json'],
+  history: ['project', 'json'],
+  apps: ['project', 'json'],
+  reference: ['project'],
+  trace: ['project', 'url', 'output', 'wait'],
+  report: ['project', 'budget', 'capture', 'baseline', 'json'],
+} as const;
+export type Command = keyof typeof COMMAND_OPTIONS;
+export function isCommand(value: string): value is Command {
+  return Object.hasOwn(COMMAND_OPTIONS, value);
+}
+
+/** Check explicitly supplied options, ignoring parser defaults. */
+export function validateCommandOptions(command: Command, supplied: readonly string[]): void {
+  const allowed: readonly string[] = [...COMMAND_OPTIONS[command], 'help', 'version'];
+  for (const option of supplied)
+    if (!allowed.includes(option))
+      throw new Error(
+        '--' + option + ' is not supported by ' + command + '. Use ' + command + ' --help.',
+      );
+}
+
+export function commandHelp(command: Command): string {
+  return (
+    'Usage: next-bundle-explorer ' +
+    command +
+    (command === 'reference' ? ' [set [id]|clear]' : '') +
+    ' [options]\nOptions: ' +
+    [...COMMAND_OPTIONS[command], 'help', 'version'].map((name) => '--' + name).join(', ')
+  );
+}
