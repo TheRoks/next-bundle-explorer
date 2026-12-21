@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.6.0
+
+### Minor Changes
+
+- f84027b: Retrieve and validate baseline captures from successful GitHub Actions push runs.
+- 1ad6878: Add budget initialization from complete captured page measurements with configurable headroom.
+- 788712e: Allow labeling and protecting captures at creation with analyze --label.
+- 4a21a63: Open a pinned baseline comparison directly with --compare-reference.
+- 0d5414c: Add a chunk comparison heatmap with explicit change and uncertainty labels.
+- 5b621af: Add a reusable GitHub composite action for capture, budget checks and redacted PR reports.
+- 1e4ae2d: Add a route-focused investigation overview with explicit browser evidence status.
+- d327055: Load dashboard build graphs on demand using a lightweight build index.
+- 5ffab7a: Add an interactive size-scaled load-phase waterfall with chunk inspection.
+- 033c293: Add an optional lazy-loaded Three.js package landscape with a keyboard-accessible list fallback.
+- cff831f: Keep the chunk inspector open as a non-modal side panel with keyboard dismissal and focus return.
+- 77e3f6e: Add a collapsible pull request summary format with a stable comment marker.
+- b457f08: Support validated project JSON defaults with command-line overrides.
+- bb77fc4: Add route trends with an offline, accessible HTML chart and JSON output.
+- dbd91fa: Add an on-demand route size history chart backed by local managed captures.
+- b7e16b8: Improve treemap proportions, stable package colors and drill-down context.
+
+### Patch Changes
+
+- 30ecffa: Replace Next.js's interactive analyzer hint during managed captures while preserving build output.
+- 2b0ce58: Add a non-blocking Next.js canary graph compatibility check.
+- c03fe3b: Include a command-specific example in CLI help.
+- 84d4b8c: Refresh dashboard typography, surfaces, spacing and accessible theme tokens.
+- 4cf7c08: Explain unsupported Next.js versions and prereleases with actionable compatibility guidance.
+- 21f1b2f: Explain missing investigation leads and suggest evidence to collect next.
+- 924168a: Suggest valid command options when a flag is misspelled.
+- ec5be3e: Make tracing readiness informational by default and add an explicit doctor --tracing check.
+- 34a9d27: Separate page, API, internal, metadata and unclassified routes in summary coverage.
+- a525fe6: Document capture compatibility, upgrade checks and pnpm release-age policies.
+
 ## 0.5.0
 
 ### Minor Changes
