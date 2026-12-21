@@ -53,6 +53,8 @@ import {
   investigationBrief,
   type InvestigationLead,
 } from '../src/domain/investigation.js';
+import { contributorRegressions } from '../src/domain/contributor-regressions.js';
+import { renderContributors } from './components/contributor-regressions.js';
 import { renderInvestigation } from './components/investigation.js';
 
 const showMatchReport = (
@@ -257,8 +259,12 @@ function mount(
     $('treemap-view').hidden = dataView !== 'treemap';
     if (dataView === 'treemap') renderTreemap(current, state, treePackage);
     $('routes-view').hidden = dataView !== 'routes';
-    if (dataView === 'routes')
+    if (dataView === 'routes') {
       renderRoutes(current, state, $('routes-search').value, attachedTraces, activePairs());
+      $('contributor-details').hidden = !current.baseline;
+      if (($('contributor-details') as HTMLDetailsElement).open)
+        renderContributors(current, state, activePairs());
+    }
     $('explorer').hidden = dataView !== 'chunks';
     for (const button of document.querySelectorAll<HTMLElement>('[data-data-view]')) {
       const active = button.dataset.dataView === dataView;
@@ -863,6 +869,13 @@ function mount(
     $('explorer').scrollIntoView({ block: 'start' });
     document.querySelector<HTMLElement>('[data-filter="suspect"]')?.focus({ preventScroll: true });
   });
+  $('contributor-details').addEventListener('toggle', () => {
+    if (($('contributor-details') as HTMLDetailsElement).open)
+      renderContributors(current, state, activePairs());
+  });
+  $('contributor-kind').addEventListener('change', () =>
+    renderContributors(current, state, activePairs()),
+  );
   $('next-action').addEventListener('click', () => {
     if (lead.kind === 'regression') {
       session.selectRoute('target', lead.route);
@@ -963,6 +976,23 @@ function mount(
         session.selectRoute('target', route);
         dataView = 'packages';
         $('attribution-search').value = conflict.name;
+        $('attribution-category').value = 'all';
+        refresh(true);
+      }
+    }
+    if (button.dataset.contributor !== undefined && current.baseline) {
+      const kind = button.dataset.contributorKind === 'module' ? 'module' : 'package';
+      const item = contributorRegressions(
+        current.baseline.build,
+        current.target.build,
+        kind,
+        state.scope,
+        activePairs(),
+      )[Number(button.dataset.contributor)];
+      if (item) {
+        session.selectRoute('target', item.route);
+        dataView = kind === 'module' ? 'modules' : 'packages';
+        $('attribution-search').value = item.name;
         $('attribution-category').value = 'all';
         refresh(true);
       }

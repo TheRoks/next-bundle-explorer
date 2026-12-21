@@ -1032,3 +1032,11 @@ Chromium must be installed. The scenario path must match its route. External
 requests are blocked, and the scenario runs project code locally. Use the
 existing `trace --url` command for an already running server or an unsealed
 capture. Run from a trusted checkout.
+
+### Attribute a regression to sources
+
+In **Routes**, enable comparison and expand **Package and module regression
+attribution**. Choose a grouping and inspect a contributor on its largest
+affected route. The ranking uses complete reported source attribution and
+shows the maximum increase per route. Shared routes overlap, so the values
+cannot be added. Known importers are taken from the supplied graph.

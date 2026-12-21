@@ -325,6 +325,17 @@
           /></label>
         </div>
         <p id="routes-warning" class="measurement-warning" role="status" hidden></p>
+        <details id="contributor-details" hidden>
+          <summary>Package and module regression attribution</summary>
+          <label
+            >Group by
+            <select id="contributor-kind">
+              <option value="package">Package</option>
+              <option value="module">Module</option>
+            </select></label
+          >
+          <div id="contributor-regressions"></div>
+        </details>
         <div id="routes-investigation" class="investigation-summary" hidden></div>
         <div id="trace-comparison" class="investigation-summary" hidden></div>
         <div class="table-wrap">
