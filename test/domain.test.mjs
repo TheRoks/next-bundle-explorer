@@ -509,3 +509,18 @@ test('route regressions rank comparable changes and identify new, removed and in
   assert.equal(conflict.routes.find((r) => r.path === '/big').delta, null);
   assert.ok(conflict.warnings.includes('Analyzer formats differ.'));
 });
+
+test('explains partial and ambiguous evidence matches without promoting ambiguous names', async () => {
+  const { explainAssetMatches } = await import('../dist/src/domain/evidence.js');
+  const route = makeBuild().routes[0];
+  const duplicate = { ...route.chunks[0], file: 'static/chunks/other/widget.js' };
+  const report = explainAssetMatches({ ...route, chunks: [...route.chunks, duplicate] }, [
+    file,
+    'widget.js',
+    'missing.js',
+    file + '?cache=1',
+  ]);
+  assert.deepEqual([report.matched, report.unmatched, report.ambiguous], [1, 1, 1]);
+  assert.equal(report.matches.find((item) => item.status === 'ambiguous').asset, null);
+  assert.equal(report.matches.find((item) => item.status === 'ambiguous').candidates.length, 2);
+});

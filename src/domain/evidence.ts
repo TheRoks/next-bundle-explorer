@@ -1,12 +1,13 @@
 import type { RenderStatus, Route } from './bundle.js';
 import { assetKey, filename, moduleLabel } from './assets.js';
-import { unique, uniqueIndex } from './collections.js';
+import { unique } from './collections.js';
 
 export interface RouteEvidence {
   readonly patterns: string;
   readonly observed: readonly string[];
   readonly absent: readonly string[];
   readonly overrides: Readonly<Record<string, RenderStatus>>;
+  readonly matchReport?: EvidenceMatchReport;
 }
 export const EMPTY_EVIDENCE: RouteEvidence = {
   patterns: '',
@@ -44,14 +45,54 @@ export function applyEvidence(route: Route, evidence: RouteEvidence): Route {
   };
 }
 
-export function matchObservedAssets(route: Route, candidates: readonly string[]): string[] {
+export interface AssetMatch {
+  readonly input: string;
+  readonly status: 'matched' | 'unmatched' | 'ambiguous';
+  readonly asset: string | null;
+  readonly candidates: readonly string[];
+}
+
+export interface EvidenceMatchReport {
+  readonly matches: readonly AssetMatch[];
+  readonly matched: number;
+  readonly unmatched: number;
+  readonly ambiguous: number;
+}
+
+/** Match full asset paths first. Bare names must identify exactly one chunk. */
+export function explainAssetMatches(
+  route: Route,
+  candidates: readonly string[],
+): EvidenceMatchReport {
   const keys = new Set(route.chunks.map((chunk) => assetKey(chunk.file)));
-  const byName = uniqueIndex(keys, filename);
+  const byName = new Map<string, string[]>();
+  for (const key of keys) {
+    const name = filename(key);
+    byName.set(name, [...(byName.get(name) ?? []), key]);
+  }
   const matches = unique(
-    candidates
-      .map((key) => (keys.has(key) ? key : !key.includes('/') ? byName.get(key) : null))
-      .filter((key): key is string => typeof key === 'string'),
-  );
+    candidates.map((candidate) => assetKey(candidate.replace(/#.*$/, ''))),
+  ).map((input): AssetMatch => {
+    if (keys.has(input)) return { input, status: 'matched', asset: input, candidates: [input] };
+    const possible = !input.includes('/') ? (byName.get(input) ?? []) : [];
+    return {
+      input,
+      status: possible.length > 1 ? 'ambiguous' : possible.length === 1 ? 'matched' : 'unmatched',
+      asset: possible.length === 1 ? (possible[0] ?? null) : null,
+      candidates: possible,
+    };
+  });
+  return {
+    matches,
+    matched: matches.filter((match) => match.status === 'matched').length,
+    unmatched: matches.filter((match) => match.status === 'unmatched').length,
+    ambiguous: matches.filter((match) => match.status === 'ambiguous').length,
+  };
+}
+
+export function matchObservedAssets(route: Route, candidates: readonly string[]): string[] {
+  const report = explainAssetMatches(route, candidates);
+  const matches = unique(report.matches.flatMap((match) => (match.asset ? [match.asset] : [])));
   if (candidates.length && !matches.length)
     throw new Error('No request matched a chunk in the selected route.');
   return matches;
