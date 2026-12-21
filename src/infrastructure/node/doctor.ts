@@ -3,12 +3,12 @@ import { constants } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { errorMessage } from '../formats/json.js';
 import { fileHistory } from './history.js';
-import { resolveNext } from './next.js';
+import { exportSnapshot, resolveNext, snapshots } from './next.js';
 import { inspectBuildOutput } from './build-diagnostics.js';
 import { resolveChromium } from './trace.js';
 
 export interface DoctorCheck {
-  readonly stage: 'project' | 'next' | 'output' | 'build' | 'history' | 'playwright';
+  readonly stage: 'project' | 'next' | 'output' | 'build' | 'history' | 'playwright' | 'analyzer';
   readonly status: 'ok' | 'info' | 'warning' | 'error';
   readonly detail: string;
   readonly recovery?: string;
@@ -40,6 +40,7 @@ export async function diagnose(
   project: string,
   distDir: string,
   tracing = false,
+  analyzer = false,
 ): Promise<DoctorCheck[]> {
   const checks: DoctorCheck[] = [];
   try {
@@ -125,6 +126,48 @@ export async function diagnose(
       detail: errorMessage(error),
       recovery: 'Inspect history and the pinned reference before capturing again.',
     });
+  }
+  if (!analyzer) {
+    checks.push({
+      stage: 'analyzer',
+      status: 'info',
+      detail: 'Run doctor --analyzer to validate the latest analyzer snapshot and graph.',
+    });
+  } else {
+    try {
+      const next = resolveNext(project);
+      const available = await snapshots(project, distDir);
+      const latest = available[0];
+      if (!latest) throw new Error('No analyzer snapshot is available.');
+      const build = await exportSnapshot({
+        next,
+        project,
+        distDir,
+        snapshot: latest,
+        measureFiles: false,
+      });
+      const scripts = build.routes.reduce((count, route) => count + route.chunks.length, 0);
+      checks.push({
+        stage: 'analyzer',
+        status: scripts ? 'ok' : 'warning',
+        detail: scripts
+          ? 'Latest snapshot parsed successfully · ' +
+            build.routes.length +
+            ' routes, ' +
+            scripts +
+            ' chunks.'
+          : 'Snapshot parsed without client chunks. Check the analyzer output and application routes.',
+        ...(!scripts ? { recovery: 'Run build run, then doctor --analyzer.' } : {}),
+      });
+    } catch (error) {
+      checks.push({
+        stage: 'analyzer',
+        status: 'error',
+        detail: 'Analyzer validation failed: ' + errorMessage(error),
+        recovery:
+          'Run build run in a clean checkout, then doctor --analyzer. Check the supported Next.js version.',
+      });
+    }
   }
   if (!tracing) {
     checks.push({

@@ -160,6 +160,7 @@ test('doctor checks optional tracing only when requested', async () => {
   const checks = await diagnose(process.cwd(), '.next');
   assert.equal(checks.find((check) => check.stage === 'playwright').status, 'info');
   assert.match(checks.find((check) => check.stage === 'playwright').detail, /--tracing/);
+  assert.equal(checks.find((check) => check.stage === 'analyzer').status, 'info');
   const requested = await diagnose(process.cwd(), '.next', true);
   assert.notEqual(requested.find((check) => check.stage === 'playwright').status, 'info');
 });
@@ -197,4 +198,16 @@ test('validates local history chart requests', async (t) => {
   assert.equal((await fetch(url + 'api/trend?route=/&metric=invalid&scope=initial')).status, 400);
   const settings = await (await fetch(url + 'api/preferences')).json();
   assert.equal(settings.trendsAvailable, true);
+});
+
+test('doctor validates analyzer output only when explicitly requested', async (t) => {
+  const { diagnose } = await import('../dist/src/infrastructure/node/doctor.js');
+  const { mkdtemp, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const project = await mkdtemp(join(tmpdir(), 'explorer-analyzer-doctor-'));
+  t.after(() => rm(project, { recursive: true, force: true }));
+  const checks = await diagnose(project, '.next', false, true);
+  assert.equal(checks.find((check) => check.stage === 'analyzer').status, 'error');
+  assert.match(checks.find((check) => check.stage === 'analyzer').recovery, /doctor --analyzer/);
 });

@@ -1102,3 +1102,12 @@ Only same-origin requests are allowed. FCP, observed LCP and long-task
 blocking time describe this local observation window. These values depend on
 the machine and page activity and are not field metrics or an INP measurement.
 Use `--output` to save a new local file.
+
+### Validate compatibility
+
+`doctor` checks the installed Next.js support range and local prerequisites.
+Use `doctor --analyzer` to export and parse the latest analyzer snapshot,
+including route and chunk counts. This invokes the installed Next.js CLI.
+Use `doctor --tracing` to check optional Chromium readiness. Both checks can
+be combined with `--json` for automation. A successful parse validates the
+available snapshot and does not guarantee that its build is current.

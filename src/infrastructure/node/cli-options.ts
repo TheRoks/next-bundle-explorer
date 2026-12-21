@@ -56,7 +56,7 @@ export const COMMAND_OPTIONS = {
   ],
   apps: ['project', 'json', 'include-unconfirmed'],
   reference: ['project'],
-  doctor: ['project', 'dist-dir', 'json', 'tracing'],
+  doctor: ['project', 'dist-dir', 'json', 'tracing', 'analyzer'],
   summary: [
     'project',
     'capture',
