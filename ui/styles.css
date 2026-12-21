@@ -1979,3 +1979,20 @@ body {
   border-color: var(--purple);
   background: var(--purple-soft);
 }
+
+.investigation-summary {
+  border: 1px solid var(--border, #78849b55);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  margin: 0 0 1rem;
+  overflow-wrap: anywhere;
+}
+.investigation-summary h3 {
+  margin: 0 0 0.5rem;
+}
+.investigation-summary p {
+  margin: 0.4rem 0;
+}
+.investigation-summary ul {
+  padding-inline-start: 1.3rem;
+}
