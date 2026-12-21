@@ -109,3 +109,30 @@ test('fingerprints canonical paths consistently through symlinks', async (t) => 
   );
   await assert.rejects(workspaceRoot(tmpdir(), root), /outside the Git checkout/);
 });
+
+test('Git provenance follows the selected project from another working directory', async (t) => {
+  const { projectGit } = await import('../dist/src/infrastructure/node/project-git.js');
+  const { execFileSync } = await import('node:child_process');
+  const { realpath } = await import('node:fs/promises');
+  const root = await mkdtemp(join(tmpdir(), 'explorer-git-context-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const selected = join(root, 'selected');
+  const caller = join(root, 'caller');
+  for (const repo of [selected, caller]) {
+    await mkdir(repo);
+    execFileSync('git', ['init', '-q', repo]);
+  }
+  const app = join(selected, 'apps', 'web');
+  await mkdir(app, { recursive: true });
+  const selectedRoot = await realpath(selected);
+  assert.equal(await projectGit(app, ['rev-parse', '--show-toplevel']), selectedRoot);
+  const inherited = {
+    ...process.env,
+    GIT_DIR: join(caller, '.git'),
+    GIT_WORK_TREE: caller,
+    GIT_INDEX_FILE: join(caller, '.git', 'index'),
+  };
+  assert.equal(await projectGit(app, ['rev-parse', '--show-toplevel'], inherited), selectedRoot);
+  assert.equal(await projectGit(root, ['rev-parse', '--show-toplevel'], inherited), null);
+  assert.equal(inherited.GIT_DIR, join(caller, '.git'));
+});
