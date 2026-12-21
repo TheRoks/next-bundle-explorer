@@ -91,7 +91,7 @@ function mount(
     | 'treemap'
     | 'opportunities'
     | 'versions'
-    | 'boundaries' = 'packages';
+    | 'boundaries' = 'routes';
   let attributionPage = 0;
   let treePackage: string | null = null;
   const renderActiveView = () => {
@@ -288,6 +288,17 @@ function mount(
     renderStats(current, state);
     renderChart(current, state);
     renderSuspects(current);
+    const top = current.ranked[0];
+    $('next-action-description').textContent = top
+      ? top.strength === 3
+        ? 'Observed · Review the highest-ranked eager import and its importers.'
+        : 'Unverified · Check the initial requests and rendered components for the top candidate.'
+      : 'Inferred · Review the largest package contributors for this route.';
+    $('next-action').textContent = top
+      ? top.strength === 3
+        ? 'Inspect import'
+        : 'Add route evidence'
+      : 'Inspect packages';
     renderActiveView();
   };
   const repage = () => {
@@ -461,6 +472,18 @@ function mount(
     repage();
     $('explorer').scrollIntoView({ block: 'start' });
     document.querySelector<HTMLElement>('[data-filter="suspect"]')?.focus({ preventScroll: true });
+  });
+  $('next-action').addEventListener('click', () => {
+    const top = current.ranked[0];
+    if (!top) {
+      dataView = 'packages';
+      renderActiveView();
+      $('attribution-title').scrollIntoView({ block: 'start' });
+    } else if (top.strength === 3) {
+      openDetail(top.row.index, 'target', top.module.path);
+    } else {
+      $('evidence').click();
+    }
   });
   document.addEventListener('click', (event) => {
     const button =

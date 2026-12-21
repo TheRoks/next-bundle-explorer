@@ -478,3 +478,7 @@ Dependency-only packages appear as unconfirmed when requested. An unavailable in
 ### Inspect capture identity
 
 Expand **Capture details and comparison settings** to see the application, branch, commit, working-tree state, Next.js version, capture time, pinned status and fingerprint coverage. Comparisons explain recorded configuration differences. The copyable command reopens the selected managed captures and current route from the application directory. Select **Compare builds or routes** to view the reference again.
+
+### Follow an investigation
+
+The dashboard opens on Routes and offers a **Next investigation** action. Use Packages, Modules and Chunks to inspect the selected route. Additional diagnostics contain Opportunities, Treemap, Boundaries and Versions. Opportunity labels distinguish observed evidence, inferred attribution and unverified loading.
