@@ -55,6 +55,8 @@ import {
 } from '../src/domain/investigation.js';
 import { contributorRegressions } from '../src/domain/contributor-regressions.js';
 import { renderContributors } from './components/contributor-regressions.js';
+import { initializePalette } from './components/command-palette.js';
+import { searchIndex, type SearchEntry } from '../src/domain/search-index.js';
 import { renderInvestigation } from './components/investigation.js';
 
 const showMatchReport = (
@@ -875,6 +877,35 @@ function mount(
   });
   $('contributor-kind').addEventListener('change', () =>
     renderContributors(current, state, activePairs()),
+  );
+  let indexedBuild: Build | null = null;
+  let indexedScope: 'all' | 'initial' = 'all';
+  let index: SearchEntry[] = [];
+  initializePalette(
+    () => {
+      if (indexedBuild !== current.target.build || indexedScope !== state.scope) {
+        indexedBuild = current.target.build;
+        indexedScope = state.scope;
+        index = searchIndex(indexedBuild, indexedScope);
+      }
+      return index;
+    },
+    (entry) => {
+      session.selectRoute('target', entry.route);
+      if (entry.kind === 'package' || entry.kind === 'module') {
+        dataView = entry.kind === 'package' ? 'packages' : 'modules';
+        $('attribution-search').value = entry.label;
+        $('attribution-category').value = 'all';
+      } else dataView = entry.kind === 'route' ? 'routes' : 'chunks';
+      refresh(true);
+      if (entry.kind === 'chunk') {
+        const row = current.rows.find((item) => item.target?.file === entry.chunk);
+        if (row) openDetail(row.index, 'target');
+      } else
+        $(dataView === 'routes' ? 'routes-view' : 'attribution-title').scrollIntoView({
+          block: 'start',
+        });
+    },
   );
   $('next-action').addEventListener('click', () => {
     if (lead.kind === 'regression') {

@@ -1040,3 +1040,10 @@ attribution**. Choose a grouping and inspect a contributor on its largest
 affected route. The ranking uses complete reported source attribution and
 shows the maximum increase per route. Shared routes overlap, so the values
 cannot be added. Known importers are taken from the supplied graph.
+
+### Search the current build
+
+Press **Cmd+K** or **Ctrl+K**, or select **Search**. Search routes, packages,
+modules and chunks in the selected build. Use the arrow keys to navigate,
+Enter to open a result and Escape to close the dialog. Results retain route
+context and are limited to 50. Search stays local.
