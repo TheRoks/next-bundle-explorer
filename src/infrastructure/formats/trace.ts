@@ -37,6 +37,33 @@ function validSizes(value: unknown): value is AttachedTrace['scriptBodyBytes'] {
   );
 }
 
+function nonnegative(n: unknown): n is number {
+  return typeof n === 'number' && Number.isFinite(n) && n >= 0;
+}
+
+function validRequests(value: unknown): value is AttachedTrace['requests'] {
+  if (value === undefined) return true;
+  return (
+    Array.isArray(value) &&
+    value.length <= 2000 &&
+    value.every((raw: unknown) => {
+      const item = record(raw);
+      return (
+        typeof item.asset === 'string' &&
+        item.asset.length <= 1024 &&
+        !/[?#\r\n]/.test(item.asset) &&
+        isScript(item.asset) &&
+        ['initial', 'prefetch', 'interaction'].includes(String(item.phase)) &&
+        nonnegative(item.startMs) &&
+        (item.durationMs === null || nonnegative(item.durationMs)) &&
+        (item.bodyBytes === null ||
+          (nonnegative(item.bodyBytes) && Number.isSafeInteger(item.bodyBytes))) &&
+        ['parser', 'script', 'other'].includes(String(item.initiator))
+      );
+    })
+  );
+}
+
 function validScenario(value: unknown): value is AttachedTrace['scenario'] {
   if (value === undefined) return true;
   const scenario = record(value);
@@ -70,6 +97,8 @@ export function decodeAttachedTrace(input: unknown): AttachedTrace {
     !validOptionalAssets(value.interactionAssets) ||
     !validInteraction(value.interaction) ||
     !validSizes(value.scriptBodyBytes) ||
+    !validRequests(value.requests) ||
+    (value.requestsTruncated !== undefined && typeof value.requestsTruncated !== 'boolean') ||
     !validScenario(value.scenario) ||
     !Array.isArray(value.assets) ||
     !value.assets.every(
@@ -99,6 +128,21 @@ export function decodeAttachedTrace(input: unknown): AttachedTrace {
           scenario: { name: value.scenario.name, fingerprint: value.scenario.fingerprint },
         }
       : {}),
+    ...(validRequests(value.requests) && value.requests
+      ? {
+          requests: value.requests.map(
+            ({ asset, phase, startMs, durationMs, bodyBytes, initiator }) => ({
+              asset: assetKey(asset),
+              phase,
+              startMs,
+              durationMs,
+              bodyBytes,
+              initiator,
+            }),
+          ),
+        }
+      : {}),
+    ...(value.requestsTruncated === true ? { requestsTruncated: true } : {}),
     assets: [...new Set(value.assets.map(assetKey))],
     ...(validInteraction(value.interaction) && value.interaction
       ? {

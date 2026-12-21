@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import type { BrowserType, Request, chromium as Chromium } from 'playwright';
-import type { TraceProvenance } from '../../domain/trace.js';
+import type { ScriptTiming, TraceProvenance } from '../../domain/trace.js';
 import { assetKey } from '../../domain/assets.js';
 import { flightScripts, isPrefetchRequest } from '../../domain/prefetch.js';
 
@@ -86,6 +86,7 @@ export async function captureNetwork(
       request: Request;
       explicit: boolean;
       parser: boolean;
+      initiator: ScriptTiming['initiator'];
       stage: 'initial' | 'interaction';
     }[] = [];
     const prefetched = new Set<string>();
@@ -121,6 +122,12 @@ export async function captureNetwork(
         request,
         explicit: isPrefetchRequest(headers),
         parser: initiators.get(response.url()) === 'parser',
+        initiator:
+          initiators.get(response.url()) === 'parser'
+            ? 'parser'
+            : initiators.get(response.url()) === 'script'
+              ? 'script'
+              : 'other',
         stage: stages.get(request) ?? 'initial',
       });
     });
@@ -140,6 +147,7 @@ export async function captureNetwork(
       await page.waitForTimeout(interaction.waitMs);
     }
     await Promise.all(pending);
+    const timeOrigin = await page.evaluate(() => performance.timeOrigin);
     const entries = scripts.map(({ entry, explicit, parser, stage: requestStage }): TraceEntry => {
       if (
         explicit ||
@@ -195,6 +203,23 @@ export async function captureNetwork(
       scriptBodyBytes[result.phase] =
         previous === null || result.size === null ? null : previous + result.size;
     }
+    const requests: ScriptTiming[] = [];
+    for (const [index, script] of scripts.slice(0, 2000).entries()) {
+      const timing = script.request.timing();
+      const entry = entries[index];
+      const start = timing.startTime - timeOrigin;
+      if (!entry || !Number.isFinite(start) || start < -1) continue;
+      const duration = timing.responseEnd;
+      requests.push({
+        asset: assetKey(entry.request.url),
+        phase: entry['_bundleExplorerPhase'] ?? 'initial',
+        startMs: Math.max(0, Math.round(start * 10) / 10),
+        durationMs:
+          Number.isFinite(duration) && duration >= 0 ? Math.round(duration * 10) / 10 : null,
+        bodyBytes: sizes[index]?.size ?? null,
+        initiator: script.initiator,
+      });
+    }
     await context.close();
     return {
       log: { entries },
@@ -204,6 +229,8 @@ export async function captureNetwork(
         observationMs: waitMs,
         blockedExternalRequests,
         scriptBodyBytes,
+        requests,
+        ...(scripts.length > 2000 ? { requestsTruncated: true } : {}),
         policy: 'same-origin-only; service-workers blocked',
         ...(interaction
           ? { interaction: { action: 'click' as const, observationMs: interaction.waitMs } }

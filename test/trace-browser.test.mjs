@@ -37,6 +37,9 @@ test('local trace records script paths without query data', async (t) => {
   assert.deepEqual(observedAssets(JSON.stringify(trace)), ['static/chunks/app.js']);
   assert.doesNotMatch(JSON.stringify(trace), /secret/);
   assert.equal(trace.provenance.observationMs, 10);
+  assert.equal(trace.provenance.requests[0].asset, 'static/chunks/app.js');
+  assert.ok(trace.provenance.requests[0].startMs >= 0);
+  assert.equal(trace.provenance.requests[0].initiator, 'parser');
   assert.ok(trace.provenance.scriptBodyBytes.initial > 0);
   assert.equal(trace.provenance.scriptBodyBytes.interaction, null);
   assert.equal(trace.provenance.blockedExternalRequests, 1);

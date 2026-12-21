@@ -255,7 +255,7 @@ function mount(
     $('heatmap-view').hidden = dataView !== 'heatmap';
     if (dataView === 'heatmap') renderHeatmap(current, state);
     $('waterfall-view').hidden = dataView !== 'waterfall';
-    if (dataView === 'waterfall') renderWaterfall(current, state);
+    if (dataView === 'waterfall') renderWaterfall(current, state, attachedTraces);
     $('boundaries-view').hidden = dataView !== 'boundaries';
     if (dataView === 'boundaries') renderBoundaries(current);
     $('versions-view').hidden = dataView !== 'versions';
