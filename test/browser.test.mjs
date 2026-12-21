@@ -467,3 +467,26 @@ test('shows selected capture identity and configuration differences', async (t) 
     /--capture '00000000-0000-4000-8000-000000000001'.*--capture '00000000-0000-4000-8000-000000000002'/,
   );
 });
+
+test('investigation navigation leads with routes and a contextual action', async (t) => {
+  const { server, url } = await startServer([createBuild('Investigation', 12000)], 0);
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args: ['--no-sandbox'],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(url);
+  await page.locator('#routes-view').waitFor();
+  assert.equal(await page.locator('[data-data-view=routes]').getAttribute('aria-pressed'), 'true');
+  assert.match(await page.locator('#next-action-description').innerText(), /Unverified/);
+  await page.locator('#next-action').click();
+  assert.equal(await page.locator('#evidence-dialog').isVisible(), true);
+  await page.keyboard.press('Escape');
+  await page.locator('[data-data-view=opportunities]').click();
+  assert.match(await page.locator('#opportunities-list').innerText(), /Unverified/);
+});

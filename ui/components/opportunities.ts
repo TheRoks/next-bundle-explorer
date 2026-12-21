@@ -10,6 +10,12 @@ const labels: Record<OpportunityKind, string> = {
   'shared-dependency': 'Shared source',
   'large-source': 'Application source',
 };
+const confidence: Record<OpportunityKind, string> = {
+  'observed-eager': 'Observed',
+  'lazy-candidate': 'Unverified',
+  'shared-dependency': 'Inferred',
+  'large-source': 'Inferred',
+};
 
 export function renderOpportunities(
   current: Current,
@@ -28,6 +34,8 @@ export function renderOpportunities(
           (item.kind === 'observed-eager' ? 'sus' : '') +
           '">' +
           labels[item.kind] +
+          ' · ' +
+          confidence[item.kind] +
           '</span><h3>' +
           escape(item.name) +
           '</h3><p>' +

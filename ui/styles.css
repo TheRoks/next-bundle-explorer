@@ -317,6 +317,31 @@ select {
   gap: 12px;
   margin-bottom: 15px;
 }
+.next-action {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--purple);
+  border-radius: var(--radius);
+  background: #fff;
+  padding: 11px 15px;
+  margin-bottom: 15px;
+  font-size: 13px;
+}
+.next-action p {
+  color: var(--muted);
+  font-size: 12px;
+}
+.data-views {
+  justify-content: space-between;
+}
+.diagnostic-views span {
+  font-size: 11px;
+  color: var(--muted);
+}
 .stat {
   border: 1px solid var(--line);
   background: #fff;
