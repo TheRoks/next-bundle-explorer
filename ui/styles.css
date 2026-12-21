@@ -2007,3 +2007,17 @@ body {
 .phase-coverage-details .table-wrap {
   margin-block: 0.75rem;
 }
+
+.investigation-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+#investigation-context {
+  overflow-wrap: anywhere;
+}
+#investigation-status {
+  color: var(--muted);
+  font-size: 0.85rem;
+}

@@ -119,10 +119,16 @@
       </section>
       <section class="next-action" aria-label="Suggested next action">
         <div>
-          <strong>Next investigation</strong>
+          <small class="section-label">NEXT INVESTIGATION</small>
+          <strong id="investigation-title">Review route composition</strong>
+          <p id="investigation-context"></p>
           <p id="next-action-description"></p>
         </div>
-        <button id="next-action" class="button"></button>
+        <div class="investigation-actions">
+          <button id="next-action" class="button primary"></button>
+          <button id="copy-investigation" class="button">Copy fix brief</button>
+          <span id="investigation-status" role="status"></span>
+        </div>
       </section>
       <div class="panels">
         <section class="panel composition" aria-labelledby="composition-title">

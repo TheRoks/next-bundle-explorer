@@ -1005,3 +1005,12 @@ The worktree is removed after the reference capture, including on failure or
 interruption. If Git cannot remove it, the error identifies the worktree and
 the recovery command. Builds and dependency installation can take time and
 consume disk space.
+
+### Guided investigation
+
+The **Next investigation** panel prioritizes observed eager imports, then
+comparable route increases, then unverified candidates. Inspect the suggested
+import, review the route comparison, or add evidence as directed. **Copy fix
+brief** copies the selected finding and its local source paths for a developer
+or coding agent. Review the brief before sharing it. A brief is a starting
+point for verification and does not promise a byte saving.
