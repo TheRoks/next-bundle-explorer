@@ -3,7 +3,12 @@ import { $ } from '../dom.js';
 import { escape } from '../presentation.js';
 
 export function renderInvestigation(lead: InvestigationLead): void {
-  $('next-action-description').textContent = lead.evidence;
+  $('next-action-description').textContent =
+    (lead.kind === 'eager'
+      ? 'Observed · '
+      : lead.kind === 'regression'
+        ? 'Measured · '
+        : 'Unverified · ') + lead.evidence;
   $('investigation-title').textContent = lead.title;
   $('investigation-context').innerHTML =
     '<span class="badge">' +
