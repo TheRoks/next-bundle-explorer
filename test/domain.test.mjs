@@ -524,3 +524,38 @@ test('explains partial and ambiguous evidence matches without promoting ambiguou
   assert.equal(report.matches.find((item) => item.status === 'ambiguous').asset, null);
   assert.equal(report.matches.find((item) => item.status === 'ambiguous').candidates.length, 2);
 });
+
+const changeFixture = (items) =>
+  normalize({
+    name: 'changes',
+    routes: [
+      {
+        path: '/',
+        chunks: items.map(([filename, key, bytes]) => ({
+          file: 'static/chunks/' + filename,
+          key,
+          bytes,
+          phase: 'initial',
+        })),
+      },
+    ],
+  }).routes[0];
+
+test('chunk change analysis separates additions, removals and ambiguous identities', async () => {
+  const { chunkChangeKinds } = await import('../dist/src/domain/chunk-changes.js');
+  const before = changeFixture([
+    ['old.js', 'old', 100],
+    ['dup1.js', 'duplicate', 10],
+    ['dup2.js', 'duplicate', 20],
+  ]);
+  const after = changeFixture([
+    ['new.js', 'new', 300],
+    ['dup3.js', 'duplicate', 30],
+  ]);
+  const pairs = compare(before, after);
+  const kinds = chunkChangeKinds(pairs, before, after);
+  assert.equal(kinds[0], 'added');
+  assert.equal(kinds[1], 'uncertain');
+  assert.ok(kinds.includes('removed'));
+  assert.ok(kinds.filter((kind) => kind === 'uncertain').length >= 2);
+});

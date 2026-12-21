@@ -543,3 +543,51 @@ test('evidence preview reports unmatched requests and exports only sanitized mat
   assert.match(data, /static\/chunks\/widget.js/);
   assert.doesNotMatch(data, /private.example|secret|missing.js/);
 });
+
+test('chunk comparison exposes added and removed filters and sizes', async (t) => {
+  const before = parse(
+    JSON.stringify({
+      name: 'Before',
+      routes: [
+        {
+          path: '/',
+          chunks: [{ file: 'static/chunks/old.js', key: 'old', bytes: 100, phase: 'initial' }],
+        },
+      ],
+    }),
+  );
+  const after = parse(
+    JSON.stringify({
+      name: 'After',
+      routes: [
+        {
+          path: '/',
+          chunks: [{ file: 'static/chunks/new.js', key: 'new', bytes: 500, phase: 'initial' }],
+        },
+      ],
+    }),
+  );
+  const { server, url } = await startServer([before, after], 0);
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args: ['--no-sandbox'],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(url);
+  await page.locator('#compare-mode').click();
+  await page.locator('[data-data-view=chunks]').click();
+  assert.match(
+    await page.locator('#chunk-change-summary').innerText(),
+    /1 added · 500 B.*1 removed · 100 B/,
+  );
+  await page.locator('[data-filter=added]').click();
+  assert.match(await page.locator('#rows').innerText(), /new.js/);
+  assert.doesNotMatch(await page.locator('#rows').innerText(), /old.js/);
+  await page.locator('[data-filter=removed]').click();
+  assert.match(await page.locator('#rows').innerText(), /old.js/);
+});

@@ -57,6 +57,7 @@ export function renderStats(current: Current, state: State) {
     matched,
     removed,
     added,
+    uncertain,
     observedSuspects,
     flaggedChunks,
   } = summarize(current, state.metric, state.scope);
@@ -96,7 +97,10 @@ export function renderStats(current: Current, state: State) {
             ' matched · +' +
             added +
             ' / −' +
-            removed,
+            removed +
+            ' · ' +
+            uncertain +
+            ' uncertain',
       '',
       signClass(delta),
     ) +

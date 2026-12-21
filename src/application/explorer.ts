@@ -1,9 +1,18 @@
 import type { Build, Chunk, Comparison, Metric, Route, Scope, Suspect } from '../domain/bundle.js';
+import type { ChangeKind } from '../domain/chunk-changes.js';
 import type { RouteEvidence } from '../domain/evidence.js';
 
 export const SIDES = ['baseline', 'target'] as const;
 export type Side = (typeof SIDES)[number];
-export const FILTERS = ['all', 'suspect', 'initial', 'deferred'] as const;
+export const FILTERS = [
+  'all',
+  'suspect',
+  'initial',
+  'deferred',
+  'added',
+  'removed',
+  'uncertain',
+] as const;
 export type Filter = (typeof FILTERS)[number];
 export const SORTS = ['size', 'delta', 'name'] as const;
 export type Sort = (typeof SORTS)[number];
@@ -15,6 +24,7 @@ export interface Selection {
 }
 export type Row = Comparison & {
   readonly index: number;
+  readonly change: ChangeKind | null;
   readonly left: number | null;
   readonly right: number | null;
   readonly delta: number | null;

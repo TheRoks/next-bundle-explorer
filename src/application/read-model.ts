@@ -8,6 +8,7 @@ import {
 } from '../domain/bundle.js';
 import { filename, firstLoad } from '../domain/assets.js';
 import { compare } from '../domain/comparison.js';
+import { chunkChangeKinds } from '../domain/chunk-changes.js';
 import { findSuspects } from '../domain/suspects.js';
 import { comparableTotals, routeTotals } from '../domain/totals.js';
 import type { Current, Ranked, Row, Selected, Sort, State } from './explorer.js';
@@ -18,12 +19,15 @@ export function displayedChunk(row: Row): Chunk {
 /** Pure read model for the comparison screen; independent of the browser and input formats. */
 export function compareSelections(selected: Selected, metric: Metric): Current {
   const { baseline, target } = selected;
-  const rows: Row[] = compare(baseline?.route, target.route).map((row, index) => {
+  const pairs = compare(baseline?.route, target.route);
+  const kinds = baseline ? chunkChangeKinds(pairs, baseline.route, target.route) : [];
+  const rows: Row[] = pairs.map((row, index) => {
     const right = row.target?.sizes[metric] ?? null;
     const left = row.baseline?.sizes[metric] ?? null;
     return {
       ...row,
       index,
+      change: kinds[index] ?? null,
       left,
       right,
       delta: left !== null && right !== null ? right - left : null,
@@ -60,6 +64,9 @@ export function availableMetrics(selected: Selected): Metric[] {
   );
 }
 
+const increase = (row: Row) =>
+  row.change === 'added' ? row.right : row.change === 'matched' ? row.delta : null;
+
 const rowName = (row: Row) => filename(displayedChunk(row).file);
 
 const byName = (a: Row, b: Row) => rowName(a).localeCompare(rowName(b));
@@ -70,6 +77,8 @@ export function filterRows(
 ): Row[] {
   const query = state.search.trim().toLowerCase();
   const matches = rows.filter((row) => {
+    if (['added', 'removed', 'uncertain'].includes(state.filter) && row.change !== state.filter)
+      return false;
     if (state.filter === 'suspect' && !row.hits.length) return false;
     if (state.filter === 'initial' && !(row.target && firstLoad(row.target))) return false;
     if (state.filter === 'deferred' && !(row.target && !firstLoad(row.target))) return false;
@@ -92,7 +101,9 @@ export function filterRows(
   const comparators = {
     name: byName,
     size: (a: Row, b: Row) => (b.right ?? b.left ?? -1) - (a.right ?? a.left ?? -1) || byName(a, b),
-    delta: (a: Row, b: Row) => (b.delta ?? -Infinity) - (a.delta ?? -Infinity) || byName(a, b),
+    delta: (a: Row, b: Row) => {
+      return (increase(b) ?? -Infinity) - (increase(a) ?? -Infinity) || byName(a, b);
+    },
   } satisfies Record<Sort, (a: Row, b: Row) => number>;
   return matches.toSorted(comparators[state.sort]);
 }
@@ -104,6 +115,7 @@ export interface ComparisonSummary {
   readonly matched: number;
   readonly added: number;
   readonly removed: number;
+  readonly uncertain: number;
   readonly observedSuspects: number;
   readonly flaggedChunks: number;
 }
@@ -119,8 +131,9 @@ export function summarize(current: Current, metric: Metric, scope: Scope): Compa
     target,
     delta,
     matched: current.rows.filter((row) => row.baseline && row.target).length,
-    added: current.baseline ? current.rows.filter((row) => !row.baseline).length : 0,
-    removed: current.rows.filter((row) => !row.target).length,
+    added: current.rows.filter((row) => row.change === 'added').length,
+    removed: current.rows.filter((row) => row.change === 'removed').length,
+    uncertain: current.rows.filter((row) => row.change === 'uncertain').length,
     observedSuspects: current.ranked.filter((hit) => hit.strength === EVIDENCE_STRENGTH.observed)
       .length,
     flaggedChunks: current.rows.filter((row) => row.hits.length).length,

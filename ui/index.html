@@ -313,6 +313,15 @@
             <button data-filter="initial" aria-pressed="false">Initial</button>
             <button data-filter="deferred" aria-pressed="false">Other phases</button>
             <button data-filter="suspect" aria-pressed="false">Suspects</button>
+            <button data-filter="added" class="compare-column" aria-pressed="false" hidden>
+              Added
+            </button>
+            <button data-filter="removed" class="compare-column" aria-pressed="false" hidden>
+              Removed
+            </button>
+            <button data-filter="uncertain" class="compare-column" aria-pressed="false" hidden>
+              Uncertain
+            </button>
           </div>
           <div class="filter-tools">
             <label class="search"
@@ -329,6 +338,7 @@
             >
           </div>
         </div>
+        <p id="chunk-change-summary" class="attribution-note" role="status" hidden></p>
         <div class="table-wrap">
           <table>
             <thead>

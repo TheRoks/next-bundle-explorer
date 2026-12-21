@@ -490,3 +490,7 @@ Selecting **Compare builds or routes** opens Routes with reference and current t
 ### Review evidence matches
 
 The route evidence dialog previews matched, unmatched and ambiguous requests. Only unambiguous matches are applied. The summary remains visible after applying evidence. Export sanitized evidence to save the route, optional capture ID, matched asset paths and counts. Unmatched URLs, query strings and raw HAR data are excluded. Review asset paths before sharing.
+
+### Inspect chunk changes
+
+In comparison mode, Chunks provides Added, Removed and Uncertain filters with separately reported known sizes. **Biggest increase** includes confirmed additions. File-only or ambiguous identity matches remain uncertain and should be inspected before treating them as changes.
