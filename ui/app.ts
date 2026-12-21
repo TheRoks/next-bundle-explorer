@@ -12,6 +12,8 @@ import { ExplorerSession } from '../src/application/session.js';
 import { availableMetrics, compareSelections } from '../src/application/read-model.js';
 import { locateModule } from '../src/domain/import-chain.js';
 import { explainAssetMatches, type EvidenceMatchReport } from '../src/domain/evidence.js';
+import type { AttachedTrace } from '../src/domain/trace.js';
+import { decodeAttachedTrace } from '../src/infrastructure/formats/trace.js';
 import { unique } from '../src/domain/collections.js';
 import { combine } from '../src/domain/merge.js';
 import { normalize } from '../src/infrastructure/formats/explorer.js';
@@ -73,6 +75,7 @@ function mount(
   reference: string | null,
   sourceRoot: string | null,
   defaultRoute: string | null,
+  attachedTraces: readonly AttachedTrace[],
 ): void {
   const session = new ExplorerSession(builds, reference, defaultRoute);
   const state = session.state;
@@ -415,8 +418,11 @@ function mount(
     }
   });
   let editedObserved = false;
+  let selectedTrace: AttachedTrace | undefined;
   $('observed').addEventListener('input', () => {
     editedObserved = true;
+    selectedTrace = undefined;
+    $('trace-provenance').textContent = 'Requests edited manually.';
     try {
       showMatchReport(
         explainAssetMatches(current.target.route, observedAssets($('observed').value)),
@@ -431,10 +437,37 @@ function mount(
     $('patterns').value = saved.patterns;
     $('observed').value = saved.observed.join('\n');
     editedObserved = false;
+    selectedTrace = undefined;
+    const trace = attachedTraces.find(
+      (item) => item.captureId === build.capture?.id && item.route === route.path,
+    );
+    $('use-attached-trace').hidden = !trace;
+    const provenance = trace ?? saved.trace;
+    $('trace-provenance').textContent = provenance
+      ? 'Trace window: ' +
+        provenance.observationMs +
+        ' ms · ' +
+        provenance.policy +
+        (provenance.blockedExternalRequests
+          ? ' · ' +
+            provenance.blockedExternalRequests +
+            ' external requests blocked; results may be unrepresentative.'
+          : '')
+      : '';
     showMatchReport(saved.matchReport ?? null);
     $('absent').value = saved.absent.join('\n');
     $('evidence-error').textContent = '';
     $('evidence-dialog').showModal();
+  });
+  $('use-attached-trace').addEventListener('click', () => {
+    const { build, route } = current.target;
+    selectedTrace = attachedTraces.find(
+      (item) => item.captureId === build.capture?.id && item.route === route.path,
+    );
+    if (!selectedTrace) return;
+    $('observed').value = selectedTrace.assets.join('\n');
+    editedObserved = true;
+    showMatchReport(explainAssetMatches(route, selectedTrace.assets));
   });
   $('evidence-form').addEventListener('submit', (event) => {
     event.preventDefault();
@@ -450,6 +483,11 @@ function mount(
         matchReport: report,
         absent: nonEmptyLines($('absent').value),
         overrides: selection.saved.overrides,
+        ...(selectedTrace
+          ? { trace: selectedTrace }
+          : !editedObserved && selection.saved.trace
+            ? { trace: selection.saved.trace }
+            : {}),
       });
       $('evidence-dialog').close();
       refresh();
@@ -778,11 +816,15 @@ try {
   if (!Array.isArray(data)) throw new Error('Unexpected snapshot response.');
   const preferences = await fetch('/api/preferences', { cache: 'no-store' });
   const settings = preferences.ok ? record(await preferences.json()) : {};
+  const traces: AttachedTrace[] = [];
+  if (Array.isArray(settings.attachedTraces))
+    for (const trace of settings.attachedTraces) traces.push(decodeAttachedTrace(trace));
   mount(
     data.map(normalize),
     typeof settings.reference === 'string' ? settings.reference : null,
     typeof settings.sourceRoot === 'string' ? settings.sourceRoot : null,
     typeof settings.defaultRoute === 'string' ? settings.defaultRoute : null,
+    traces,
   );
 } catch (error) {
   $('context').textContent = 'Unable to start the explorer: ' + errorMessage(error);

@@ -17,6 +17,9 @@ import {
 } from '../src/infrastructure/node/trace.js';
 import { createSnapshotSource } from '../src/infrastructure/node/next.js';
 import { exportCapture, importCapture } from '../src/infrastructure/node/portable-capture.js';
+import { loadAttachedTraces, saveAttachedTrace } from '../src/infrastructure/node/trace-store.js';
+import { matchesTraceRoute } from '../src/domain/trace.js';
+import { isScript } from '../src/domain/assets.js';
 import { fileHistory } from '../src/infrastructure/node/history.js';
 import { nativeCapture } from '../src/infrastructure/node/capture.js';
 import { pruneHistory } from '../src/application/history-retention.js';
@@ -38,7 +41,7 @@ Usage:
   next-bundle-explorer history [prune|label <id> <label>|unlabel <id>]
   next-bundle-explorer capture export <id> --output <file>
   next-bundle-explorer capture import <file>
-  next-bundle-explorer trace --url <local-url> --output <file> [--wait <ms>]
+  next-bundle-explorer trace --url <local-url> [--output <file>] [--capture <id> --route <path>]
   next-bundle-explorer report --budget <file> [--capture <id>] [--baseline <id>]
 
   analyze              Capture current source with Next.js, retain it and open the explorer
@@ -134,15 +137,42 @@ async function main() {
     return;
   }
   if (command === 'trace') {
-    if (!values.url || !values.output || !/^\d+$/.test(values.wait))
-      throw new Error('Trace requires --url, --output and a numeric --wait.');
+    if (!values.url || !/^\d+$/.test(values.wait) || (!values.output && !values.capture.length))
+      throw new Error(
+        'Trace requires --url, a numeric --wait, and --output or --capture with --route.',
+      );
     const url = localTraceUrl(values.url);
+    if (values.capture.length > 1 || Boolean(values.capture.length) !== Boolean(values.route))
+      throw new Error('Attach a trace with exactly one --capture and one --route.');
+    const captureId = values.capture[0];
+    if (captureId && values.route) {
+      const capture = await fileHistory(project).load(captureId);
+      if (!capture.build.routes.some((route) => route.path === values.route))
+        throw new Error('The selected route was not found in the capture.');
+      if (!matchesTraceRoute(values.route, url.pathname))
+        throw new Error('The trace URL does not match the selected route.');
+    }
     const chromium = await resolveChromium(project);
     const trace = await captureNetwork(url, Number(values.wait), chromium);
-    await writeFile(resolve(project, values.output), JSON.stringify(trace, null, 2) + '\n', {
-      flag: 'wx',
-    });
-    console.log('Saved local script trace: ' + values.output);
+    if (captureId && values.route) {
+      trace.provenance = { ...trace.provenance, captureId, route: values.route };
+      await saveAttachedTrace(project, {
+        ...trace.provenance,
+        schemaVersion: 1,
+        captureId,
+        assets: trace.log.entries.map((entry) => entry.request.url).filter(isScript),
+      });
+      console.log('Attached local trace: ' + captureId + ' · ' + values.route);
+    }
+    if (values.output) {
+      await writeFile(resolve(project, values.output), JSON.stringify(trace, null, 2) + '\n', {
+        flag: 'wx',
+        mode: 0o600,
+      });
+      console.log('Saved local script trace: ' + values.output);
+    }
+    if (trace.provenance.blockedExternalRequests)
+      console.warn('External requests were blocked. This trace may be unrepresentative.');
     return;
   }
   const history = fileHistory(project);
@@ -365,6 +395,10 @@ async function main() {
     reference,
     defaultRoute: values['default-route'] ?? null,
     sourceRoot: resolve(project, values['source-root'] ?? '.'),
+    attachedTraces: await loadAttachedTraces(
+      project,
+      builds.flatMap((build) => (build.capture ? [build.capture.id] : [])),
+    ),
   });
   console.log('Bundle Explorer: ' + url + '\nPress Ctrl+C to stop.');
   if (!values['no-open']) openBrowser(url);

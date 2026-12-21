@@ -25,7 +25,7 @@ export const COMMAND_OPTIONS = {
   capture: ['project', 'output'],
   apps: ['project', 'json', 'include-unconfirmed'],
   reference: ['project'],
-  trace: ['project', 'url', 'output', 'wait'],
+  trace: ['project', 'url', 'output', 'wait', 'capture', 'route'],
   report: ['project', 'budget', 'capture', 'baseline', 'allow-incompatible-baseline', 'json'],
 } as const;
 export type Command = keyof typeof COMMAND_OPTIONS;

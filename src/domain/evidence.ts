@@ -1,6 +1,7 @@
 import type { RenderStatus, Route } from './bundle.js';
 import { assetKey, filename, moduleLabel } from './assets.js';
 import { unique } from './collections.js';
+import type { TraceProvenance } from './trace.js';
 
 export interface RouteEvidence {
   readonly patterns: string;
@@ -8,6 +9,7 @@ export interface RouteEvidence {
   readonly absent: readonly string[];
   readonly overrides: Readonly<Record<string, RenderStatus>>;
   readonly matchReport?: EvidenceMatchReport;
+  readonly trace?: TraceProvenance;
 }
 export const EMPTY_EVIDENCE: RouteEvidence = {
   patterns: '',
