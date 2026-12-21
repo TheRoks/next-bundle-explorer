@@ -71,6 +71,7 @@ export const COMMAND_OPTIONS = {
   ],
   trace: [
     'project',
+    'dist-dir',
     'url',
     'output',
     'wait',
@@ -144,6 +145,7 @@ export function commandHelp(command: Command): string {
     history: ' [prune|label <id> <label>|unlabel <id>]',
     budget: ' init',
     capture: ' <export <id>|import <file>|fetch>',
+    trace: ' [run]',
   };
   return (
     'Usage: next-bundle-explorer ' +

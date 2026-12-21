@@ -31,6 +31,7 @@ import { createSnapshotSource } from '../src/infrastructure/node/next.js';
 import { fetchBaseline, resolveBaselineRun } from '../src/infrastructure/node/baseline-artifact.js';
 import { exportCapture, importCapture } from '../src/infrastructure/node/portable-capture.js';
 import { loadAttachedTraces, saveAttachedTrace } from '../src/infrastructure/node/trace-store.js';
+import { runManagedTrace } from '../src/infrastructure/node/managed-trace.js';
 import { scenarioFingerprint } from '../src/infrastructure/node/trace-scenario.js';
 import { matchesTraceRoute } from '../src/domain/trace.js';
 import { networkAssets } from '../src/infrastructure/formats/har.js';
@@ -59,6 +60,7 @@ Usage:
   next-bundle-explorer capture export <id> --output <file>
   next-bundle-explorer capture import <file>
   next-bundle-explorer capture fetch --repo <owner/repo> [--run <id>] --commit <sha> --workflow <file>
+  next-bundle-explorer trace run --capture <id> --scenario <name>
   next-bundle-explorer trace --url <local-url> [--output <file>] [--capture <id> --route <path>]
   next-bundle-explorer build run [--profile <label>] [--dist-dir <dir>]
   next-bundle-explorer ci init --app <path> --budget <file> --revision <sha> [--dry-run]
@@ -189,7 +191,7 @@ async function main() {
   const command = positionals[0] ?? 'serve';
   if (
     !isCommand(command) ||
-    (!['reference', 'capture', 'history', 'budget', 'ci', 'build'].includes(command) &&
+    (!['reference', 'capture', 'history', 'budget', 'ci', 'build', 'trace'].includes(command) &&
       positionals.length > 1)
   )
     throw new Error('Unknown command or extra argument. Use --help.');
@@ -277,6 +279,42 @@ async function main() {
     return;
   }
   if (command === 'trace') {
+    if (positionals[1] !== undefined) {
+      if (positionals.length !== 2 || positionals[1] !== 'run')
+        throw new Error('Expected trace run or trace with options.');
+      if (!values.scenario || values.capture.length !== 1 || !config.scenarios?.[values.scenario])
+        throw new Error('Trace run requires one --capture and a configured --scenario.');
+      if (
+        ['url', 'route', 'click', 'wait', 'after-wait', 'output'].some((key) =>
+          (provided as ReadonlySet<string>).has(key),
+        )
+      )
+        throw new Error(
+          'Trace run uses the configured scenario and attaches evidence automatically.',
+        );
+      const captureId = values.capture[0];
+      const selectedScenario = config.scenarios?.[values.scenario];
+      if (!captureId || !selectedScenario) throw new Error('Missing capture or scenario.');
+      const controller = new AbortController();
+      const abort = () => controller.abort(new Error('Trace interrupted.'));
+      process.on('SIGINT', abort);
+      process.on('SIGTERM', abort);
+      try {
+        await runManagedTrace(
+          project,
+          values['dist-dir'],
+          captureId,
+          values.scenario,
+          selectedScenario,
+          controller.signal,
+        );
+      } finally {
+        process.off('SIGINT', abort);
+        process.off('SIGTERM', abort);
+      }
+      console.log('Attached local trace: ' + values.capture[0] + ' · ' + selectedScenario.route);
+      return;
+    }
     const scenario = values.scenario ? config.scenarios?.[values.scenario] : undefined;
     if (values.scenario) {
       if (!scenario) throw new Error('Unknown trace scenario. Check the project configuration.');
