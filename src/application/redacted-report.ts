@@ -2,7 +2,7 @@ import type { Build, Metric, Scope } from '../domain/bundle.js';
 import type { BudgetReport } from '../domain/budget.js';
 import { opportunities } from '../domain/opportunities.js';
 import { routeRegressions } from '../domain/route-regressions.js';
-import { routeTotals } from '../domain/totals.js';
+import { routeCoverage } from '../domain/route-coverage.js';
 
 export interface SummaryOptions {
   readonly metric: Metric;
@@ -41,20 +41,27 @@ export function redactedReport(
   const name = (path: string) =>
     (ids.get(path) ?? 'Unknown route') + (options.includeRoutes ? ' ' + safeRoute(path) : '');
   const { metric, scope } = options;
-  const totals = current.routes.map((route) => routeTotals(route, metric, scope));
-  const exact = totals.filter((total) => total.exact).length;
-  const partial = totals.filter((total) => !total.exact && total.size !== null).length;
+  const coverage = routeCoverage(current, metric, scope);
   const lines = [
     '# Bundle analysis summary',
     '',
     'Measurement: ' + metric + ' · ' + scope + '.',
-    'Current route coverage: ' +
-      exact +
+    'Page route coverage: ' +
+      coverage.complete +
       ' complete, ' +
-      partial +
+      coverage.partial +
       ' partial, ' +
-      (totals.length - exact - partial) +
+      coverage.unavailable +
       ' unavailable.',
+    'Other routes: ' +
+      coverage.api +
+      ' API, ' +
+      coverage.internal +
+      ' internal, ' +
+      coverage.metadata +
+      ' metadata, ' +
+      coverage.unknown +
+      ' unclassified.',
     '',
   ];
   if (!options.includeRoutes)
