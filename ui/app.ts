@@ -393,7 +393,10 @@ function mount(
     document.querySelector<HTMLElement>('[data-filter="suspect"]')?.focus({ preventScroll: true });
   });
   document.addEventListener('click', (event) => {
-    const button = event.target instanceof Element ? event.target.closest('button') : null;
+    const button =
+      event.target instanceof Element
+        ? event.target.closest<HTMLElement>('button, [data-row]')
+        : null;
     if (!button) return;
     if (button.dataset.copySource) {
       const path = button.dataset.copySource;

@@ -410,6 +410,23 @@ select {
   padding: 0;
   border: 0;
   border-right: 1px solid #ffffff55;
+  cursor: pointer;
+}
+.chart-list {
+  margin: 12px 0 0;
+  font-size: 12px;
+}
+.chart-list summary {
+  cursor: pointer;
+  color: var(--purple-dark);
+}
+.chart-list ol {
+  padding-left: 24px;
+}
+.chart-list .text-button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
 }
 .bar-piece:hover {
   filter: brightness(1.12);

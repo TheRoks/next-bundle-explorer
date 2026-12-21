@@ -32,9 +32,7 @@ export function renderRoutes(current: Current, state: State, query: string): voi
           route.sharedChunks +
           ' / ' +
           route.chunks +
-          '</td><td><button class="text-button" data-route="' +
-          escape(route.path) +
-          '">Inspect</button></td></tr>',
+          '</td></tr>',
       )
-      .join('') || '<tr><td colspan="5" class="table-empty">No matching routes.</td></tr>';
+      .join('') || '<tr><td colspan="4" class="table-empty">No matching routes.</td></tr>';
 }
