@@ -1,0 +1,102 @@
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { isRecord, parseJson } from '../formats/json.js';
+
+const files = [
+  'package.json',
+  'next.config.js',
+  'next.config.cjs',
+  'next.config.mjs',
+  'next.config.ts',
+  'next.config.mts',
+  'tsconfig.json',
+  'project.json',
+  'pnpm-workspace.yaml',
+  'pnpm-lock.yaml',
+  'package-lock.json',
+  'yarn.lock',
+  'bun.lock',
+  'nx.json',
+];
+const locks = ['pnpm-lock.yaml', 'package-lock.json', 'yarn.lock', 'bun.lock'];
+
+function missing(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT';
+}
+async function readOptional(path: string): Promise<Buffer | null> {
+  try {
+    return await readFile(path);
+  } catch (error) {
+    if (missing(error)) return null;
+    throw error;
+  }
+}
+
+/** Find the nearest package-manager workspace, bounded by the Git checkout when available. */
+export async function workspaceRoot(project: string, gitRoot: string | null): Promise<string> {
+  const start = resolve(project);
+  const boundary = gitRoot ? resolve(gitRoot) : null;
+  let lockRoot: string | null = null;
+  let current = start;
+  for (;;) {
+    if (await readOptional(join(current, 'pnpm-workspace.yaml'))) return current;
+    const manifest = await readOptional(join(current, 'package.json'));
+    if (manifest) {
+      const parsed = parseJson(manifest.toString('utf8'));
+      if (isRecord(parsed) && (Array.isArray(parsed.workspaces) || isRecord(parsed.workspaces)))
+        return current;
+    }
+    if (!lockRoot) {
+      for (const lock of locks) {
+        if (await readOptional(join(current, lock))) {
+          lockRoot = current;
+          break;
+        }
+      }
+    }
+    const parent = dirname(current);
+    if (current === boundary || parent === current) break;
+    current = parent;
+  }
+  return lockRoot ?? boundary ?? start;
+}
+
+export interface ConfigurationCoverage {
+  readonly fingerprint: string;
+  /** Role-relative names only. Contents and environment values are never stored. */
+  readonly files: readonly string[];
+}
+
+export async function configurationCoverage(
+  project: string,
+  gitRoot: string | null,
+  options: readonly string[],
+  version: string,
+): Promise<ConfigurationCoverage> {
+  const app = resolve(project);
+  const workspace = await workspaceRoot(app, gitRoot);
+  const locations = [
+    ['app', app],
+    ['workspace', workspace],
+    ...(gitRoot ? [['git', resolve(gitRoot)]] : []),
+  ] as const;
+  const seen = new Set<string>();
+  const covered: string[] = [];
+  const hash = createHash('sha256').update(JSON.stringify([version, options]));
+  for (const [role, directory] of locations) {
+    if (!directory || seen.has(directory)) continue;
+    seen.add(directory);
+    for (const file of files) {
+      const contents = await readOptional(join(directory, file));
+      if (!contents) continue;
+      const name = role + '/' + file;
+      covered.push(name);
+      hash
+        .update(name + '\0')
+        .update(contents)
+        .update('\0');
+    }
+  }
+  return { fingerprint: hash.digest('hex'), files: covered };
+}

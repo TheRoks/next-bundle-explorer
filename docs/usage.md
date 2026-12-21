@@ -459,3 +459,7 @@ pnpm exec next-bundle-explorer serve --default-route '/products/[id]'
 The same option works with `analyze`. The route must exist in at least one selected build.
 
 The composition chart also offers a **Ranked chunk list** for keyboard navigation. Each entry identifies its load phase and whether it is flagged. Open an entry to inspect the chunk.
+
+### Capture provenance in workspaces
+
+Managed captures fingerprint selected configuration files in the application, nearest package-manager workspace and Git root. The capture records role-relative file names covered by the fingerprint. Environment files and environment values are excluded. A changed lockfile or relevant configuration can make regression budgets incompatible, so review the capture before overriding the guard.

@@ -26,3 +26,33 @@ test('discovers nested Next applications and ignores dependencies and symlinks',
   assert.deepEqual(await discoverApps(root, 0), []);
   await assert.rejects(discoverApps(root, -1), /depth/);
 });
+
+test('fingerprints nested package-manager workspaces and records only file coverage', async (t) => {
+  const { configurationCoverage, workspaceRoot } =
+    await import('../dist/src/infrastructure/node/configuration.js');
+  const root = await mkdtemp(join(tmpdir(), 'explorer-provenance-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const workspace = join(root, 'headapps');
+  const app = join(workspace, 'apps', 'web');
+  await mkdir(app, { recursive: true });
+  await writeFile(join(root, 'nx.json'), '{"version":1}');
+  await writeFile(join(workspace, 'pnpm-workspace.yaml'), 'packages:\n  - apps/*\n');
+  await writeFile(join(workspace, 'pnpm-lock.yaml'), 'lockfileVersion: 9');
+  await writeFile(join(app, 'package.json'), '{"name":"web"}');
+  await writeFile(join(app, '.env'), 'SECRET=never-store');
+  assert.equal(await workspaceRoot(app, root), workspace);
+  const before = await configurationCoverage(app, root, ['--output'], '16.5.3');
+  assert.ok(before.files.includes('workspace/pnpm-lock.yaml'));
+  assert.ok(before.files.includes('git/nx.json'));
+  assert.ok(!JSON.stringify(before).includes('never-store'));
+  await writeFile(join(app, '.env'), 'SECRET=changed');
+  assert.equal(
+    (await configurationCoverage(app, root, ['--output'], '16.5.3')).fingerprint,
+    before.fingerprint,
+  );
+  await writeFile(join(workspace, 'pnpm-lock.yaml'), 'lockfileVersion: 10');
+  assert.notEqual(
+    (await configurationCoverage(app, root, ['--output'], '16.5.3')).fingerprint,
+    before.fingerprint,
+  );
+});
