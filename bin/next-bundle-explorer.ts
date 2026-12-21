@@ -16,6 +16,7 @@ import {
   resolveChromium,
 } from '../src/infrastructure/node/trace.js';
 import { createSnapshotSource } from '../src/infrastructure/node/next.js';
+import { exportCapture, importCapture } from '../src/infrastructure/node/portable-capture.js';
 import { fileHistory } from '../src/infrastructure/node/history.js';
 import { nativeCapture } from '../src/infrastructure/node/capture.js';
 import { captureBuild, loadHistory, pinReference } from '../src/application/history.js';
@@ -33,6 +34,8 @@ const help = `Next.js Bundle Explorer ${version}
 Usage:
   next-bundle-explorer [analyze|serve|list|history|apps] [options]
   next-bundle-explorer reference [set [id]|clear] [options]
+  next-bundle-explorer capture export <id> --output <file>
+  next-bundle-explorer capture import <file>
   next-bundle-explorer trace --url <local-url> --output <file> [--wait <ms>]
   next-bundle-explorer report --budget <file> [--capture <id>] [--baseline <id>]
 
@@ -98,7 +101,10 @@ async function main() {
     allowPositionals: true,
   });
   const command = positionals[0] ?? 'serve';
-  if (!isCommand(command) || (command !== 'reference' && positionals.length > 1))
+  if (
+    !isCommand(command) ||
+    (!['reference', 'capture'].includes(command) && positionals.length > 1)
+  )
     throw new Error('Unknown command or extra argument. Use --help.');
   const supplied = tokens.flatMap((token) => (token.kind === 'option' ? [token.name] : []));
   validateCommandOptions(command, supplied);
@@ -185,6 +191,21 @@ async function main() {
       process.exitCode = 2;
     }
     return;
+  }
+  if (command === 'capture') {
+    const [, action, argument] = positionals;
+    if (action === 'export' && argument && positionals.length === 3 && values.output) {
+      await exportCapture(history, argument, resolve(project, values.output));
+      console.log('Exported capture: ' + argument);
+      return;
+    }
+    if (action === 'import' && argument && positionals.length === 3 && !values.output) {
+      console.log(
+        'Imported capture: ' + (await importCapture(history, resolve(project, argument))),
+      );
+      return;
+    }
+    throw new Error('Expected capture export <id> --output <file> or capture import <file>.');
   }
   if (command === 'history') {
     const reference = await history.reference();
