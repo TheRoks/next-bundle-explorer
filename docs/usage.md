@@ -762,3 +762,12 @@ a keyboard-friendly alternative for small tiles. Areas represent reported
 module attribution and cannot establish transfer size or potential savings.
 
 ![Package treemap and ranked legend](images/treemap-exploration.png)
+
+### Persistent chunk inspector
+
+Select a chunk to open the non-modal side inspector. You can continue
+selecting chunks and changing the workspace while it is open. Close it with
+the close button or Escape. Keyboard focus returns to the original control
+when that control remains in the workspace.
+
+![Persistent chunk inspector](images/persistent-inspector.png)

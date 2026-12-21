@@ -648,3 +648,28 @@ test('loads only selected graphs and fetches another build when selected', async
   assert.equal(requests.filter((requestedUrl) => requestedUrl.endsWith('snapshot-1')).length, 1);
   assert.equal(await page.locator('#target-build').inputValue(), 'snapshot-1');
 });
+
+test('chunk inspector stays open while another chunk is selected', async (t) => {
+  const { server, url } = await startServer([createBuild('Inspector', 12000)], 0);
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args: ['--no-sandbox'],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(url);
+  await page.locator('[data-data-view=chunks]').click();
+  const first = page.locator('#rows [data-row]').first();
+  await first.click();
+  assert.equal(await page.locator('#detail-dialog').isVisible(), true);
+  assert.equal(
+    await page.locator('#detail-dialog').evaluate((element) => element.matches(':modal')),
+    false,
+  );
+  await page.locator('#detail-dialog').press('Escape');
+  assert.equal(await page.locator('#detail-dialog').isVisible(), false);
+});

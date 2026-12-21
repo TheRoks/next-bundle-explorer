@@ -131,6 +131,7 @@ function mount(
   });
   let current: Current;
   let inspector: Inspector | undefined;
+  let inspectorTrigger: HTMLElement | null = null;
   let files: File[] = [];
   let dataView:
     | AttributionMode
@@ -407,13 +408,29 @@ function mount(
       query: '',
     };
     renderDetail(current, state, inspector, sourceRoot);
-    if (!$('detail-dialog').open) $('detail-dialog').showModal();
+    const drawer = $('detail-dialog');
+    if (!drawer.open) {
+      inspectorTrigger =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      drawer.show();
+    }
+    drawer.querySelector<HTMLElement>('[data-close]')?.focus();
     if (modulePath)
       $('detail-modules').querySelector('details[open]')?.scrollIntoView({ block: 'nearest' });
   };
 
   initializeIcons();
   initializeHelp();
+  $('detail-dialog').addEventListener('close', () => {
+    if (inspectorTrigger?.isConnected) inspectorTrigger.focus({ preventScroll: true });
+    inspectorTrigger = null;
+  });
+  $('detail-dialog').addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      $('detail-dialog').close();
+    }
+  });
   $('open-import').addEventListener('click', () => $('import-dialog').showModal());
   $('help').addEventListener('click', () => $('help-dialog').showModal());
   $('files').addEventListener('change', () => {
