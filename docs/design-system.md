@@ -24,3 +24,11 @@ and assets in the local dashboard.
 
 The [usage guide](usage.md) includes screenshots from synthetic data. Regenerate
 them with `pnpm docs:screenshots` after installing Playwright Chromium.
+
+## Workspace hierarchy
+
+The workspace heading identifies the current task and keeps the mode switch
+alongside it when space permits. A restrained violet accent marks selection
+and focus. Neutral surfaces separate controls, summaries and investigation
+panels. Warning and positive colors retain their existing evidence meanings.
+The interface uses system fonts and works offline in both themes.

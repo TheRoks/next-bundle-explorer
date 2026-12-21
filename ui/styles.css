@@ -1806,3 +1806,145 @@ h2 {
 .landscape-item small {
   color: var(--muted);
 }
+
+/* Workspace hierarchy and surfaces */
+:root {
+  --workspace-accent: #6951d8;
+  --surface-raised: #fff;
+  --workspace-line: #dce0eb;
+  --surface-shadow: 0 1px 2px rgb(26 33 65 / 5%), 0 4px 14px rgb(26 33 65 / 3%);
+}
+body {
+  background: radial-gradient(ellipse at 82% 0%, rgb(118 92 224 / 8%), transparent 36rem), #f5f6fa;
+  min-height: 100vh;
+}
+.top {
+  background: var(--surface);
+  border-bottom-color: var(--line);
+  box-shadow: 0 1px 0 rgb(26 33 65 / 3%);
+}
+.mark {
+  background: linear-gradient(145deg, #8068ed, #5140ba);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 25%),
+    0 2px 6px rgb(83 60 185 / 20%);
+}
+.workspace-heading {
+  align-items: end;
+  gap: var(--space-4);
+  padding: var(--space-2) 0 var(--space-1);
+}
+.workspace-intro {
+  min-width: 0;
+}
+.workspace-kicker {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--purple-dark);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+.workspace-indicator {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--purple);
+  box-shadow: 0 0 0 3px var(--purple-soft);
+}
+.workspace-heading h1 {
+  font-size: clamp(29px, 3vw, 42px);
+  letter-spacing: -0.055em;
+  line-height: 1.1;
+}
+.workspace-description {
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 5px;
+}
+.mode-switch {
+  flex: none;
+  padding: 3px;
+  border: 1px solid var(--line);
+  background: var(--surface-muted);
+  border-radius: 10px;
+}
+.mode-switch button {
+  border-radius: 7px;
+}
+.mode-switch button.active {
+  background: var(--surface);
+  color: var(--purple-dark);
+  box-shadow: 0 1px 3px rgb(26 33 65 / 12%);
+}
+.comparison,
+.panel,
+.stat,
+.next-action,
+.capture-details {
+  border-color: var(--line);
+  background: var(--surface);
+}
+.comparison {
+  border-top: 2px solid color-mix(in srgb, var(--purple) 45%, var(--line));
+}
+.overview-heading {
+  padding-bottom: 3px;
+}
+.overview-kicker {
+  color: var(--purple-dark);
+  text-transform: uppercase;
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  font-weight: 750;
+}
+.stat {
+  position: relative;
+  box-shadow: var(--surface-shadow);
+}
+.stat-value {
+  letter-spacing: -0.045em;
+}
+.next-action {
+  background: color-mix(in srgb, var(--purple-soft) 28%, var(--surface));
+  border-left: 3px solid var(--purple);
+}
+.panel-head {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: var(--space-3);
+}
+.data-views,
+.diagnostic-views {
+  align-items: center;
+}
+.tabs button {
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    border-color 140ms ease;
+}
+.button.primary {
+  background: #5842c7;
+  border-color: #5842c7;
+}
+.button.primary:hover {
+  background: #4933a7;
+}
+[data-theme='dark'] body {
+  background: radial-gradient(ellipse at 82% 0%, rgb(117 87 213 / 13%), transparent 36rem), #171622;
+}
+[data-theme='dark'] .mode-switch button.active {
+  background: var(--purple-soft);
+}
+@media (max-width: 760px) {
+  .workspace-heading {
+    align-items: start;
+  }
+  .mode-switch {
+    max-width: 100%;
+    flex: 0 1 auto;
+  }
+}
