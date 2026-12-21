@@ -1,0 +1,95 @@
+name: Publish PR visual evidence
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Open same-repository pull request targeting main
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-evidence-${{ inputs.pr }}
+  cancel-in-progress: false
+
+jobs:
+  identify:
+    if: github.ref == 'refs/heads/main' && vars.ENABLE_PR_ARTIFACTS == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      head: ${{ steps.pr.outputs.head }}
+      base: ${{ steps.pr.outputs.base }}
+    steps:
+      - id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr }}
+        run: |
+          [[ "$PR" =~ ^[1-9][0-9]*$ ]] || { echo "Invalid PR number"; exit 1; }
+          data=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR")
+          echo "$data" | jq -e --arg repo "$GITHUB_REPOSITORY" \
+            '.state == "open" and .base.ref == "main" and .base.repo.full_name == $repo and .head.repo.full_name == $repo and (.head.sha | test("^[a-f0-9]{40}$")) and (.base.sha | test("^[a-f0-9]{40}$"))' >/dev/null
+          echo "head=$(echo "$data" | jq -r .head.sha)" >> "$GITHUB_OUTPUT"
+          echo "base=$(echo "$data" | jq -r .base.sha)" >> "$GITHUB_OUTPUT"
+
+  capture:
+    needs: identify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.identify.outputs.head }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm docs:screenshots
+        env:
+          DOCS_SCREENSHOT_DIR: ${{ runner.temp }}/visual-evidence
+      - uses: actions/upload-artifact@v4
+        with:
+          name: visual-evidence-${{ needs.identify.outputs.head }}
+          path: ${{ runner.temp }}/visual-evidence/*.png
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: [identify, capture]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # Run only trusted publisher code from the dispatched main revision.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: visual-evidence-${{ needs.identify.outputs.head }}
+          path: ${{ runner.temp }}/visual-evidence
+      - name: Publish commit-linked HTML
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ inputs.pr }}
+          HEAD_SHA: ${{ needs.identify.outputs.head }}
+          BASE_SHA: ${{ needs.identify.outputs.base }}
+        run: |
+          node scripts/pr-visual-report.mjs "$RUNNER_TEMP/visual-evidence" "$GITHUB_REPOSITORY" "$PR" \
+            "$HEAD_SHA" "$BASE_SHA" "$RUNNER_TEMP/report.html" --publish
