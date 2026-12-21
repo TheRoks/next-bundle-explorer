@@ -60,8 +60,9 @@ export function evaluateBudgets(
   target: Build,
   baseline: Build | null = null,
   allowIncompatibleBaseline = false,
+  strictProvenance = false,
 ): BudgetReport {
-  const compatibility = baseline ? baselineCompatibility(target, baseline) : null;
+  const compatibility = baseline ? baselineCompatibility(target, baseline, strictProvenance) : null;
   const results = rules.map((rule): BudgetResult => {
     const targetRoute = target.routes.find((route) => route.path === rule.route);
     const baselineRoute = baseline?.routes.find((route) => route.path === rule.route);

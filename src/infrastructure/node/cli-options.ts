@@ -45,7 +45,15 @@ export const COMMAND_OPTIONS = {
   trace: ['project', 'url', 'output', 'wait', 'capture', 'route', 'click', 'after-wait'],
   budget: ['project', 'capture', 'output', 'headroom', 'max-increase', 'metric', 'scope'],
   trend: ['project', 'route', 'metric', 'scope', 'limit', 'output', 'json'],
-  report: ['project', 'budget', 'capture', 'baseline', 'allow-incompatible-baseline', 'json'],
+  report: [
+    'project',
+    'budget',
+    'capture',
+    'baseline',
+    'allow-incompatible-baseline',
+    'strict-provenance',
+    'json',
+  ],
 } as const;
 export type Command = keyof typeof COMMAND_OPTIONS;
 export function isCommand(value: string): value is Command {

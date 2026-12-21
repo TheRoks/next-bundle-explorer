@@ -79,3 +79,38 @@ test('regression budgets require compatible provenance unless explicitly overrid
     'exceeded',
   );
 });
+
+test('selective provenance allows dependency changes and supports strict comparison', async () => {
+  const { baselineCompatibility } = await import('../dist/src/domain/baseline-compatibility.js');
+  const provenance = { version: 1, analyzer: 'a', configuration: 'b', dependencies: 'c' };
+  const capture = { app: 'app', nextVersion: '16.5.3', configurationFingerprint: 'x', provenance };
+  const target = { ...build(120), format: 'graph', capture };
+  const changed = {
+    ...target,
+    capture: { ...capture, provenance: { ...provenance, dependencies: 'd' } },
+  };
+  const result = baselineCompatibility(target, changed);
+  assert.equal(result.compatible, true);
+  assert.match(result.warnings[0], /Dependency/);
+  assert.equal(baselineCompatibility(target, changed, true).compatible, false);
+  assert.equal(
+    evaluateBudgets([rule], target, changed, false, true).results[0].checks[1].status,
+    'unavailable',
+  );
+  for (const change of [{ analyzer: 'z' }, { configuration: 'z' }]) {
+    const other = { ...target, capture: { ...capture, provenance: { ...provenance, ...change } } };
+    assert.equal(baselineCompatibility(target, other, true).compatible, false);
+  }
+  assert.equal(
+    baselineCompatibility(target, { ...target, capture: { ...capture, nextVersion: '16.6.0' } })
+      .compatible,
+    false,
+  );
+  assert.equal(
+    baselineCompatibility(target, {
+      ...target,
+      capture: { ...capture, provenance: undefined, configurationFingerprint: 'different' },
+    }).compatible,
+    false,
+  );
+});

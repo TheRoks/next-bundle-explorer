@@ -71,6 +71,12 @@ export interface ConfigurationCoverage {
   readonly fingerprint: string;
   /** Role-relative names only. Contents and environment values are never stored. */
   readonly files: readonly string[];
+  readonly provenance: {
+    readonly version: 1;
+    readonly analyzer: string;
+    readonly configuration: string;
+    readonly dependencies: string;
+  };
 }
 
 export async function configurationCoverage(
@@ -90,6 +96,9 @@ export async function configurationCoverage(
   const seen = new Set<string>();
   const covered: string[] = [];
   const hash = createHash('sha256').update(JSON.stringify([version, options]));
+  const configuration = createHash('sha256');
+  const dependencies = createHash('sha256');
+  const analyzer = createHash('sha256').update(JSON.stringify(options)).digest('hex');
   for (const [role, directory] of locations) {
     if (!directory || seen.has(directory)) continue;
     seen.add(directory);
@@ -98,11 +107,28 @@ export async function configurationCoverage(
       if (!contents) continue;
       const name = role + '/' + file;
       covered.push(name);
+      const group =
+        file === 'package.json' || locks.includes(file) || file === 'pnpm-workspace.yaml'
+          ? dependencies
+          : configuration;
+      group
+        .update(name + '\0')
+        .update(contents)
+        .update('\0');
       hash
         .update(name + '\0')
         .update(contents)
         .update('\0');
     }
   }
-  return { fingerprint: hash.digest('hex'), files: covered };
+  return {
+    fingerprint: hash.digest('hex'),
+    files: covered,
+    provenance: {
+      version: 1,
+      analyzer,
+      configuration: configuration.digest('hex'),
+      dependencies: dependencies.digest('hex'),
+    },
+  };
 }

@@ -10,6 +10,13 @@ export interface CaptureMetadata {
   readonly analyzerOptions: readonly string[];
   readonly configurationFingerprint: string;
   readonly configurationFiles?: readonly string[];
+  /** Versioned comparison contract. Hashes contain file contents, never environment values. */
+  readonly provenance?: {
+    readonly version: 1;
+    readonly analyzer: string;
+    readonly configuration: string;
+    readonly dependencies: string;
+  };
   /** File measurements can be tied to the same Next build invocation or remain unverified. */
   readonly buildOutput?: 'same-command' | 'unverified' | 'missing';
   readonly label?: string;

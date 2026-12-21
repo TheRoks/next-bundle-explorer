@@ -47,6 +47,7 @@ export function nativeCapture(
         analyzerOptions,
         configurationFingerprint: coverage.fingerprint,
         configurationFiles: coverage.files,
+        provenance: coverage.provenance,
         buildOutput: build
           ? 'same-command'
           : output.buildId && output.staticFiles

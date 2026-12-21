@@ -84,6 +84,7 @@ Options:
   --max-increase <bytes> Add a per-route growth cap to generated budgets
   --budget <file>       Budget configuration for report
   --baseline <id>       Saved baseline capture for increase limits
+  --strict-provenance   Require identical recorded configuration and dependencies
   --allow-incompatible-baseline  Override provenance checks for regression budgets
   --keep <number>       Keep newest captures when pruning (default: 10)
   --apply               Apply the history prune plan (default: dry run)
@@ -134,6 +135,7 @@ async function main() {
       'include-routes': { type: 'boolean' },
       baseline: { type: 'string' },
       'allow-incompatible-baseline': { type: 'boolean' },
+      'strict-provenance': { type: 'boolean' },
       json: { type: 'boolean' },
       tracing: { type: 'boolean' },
       keep: { type: 'string', default: '10' },
@@ -383,6 +385,7 @@ async function main() {
         target,
         baseline,
         values['allow-incompatible-baseline'] ?? false,
+        values['strict-provenance'] ?? false,
       );
       if (values.json) console.log(JSON.stringify(report, null, 2));
       else {
