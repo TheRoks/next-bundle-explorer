@@ -169,6 +169,7 @@ async function main() {
       'strict-provenance': { type: 'boolean' },
       json: { type: 'boolean' },
       tracing: { type: 'boolean' },
+      analyzer: { type: 'boolean' },
       keep: { type: 'string', default: '10' },
       limit: { type: 'string', default: '10' },
       apply: { type: 'boolean' },
@@ -267,7 +268,12 @@ async function main() {
     return;
   }
   if (command === 'doctor') {
-    const checks = await diagnose(project, values['dist-dir'], values.tracing ?? false);
+    const checks = await diagnose(
+      project,
+      values['dist-dir'],
+      values.tracing ?? false,
+      values.analyzer ?? false,
+    );
     if (values.json) console.log(JSON.stringify({ checks }, null, 2));
     else
       for (const check of checks)
