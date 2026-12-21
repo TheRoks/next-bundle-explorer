@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.5.0
+
+### Minor Changes
+
+- 7dded48: Add chunk change filters and size summaries for additions, removals and uncertain matches.
+- cb4a636: Add a read-only doctor command with actionable setup checks and capture-stage recovery messages.
+- cb4d0a0: Measure missing raw and gzip sizes from the latest snapshot's emitted client files and identify measured values in the inspector.
+- 8232ad5: Explain matched, unmatched and ambiguous request evidence and allow a sanitized route evidence export.
+- 37640fa: Add capture labels and dry-run retention pruning with pinned-reference protection and damaged-entry reporting.
+- 01a3833: Record an optional local click and inspect post-interaction chunks separately from navigation and background prefetches.
+- 05d0aa5: Add validated local capture export and import for moving baselines between environments.
+- cbee86f: Separate background route prefetch candidates from observed initial requests using request headers and available prefetched Flight responses.
+- ffedc70: Generate a redacted Markdown summary of route changes, coverage, budget checks and investigation leads.
+- d23a5dc: Rank route regressions in comparison mode, show added and removed routes and measurement context, and drill into affected modules.
+- 456b220: Attach sanitized browser traces to a specific capture and route, with observation policy and blocked-request provenance.
+
+### Patch Changes
+
+- 43041c9: Add a ranked keyboard-accessible chart list with phase and flag labels, and remove duplicate table actions.
+- d213b70: Check baseline provenance before evaluating regression budgets, with an explicit override.
+- 44483de: Expose capture identity, configuration coverage and differences in the dashboard, with a copyable reopening command.
+- a258b5b: Evaluate absolute and regression budgets independently, including measurement details and failure-first exit codes.
+- 270cfc8: Lead with route investigation, group diagnostics, and surface an evidence-aware next action.
+- d393361: Open a meaningful page by default, group API and internal routes, and support `--default-route` for explicit selection.
+- 2076e63: Expose measurement coverage and suppress charts and deltas for incompatible or partial totals.
+- 2eb756c: Keep narrow dashboards within the viewport and preserve keyboard focus when drilling into and back out of the treemap.
+- 134a905: Expand the real Next.js compatibility fixture to cover dynamic App Router and Pages Router routes alongside conditional imports.
+- 1eb267d: Validate options per command and add JSON output for history and native snapshots.
+- 8339f8c: Distinguish Next.js applications from libraries using workspace signals and report declared and installed versions separately.
+- 8c517b7: Fingerprint configuration at the application, package-manager workspace and Git root, recording the files covered without storing their contents.
+
 ## 0.4.0
 
 ### Minor Changes
