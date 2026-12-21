@@ -139,3 +139,25 @@ The action continues with absolute checks when a requested baseline cannot be
 fetched. Growth checks become unavailable and follow `fail-on-unavailable`.
 The job summary explains the fetch failure. Use `--no-reference` with
 `report` or `summary` to explicitly ignore a locally pinned reference.
+
+## Generate a CI starting point
+
+From the repository root, preview the three workflows using a reviewed full
+commit SHA of the explorer and paths relative to the repository and app.
+
+```sh
+pnpm exec next-bundle-explorer ci init --app apps/web --budget bundle-budgets.json --revision <40-character-sha> --dry-run
+```
+
+Remove `--dry-run` to create the files in `.github/workflows/`. Existing
+files are never overwritten. Review the generated workflows, configure the
+application's package manager and budget file, then commit them. The baseline
+job expects the explorer in the app's development dependencies. The PR job
+looks up the exact base commit and requires `actions: read`. Only the separate
+trusted publisher receives pull-request write access. Forks may lack a usable
+PR association and are rejected by the publisher. Review artifact retention and
+repository permissions before enabling the workflows.
+
+The generated PR workflow enables the action's `build: 'true'` option to link
+file measurements to the analyzed production build. This runs the app's build
+in the read-only capture job.

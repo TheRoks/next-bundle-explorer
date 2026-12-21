@@ -16,6 +16,7 @@ import { resolve } from 'node:path';
 import { loadProjectConfig } from '../src/infrastructure/node/config.js';
 import { COMMAND_OPTIONS } from '../src/infrastructure/node/cli-options.js';
 import { discoverApps } from '../src/infrastructure/node/workspace.js';
+import { setupCi } from '../src/infrastructure/node/ci-setup.js';
 import { diagnose } from '../src/infrastructure/node/doctor.js';
 import { missingClientSizes } from '../src/infrastructure/node/build-diagnostics.js';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -54,6 +55,7 @@ Usage:
   next-bundle-explorer capture import <file>
   next-bundle-explorer capture fetch --repo <owner/repo> --run <id> --commit <sha> --workflow <file>
   next-bundle-explorer trace --url <local-url> [--output <file>] [--capture <id> --route <path>]
+  next-bundle-explorer ci init --app <path> --budget <file> --revision <sha> [--dry-run]
   next-bundle-explorer budget init [--capture <id>] [--max-increase <bytes>] [--output <file>]
   next-bundle-explorer report --budget <file> [--capture <id>] [--baseline <id>]
   next-bundle-explorer trend --route <path> [--output <file>]
@@ -119,6 +121,9 @@ async function main() {
       capture: { type: 'string', multiple: true, default: [] },
       'capture-only': { type: 'boolean' },
       build: { type: 'boolean' },
+      app: { type: 'string' },
+      revision: { type: 'string' },
+      'dry-run': { type: 'boolean' },
       'require-matching-build': { type: 'boolean' },
       label: { type: 'string' },
       'compare-reference': { type: 'boolean' },
@@ -164,7 +169,8 @@ async function main() {
   const command = positionals[0] ?? 'serve';
   if (
     !isCommand(command) ||
-    (!['reference', 'capture', 'history', 'budget'].includes(command) && positionals.length > 1)
+    (!['reference', 'capture', 'history', 'budget', 'ci'].includes(command) &&
+      positionals.length > 1)
   )
     throw new Error('Unknown command or extra argument. Use --help.');
   const supplied = tokens.flatMap((token) => (token.kind === 'option' ? [token.name] : []));
@@ -186,6 +192,30 @@ async function main() {
   if (config.budget && supported.includes('budget') && !provided.has('budget'))
     values.budget = config.budget;
 
+  if (command === 'ci') {
+    if (
+      positionals.length !== 2 ||
+      positionals[1] !== 'init' ||
+      !values.app ||
+      !values.budget ||
+      !values.revision
+    )
+      throw new Error(
+        'Expected ci init --app <path> --budget <file> --revision <sha> [--dry-run].',
+      );
+    const files = await setupCi(
+      project,
+      { app: values.app, budget: values.budget, revision: values.revision },
+      values['dry-run'] ?? false,
+    );
+    for (const file of files)
+      console.log(
+        (values['dry-run'] ? '--- ' : 'Created .github/workflows/') +
+          file.name +
+          (values['dry-run'] ? '\n' + file.content : ''),
+      );
+    return;
+  }
   if (command === 'doctor') {
     const checks = await diagnose(project, values['dist-dir'], values.tracing ?? false);
     if (values.json) console.log(JSON.stringify({ checks }, null, 2));

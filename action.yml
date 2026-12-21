@@ -19,6 +19,9 @@ inputs:
   baseline-branch:
     description: Branch used for baseline runs
     default: main
+  build:
+    description: Run an analyzed production build for linked file measurements
+    default: 'false'
   fail-on-budget:
     description: Fail the action for exceeded or unavailable checks
     default: 'true'
@@ -65,6 +68,7 @@ runs:
         EXPLORER_BASELINE_COMMIT: ${{ inputs.baseline-commit }}
         EXPLORER_BASELINE_WORKFLOW: ${{ inputs.baseline-workflow }}
         EXPLORER_BASELINE_BRANCH: ${{ inputs.baseline-branch }}
+        EXPLORER_BUILD: ${{ inputs.build }}
         EXPLORER_FAIL_ON_EXCEEDED: ${{ inputs.fail-on-exceeded }}
         EXPLORER_FAIL_ON_UNAVAILABLE: ${{ inputs.fail-on-unavailable }}
         EXPLORER_FAIL_ON_BUDGET: ${{ inputs.fail-on-budget }}

@@ -82,7 +82,12 @@ export async function runAction(
         );
     }
   }
-  const output = await checked(['analyze', '--capture-only']);
+  const build = policy(env.EXPLORER_BUILD, 'false');
+  const output = await checked([
+    'analyze',
+    '--capture-only',
+    ...(build ? ['--build', '--require-matching-build'] : []),
+  ]);
   const capture = output.match(/Saved capture: ([a-f0-9-]+)/)?.[1];
   if (!capture) throw new Error('Could not identify current capture.');
   const common = [
