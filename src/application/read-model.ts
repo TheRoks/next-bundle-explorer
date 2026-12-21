@@ -9,7 +9,7 @@ import {
 import { filename, firstLoad } from '../domain/assets.js';
 import { compare } from '../domain/comparison.js';
 import { findSuspects } from '../domain/suspects.js';
-import { routeTotals } from '../domain/totals.js';
+import { comparableTotals, routeTotals } from '../domain/totals.js';
 import type { Current, Ranked, Row, Selected, Sort, State } from './explorer.js';
 export function displayedChunk(row: Row): Chunk {
   return row.target ?? row.baseline;
@@ -111,12 +111,7 @@ export function summarize(current: Current, metric: Metric, scope: Scope): Compa
   const baseline = current.baseline ? routeTotals(current.baseline.route, metric, scope) : null;
   const target = routeTotals(current.target.route, metric, scope);
   const delta =
-    baseline !== null &&
-    baseline.size !== null &&
-    target.size !== null &&
-    baseline.exact &&
-    target.exact &&
-    baseline.basis === target.basis
+    baseline && comparableTotals(baseline, target) && baseline.size !== null && target.size !== null
       ? target.size - baseline.size
       : null;
   return {

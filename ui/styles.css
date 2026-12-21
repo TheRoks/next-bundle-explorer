@@ -1323,3 +1323,9 @@ pre {
     font-size: 11px;
   }
 }
+
+.measurement-warning {
+  padding: 16px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}

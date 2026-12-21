@@ -120,3 +120,37 @@ test('identifies client boundaries only for reachable proxies with emitted clien
     'unknown';
   assert.equal(parseGraph(incomplete).routes[0].boundaries, undefined);
 });
+
+test('route totals distinguish zero, missing, partial and incompatible bases', async () => {
+  const { comparableTotals } = await import('../dist/src/domain/totals.js');
+  const fixtureRoute = parse(
+    JSON.stringify({
+      name: 'coverage',
+      routes: [
+        {
+          path: '/',
+          chunks: [
+            { file: 'a.js', phase: 'initial', sizes: { attributed: 0 } },
+            { file: 'b.js', phase: 'initial', sizes: {} },
+          ],
+        },
+      ],
+    }),
+  ).routes[0];
+  const partial = routeTotals(fixtureRoute, 'attributed', 'all');
+  assert.equal(partial.size, 0);
+  assert.equal(partial.missing, 1);
+  assert.equal(partial.exact, false);
+  assert.equal(comparableTotals(partial, partial), false);
+  const zero = routeTotals(
+    { ...fixtureRoute, chunks: [fixtureRoute.chunks[0]] },
+    'attributed',
+    'all',
+  );
+  assert.equal(zero.size, 0);
+  assert.equal(zero.exact, true);
+  assert.equal(routeTotals(fixtureRoute, 'gzip', 'all').size, null);
+  const diagnostics = routeTotals({ ...fixtureRoute, total: 10 }, 'raw', 'initial');
+  const build = routeTotals(fixtureRoute, 'attributed', 'initial');
+  assert.equal(comparableTotals(diagnostics, build), false);
+});

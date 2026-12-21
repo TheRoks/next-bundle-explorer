@@ -1,5 +1,5 @@
 import { METRICS, SCOPES, type Build, type Metric, type RouteTotal, type Scope } from './bundle.js';
-import { routeTotals } from './totals.js';
+import { comparableTotals, routeTotals } from './totals.js';
 
 export interface BudgetRule {
   readonly route: string;
@@ -67,7 +67,11 @@ export function evaluateBudgets(
     const targetBytes = measured?.exact ? measured.size : null;
     const baselineBytes = reference?.exact ? reference.size : null;
     const increase =
-      targetBytes !== null && baselineBytes !== null && measured?.basis === reference?.basis
+      targetBytes !== null &&
+      baselineBytes !== null &&
+      measured &&
+      reference &&
+      comparableTotals(measured, reference)
         ? targetBytes - baselineBytes
         : null;
     const checks: BudgetCheck[] = [];
