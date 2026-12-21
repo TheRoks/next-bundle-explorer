@@ -545,3 +545,14 @@ pnpm exec next-bundle-explorer doctor --project . --json
 ```
 
 Doctor checks the application, installed Next.js version, output permissions and saved history. Playwright and Chromium are optional unless you record traces. Each warning or error includes a recovery action. The command exits with status 1 for required checks that fail.
+
+### Prepare a pull request summary
+
+```bash
+pnpm exec next-bundle-explorer summary --capture <id> --baseline <id> \
+  --budget bundle-budget.json --output summary.md
+```
+
+The Markdown includes route changes, measurement coverage, optional budget checks and up to five lazy-import leads. Route identifiers are anonymized by default. Source names, capture names and filesystem paths are excluded. Use `--include-routes` to disclose sanitized route paths after reviewing them. Omit `--output` to print the report. The output command refuses to overwrite an existing file.
+
+The selected metric and scope default to `raw` and `initial`. Set `--metric gzip` or `--scope all` to change them. A report without a pinned reference or `--baseline` contains current coverage and leads only.

@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { redactedReport } from '../dist/src/application/redacted-report.js';
+import { evaluateBudgets } from '../dist/src/domain/budget.js';
+import { normalize } from '../dist/src/infrastructure/formats/explorer.js';
+
+const build = (size) =>
+  normalize({
+    name: '/Users/private/project',
+    routes: [
+      {
+        path: '/private/customer',
+        chunks: [
+          {
+            file: 'static/chunks/private.js',
+            phase: 'initial',
+            bytes: size,
+            modules: [{ path: '/Users/private/secret/Widget.tsx', lazy: true, bytes: 42 }],
+          },
+        ],
+      },
+    ],
+  });
+
+test('summary excludes source names, capture metadata and route paths by default', () => {
+  const current = build(2000);
+  const reference = build(1000);
+  const budgets = evaluateBudgets(
+    [
+      {
+        route: '/private/customer',
+        metric: 'raw',
+        scope: 'initial',
+        maxBytes: 1500,
+      },
+    ],
+    current,
+    reference,
+  );
+  const report = redactedReport(current, reference, { metric: 'raw', scope: 'initial', budgets });
+  assert.match(report, /R001/);
+  assert.match(report, /exceeded/);
+  assert.match(report, /Route changes/);
+  assert.doesNotMatch(report, /private|customer|Widget|Users|secret/);
+  const disclosed = redactedReport(current, reference, {
+    metric: 'raw',
+    scope: 'initial',
+    includeRoutes: true,
+  });
+  assert.match(disclosed, /\/private\/customer/);
+  assert.doesNotMatch(disclosed, /Widget|Users|secret/);
+});
+
+test('explicit route disclosure strips query strings and Markdown controls', () => {
+  const current = normalize({
+    name: 'test',
+    routes: [
+      {
+        path: '/a|b\n#secret',
+        chunks: [],
+      },
+    ],
+  });
+  const report = redactedReport(current, current, {
+    metric: 'raw',
+    scope: 'initial',
+    includeRoutes: true,
+  });
+  assert.doesNotMatch(report, /secret|a\|b/);
+});
