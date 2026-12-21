@@ -682,3 +682,18 @@ npx next-bundle-explorer analyze --capture-only --label before-routing-change
 Labels are stored locally, appear in history, and protect the capture from
 `history prune`. Use `history label <id> <label>` or `history unlabel <id>`
 to change this later. Labels must be one line, up to 120 characters.
+
+### Track route size over time
+
+```bash
+npx next-bundle-explorer trend --route / --metric gzip --scope initial --limit 20 --output trend.html
+npx next-bundle-explorer trend --route / --json
+```
+
+The optional offline HTML chart includes an accessible data table. Samples are
+ordered by capture time and labeled with commits when available. Missing routes,
+incomplete measurements and incompatible provenance appear as gaps. Only
+samples comparable to the newest complete measurement are plotted. The command
+reads at most 100 captures and skips damaged entries with a warning on stderr.
+The output file must not already exist. Keep the report local if route names or
+commit IDs are sensitive.

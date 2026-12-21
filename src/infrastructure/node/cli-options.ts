@@ -42,6 +42,7 @@ export const COMMAND_OPTIONS = {
   ],
   trace: ['project', 'url', 'output', 'wait', 'capture', 'route', 'click', 'after-wait'],
   budget: ['project', 'capture', 'output', 'headroom', 'metric', 'scope'],
+  trend: ['project', 'route', 'metric', 'scope', 'limit', 'output', 'json'],
   report: ['project', 'budget', 'capture', 'baseline', 'allow-incompatible-baseline', 'json'],
 } as const;
 export type Command = keyof typeof COMMAND_OPTIONS;
@@ -71,6 +72,7 @@ const EXAMPLES: Record<Command, string> = {
   summary: 'summary --format pr --output report.md',
   trace: 'trace --url http://127.0.0.1:3000/ --output trace.json',
   budget: 'budget init --headroom 10',
+  trend: 'trend --route / --output trend.html',
   report: 'report --budget bundle-budgets.json --json',
 };
 

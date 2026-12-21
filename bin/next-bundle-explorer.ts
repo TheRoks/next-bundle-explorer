@@ -8,6 +8,8 @@ import {
 } from '../src/infrastructure/node/cli-options.js';
 import { budgetExitCode, evaluateBudgets, isMetric, isScope } from '../src/domain/budget.js';
 import { pullRequestReport, redactedReport } from '../src/application/redacted-report.js';
+import { routeTrend } from '../src/domain/route-trend.js';
+import { trendHtml } from '../src/infrastructure/node/trend-report.js';
 import { initializeBudgets } from '../src/domain/budget-initialization.js';
 import { decodeBudgets } from '../src/infrastructure/formats/budget.js';
 import { resolve } from 'node:path';
@@ -50,6 +52,7 @@ Usage:
   next-bundle-explorer trace --url <local-url> [--output <file>] [--capture <id> --route <path>]
   next-bundle-explorer budget init [--capture <id>] [--output <file>]
   next-bundle-explorer report --budget <file> [--capture <id>] [--baseline <id>]
+  next-bundle-explorer trend --route <path> [--output <file>]
   next-bundle-explorer summary [--capture <id>] [--baseline <id>] [--output <file>]
 
   analyze              Capture current source with Next.js, retain it and open the explorer
@@ -122,6 +125,7 @@ async function main() {
       json: { type: 'boolean' },
       tracing: { type: 'boolean' },
       keep: { type: 'string', default: '10' },
+      limit: { type: 'string', default: '10' },
       apply: { type: 'boolean' },
       url: { type: 'string' },
       output: { type: 'string' },
@@ -242,6 +246,41 @@ async function main() {
     return;
   }
   const history = fileHistory(project);
+  if (command === 'trend') {
+    if (!values.route?.startsWith('/') || !isMetric(values.metric) || !isScope(values.scope))
+      throw new Error('Trend requires --route and valid --metric and --scope.');
+    const limit = Number(values.limit);
+    if (!/^\d+$/.test(values.limit) || limit < 1 || limit > 100)
+      throw new Error('--limit must be an integer from 1 to 100.');
+    const entries = (await history.list()).slice(0, limit).toReversed();
+    if (!entries.length) throw new Error('No saved captures. Run analyze --capture-only first.');
+    const builds = [];
+    for (const entry of entries) {
+      try {
+        builds.push((await history.load(entry.id)).build);
+      } catch (error) {
+        console.error('Skipping damaged capture ' + entry.id + ': ' + errorMessage(error));
+      }
+    }
+    if (!builds.length) throw new Error('No readable captures remain.');
+    const trend = routeTrend(builds, values.route, values.metric, values.scope);
+    if (values.output)
+      await writeFile(resolve(project, values.output), trendHtml(trend), {
+        flag: 'wx',
+        mode: 0o600,
+      });
+    if (values.json) console.log(JSON.stringify(trend, null, 2));
+    else
+      for (const point of trend.points)
+        console.log(
+          [
+            point.createdAt,
+            point.commit?.slice(0, 12) ?? 'unknown',
+            point.bytes === null ? point.excluded : point.bytes + ' bytes',
+          ].join('\t'),
+        );
+    return;
+  }
   if (command === 'budget') {
     if (positionals.length !== 2 || positionals[1] !== 'init')
       throw new Error('Expected budget init. Use budget --help.');
