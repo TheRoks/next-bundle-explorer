@@ -514,3 +514,32 @@ test('comparison opens on ranked route changes and drills into the matching rout
   assert.equal(await page.locator('[data-data-view=modules]').getAttribute('aria-pressed'), 'true');
   assert.equal(await page.locator('#baseline-route').inputValue(), '/');
 });
+
+test('evidence preview reports unmatched requests and exports only sanitized matches', async (t) => {
+  const { server, url } = await startServer([createBuild('Evidence', 12000)], 0);
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args: ['--no-sandbox'],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ acceptDownloads: true });
+  await page.goto(url);
+  await page.locator('#evidence').click();
+  await page
+    .locator('#observed')
+    .fill('static/chunks/widget.js\nhttps://private.example/missing.js?token=secret');
+  assert.match(await page.locator('#evidence-match-preview').innerText(), /1 matched.*1 unmatched/);
+  await page.locator('#evidence-form button[type=submit]').click();
+  assert.match(await page.locator('#evidence-summary').innerText(), /1 matched.*1 unmatched/);
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('#export-evidence').click();
+  const download = await downloadPromise;
+  const { readFile } = await import('node:fs/promises');
+  const data = await readFile(await download.path(), 'utf8');
+  assert.match(data, /static\/chunks\/widget.js/);
+  assert.doesNotMatch(data, /private.example|secret|missing.js/);
+});

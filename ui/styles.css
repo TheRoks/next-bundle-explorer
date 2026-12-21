@@ -289,6 +289,22 @@ select {
   font-size: 10px;
   font-weight: 760;
 }
+.evidence-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+.match-preview {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.match-preview ul {
+  max-height: 120px;
+  overflow: auto;
+}
 .capture-details {
   margin: 0 0 14px;
   padding: 10px 14px;

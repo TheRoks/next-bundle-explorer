@@ -11,7 +11,7 @@ import {
 import { ExplorerSession } from '../src/application/session.js';
 import { availableMetrics, compareSelections } from '../src/application/read-model.js';
 import { locateModule } from '../src/domain/import-chain.js';
-import { matchObservedAssets } from '../src/domain/evidence.js';
+import { explainAssetMatches, type EvidenceMatchReport } from '../src/domain/evidence.js';
 import { unique } from '../src/domain/collections.js';
 import { combine } from '../src/domain/merge.js';
 import { normalize } from '../src/infrastructure/formats/explorer.js';
@@ -37,6 +37,35 @@ import { renderRows } from './components/chunks.js';
 import { renderSuspects } from './components/suspects.js';
 import { renderDetail, renderModules } from './components/inspector.js';
 import { importChainContents } from './components/import-chain.js';
+
+const showMatchReport = (report: EvidenceMatchReport | null, error = '') => {
+  const preview = $('evidence-match-preview');
+  preview.replaceChildren();
+  if (error) {
+    preview.textContent = error;
+    return;
+  }
+  if (!report) return;
+  const summary = document.createElement('p');
+  summary.textContent =
+    report.matched +
+    ' matched · ' +
+    report.unmatched +
+    ' unmatched · ' +
+    report.ambiguous +
+    ' ambiguous';
+  const list = document.createElement('ul');
+  for (const match of report.matches.filter((item) => item.status !== 'matched').slice(0, 100)) {
+    const item = document.createElement('li');
+    item.textContent =
+      match.input +
+      (match.status === 'ambiguous'
+        ? ' · Ambiguous: ' + match.candidates.join(', ')
+        : ' · No matching chunk in this route');
+    list.append(item);
+  }
+  preview.append(summary, list);
+};
 
 /** The browser composition root: bind UI events to application commands and read models. */
 function mount(
@@ -190,6 +219,18 @@ function mount(
       state.metric,
     );
     const count = selected.target.saved.observed.length;
+    const report = selected.target.saved.matchReport;
+    $('evidence-summary').hidden = !report;
+    if (report)
+      $('evidence-summary-text').textContent =
+        selected.target.route.path +
+        ' · ' +
+        report.matched +
+        ' matched · ' +
+        report.unmatched +
+        ' unmatched · ' +
+        report.ambiguous +
+        ' ambiguous';
     $('context').innerHTML =
       '<span class="context-tag">LOCAL SNAPSHOTS</span><span>' +
       escape(
@@ -373,11 +414,24 @@ function mount(
       button.textContent = 'Import build';
     }
   });
+  let editedObserved = false;
+  $('observed').addEventListener('input', () => {
+    editedObserved = true;
+    try {
+      showMatchReport(
+        explainAssetMatches(current.target.route, observedAssets($('observed').value)),
+      );
+    } catch (error) {
+      showMatchReport(null, errorMessage(error));
+    }
+  });
   $('evidence').addEventListener('click', () => {
     const { build, route, saved } = current.target;
     $('evidence-route').textContent = build.name + ' · ' + route.path;
     $('patterns').value = saved.patterns;
     $('observed').value = saved.observed.join('\n');
+    editedObserved = false;
+    showMatchReport(saved.matchReport ?? null);
     $('absent').value = saved.absent.join('\n');
     $('evidence-error').textContent = '';
     $('evidence-dialog').showModal();
@@ -386,9 +440,14 @@ function mount(
     event.preventDefault();
     const selection = current.target;
     try {
+      const report =
+        editedObserved || !selection.saved.matchReport
+          ? explainAssetMatches(selection.route, observedAssets($('observed').value))
+          : selection.saved.matchReport;
       session.saveEvidence(selection, {
         patterns: $('patterns').value.trim(),
-        observed: matchObservedAssets(selection.route, observedAssets($('observed').value)),
+        observed: unique(report.matches.flatMap((match) => (match.asset ? [match.asset] : []))),
+        matchReport: report,
         absent: nonEmptyLines($('absent').value),
         overrides: selection.saved.overrides,
       });
@@ -397,6 +456,29 @@ function mount(
     } catch (failure) {
       $('evidence-error').textContent = errorMessage(failure);
     }
+  });
+  $('export-evidence').addEventListener('click', () => {
+    const { build, route, saved } = current.target;
+    if (!saved.matchReport) return;
+    const data = {
+      schemaVersion: 1,
+      captureId: build.capture?.id ?? null,
+      route: route.path,
+      matchedAssets: saved.observed,
+      counts: {
+        matched: saved.matchReport.matched,
+        unmatched: saved.matchReport.unmatched,
+        ambiguous: saved.matchReport.ambiguous,
+      },
+    };
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
+    );
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'route-evidence.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
   for (const side of SIDES) {
     $(`${side}-build`).addEventListener('change', () => {

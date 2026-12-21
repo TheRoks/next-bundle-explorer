@@ -92,6 +92,10 @@
         </div>
       </section>
       <div id="context" class="context" role="status"></div>
+      <div id="evidence-summary" class="evidence-summary" hidden>
+        <span id="evidence-summary-text" role="status"></span>
+        <button id="export-evidence" class="button">Export sanitized evidence</button>
+      </div>
       <details id="capture-details" class="capture-details" hidden>
         <summary>Capture details and comparison settings</summary>
         <div id="capture-details-content"></div>
@@ -446,6 +450,7 @@
             can also mark exact module paths from the chunk inspector.</small
           ></label
         >
+        <div id="evidence-match-preview" class="match-preview" role="status"></div>
         <p id="evidence-error" class="error" role="alert"></p>
         <div class="dialog-actions">
           <button type="button" class="button" data-close>Cancel</button

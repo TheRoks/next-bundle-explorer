@@ -486,3 +486,7 @@ The dashboard opens on Routes and offers a **Next investigation** action. Use Pa
 ### Compare route regressions
 
 Selecting **Compare builds or routes** opens Routes with reference and current totals ranked by the largest comparable increase. Added and removed routes are labelled separately. The basis column and warning explain unavailable changes or missing provenance. Select a route to inspect its modules. These totals describe the selected size metric and scope. Module attribution is available in Packages and Modules.
+
+### Review evidence matches
+
+The route evidence dialog previews matched, unmatched and ambiguous requests. Only unambiguous matches are applied. The summary remains visible after applying evidence. Export sanitized evidence to save the route, optional capture ID, matched asset paths and counts. Unmatched URLs, query strings and raw HAR data are excluded. Review asset paths before sharing.
