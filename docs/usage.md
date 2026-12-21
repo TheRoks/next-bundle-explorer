@@ -515,3 +515,16 @@ pnpm exec next-bundle-explorer history unlabel <id>
 ```
 
 Pruning defaults to a dry run. The newest retained captures, labelled captures and pinned reference are protected. Damaged metadata is reported in history output and skipped during pruning. Inspect and repair damaged entries manually.
+
+### Attach a local browser trace
+
+Install Playwright Chromium in the application and start its local server. Record a cold navigation against a saved capture using the exact analyzer route. A concrete URL may match a dynamic route.
+
+```bash
+pnpm exec playwright install chromium
+pnpm exec next-bundle-explorer trace --url http://localhost:3000/products/123 \
+  --capture <id> --route '/products/[id]' --wait 2000
+pnpm exec next-bundle-explorer serve --capture <id>
+```
+
+Open **Route evidence** and select **Use attached trace**. The attachment is stored locally with the capture and contains script paths, the observation window and the blocked-request count. External requests and service workers are blocked, which can make the observation unrepresentative. Query strings, headers and response bodies are not stored. Add `--output trace.json` for a separate sanitized HAR-like file.

@@ -1,0 +1,30 @@
+/** Provenance for a bounded, local browser observation. */
+export interface TraceProvenance {
+  readonly captureId: string | null;
+  readonly route: string;
+  readonly observationMs: number;
+  readonly blockedExternalRequests: number;
+  readonly policy: 'same-origin-only; service-workers blocked';
+}
+
+export interface AttachedTrace extends TraceProvenance {
+  readonly schemaVersion: 1;
+  readonly captureId: string;
+  readonly assets: readonly string[];
+}
+
+/** Match common App Router dynamic segments without retaining the concrete URL. */
+export function matchesTraceRoute(route: string, pathname: string): boolean {
+  if (!route.startsWith('/') || /[?#]/.test(route)) return false;
+  const expected = route.split('/').filter(Boolean);
+  const actual = pathname.split('/').filter(Boolean);
+  let index = 0;
+  for (const segment of expected) {
+    if (/^\[\[\.\.\.[^/\]]+\]\]$/.test(segment)) return true;
+    if (/^\[\.\.\.[^/\]]+\]$/.test(segment)) return index < actual.length;
+    if (index >= actual.length) return false;
+    if (!/^\[[^/\]]+\]$/.test(segment) && segment !== actual[index]) return false;
+    index++;
+  }
+  return index === actual.length;
+}

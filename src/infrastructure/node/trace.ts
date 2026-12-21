@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import type { BrowserType, chromium as Chromium } from 'playwright';
+import type { TraceProvenance } from '../../domain/trace.js';
 
 export interface TraceEntry {
   readonly request: { readonly url: string };
@@ -49,15 +50,18 @@ export async function captureNetwork(
   waitMs: number,
   chromium: BrowserType,
   executablePath?: string,
-): Promise<{ log: { entries: TraceEntry[] } }> {
+): Promise<{ log: { entries: TraceEntry[] }; provenance: TraceProvenance }> {
   if (!Number.isInteger(waitMs) || waitMs < 0 || waitMs > 30000)
     throw new Error('Trace wait must be an integer from 0 to 30000 milliseconds.');
   const browser = await chromium.launch(executablePath ? { executablePath } : {});
   try {
     const context = await browser.newContext({ serviceWorkers: 'block' });
-    await context.route('**/*', (route) =>
-      new URL(route.request().url()).origin === url.origin ? route.continue() : route.abort(),
-    );
+    let blockedExternalRequests = 0;
+    await context.route('**/*', (route) => {
+      if (new URL(route.request().url()).origin === url.origin) return route.continue();
+      blockedExternalRequests++;
+      return route.abort();
+    });
     const page = await context.newPage();
     const entries: TraceEntry[] = [];
     page.on('response', (response) => {
@@ -66,14 +70,23 @@ export async function captureNetwork(
       if (asset.origin !== url.origin) return;
       asset.search = '';
       asset.hash = '';
-      entries.push({ request: { url: asset.href }, response: { status: response.status() } });
+      entries.push({ request: { url: asset.pathname }, response: { status: response.status() } });
     });
     const response = await page.goto(url.href, { waitUntil: 'domcontentloaded', timeout: 30000 });
     if (!response || !response.ok())
       throw new Error('The local page did not return a successful response.');
     await page.waitForTimeout(waitMs);
     await context.close();
-    return { log: { entries } };
+    return {
+      log: { entries },
+      provenance: {
+        captureId: null,
+        route: url.pathname,
+        observationMs: waitMs,
+        blockedExternalRequests,
+        policy: 'same-origin-only; service-workers blocked',
+      },
+    };
   } finally {
     await browser.close();
   }

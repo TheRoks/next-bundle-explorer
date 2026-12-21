@@ -12,7 +12,9 @@ test('local trace records script paths without query data', async (t) => {
     } else {
       res
         .writeHead(200, { 'Content-Type': 'text/html' })
-        .end('<script src="/static/chunks/app.js?token=secret"></script>');
+        .end(
+          '<script src="/static/chunks/app.js?token=secret"></script><script src="https://example.invalid/external.js"></script>',
+        );
     }
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -34,4 +36,7 @@ test('local trace records script paths without query data', async (t) => {
   );
   assert.deepEqual(observedAssets(JSON.stringify(trace)), ['static/chunks/app.js']);
   assert.doesNotMatch(JSON.stringify(trace), /secret/);
+  assert.equal(trace.provenance.observationMs, 10);
+  assert.equal(trace.provenance.blockedExternalRequests, 1);
+  assert.doesNotMatch(JSON.stringify(trace), /127\.0\.0\.1|example\.invalid/);
 });

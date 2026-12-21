@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import type { Build } from '../../domain/bundle.js';
+import type { AttachedTrace } from '../../domain/trace.js';
 
 const assets = new Map<string, [string, string]>([
   ['/', ['index.html', 'text/html; charset=utf-8']],
@@ -20,6 +21,7 @@ export async function startServer(
     readonly reference?: string | null;
     readonly sourceRoot?: string | null;
     readonly defaultRoute?: string | null;
+    readonly attachedTraces?: readonly AttachedTrace[];
   } = {},
 ) {
   const content = new Map(
