@@ -66,6 +66,7 @@ Options:
   --snapshot <name>     Select a snapshot; repeat for comparison, oldest first
   --capture <id>        Select a durable capture; repeat, oldest first
   --capture-only        Capture without opening or serving the dashboard (analyze only)
+  --label <text>        Label and retain a new capture (analyze only)
   --route <path>        Export only this route, e.g. / or /insurance
   --default-route <path> Open this route first in the dashboard
   --include-unconfirmed  Include packages with only a Next.js dependency (apps only)
@@ -104,6 +105,7 @@ async function main() {
       snapshot: { type: 'string', multiple: true, default: [] },
       capture: { type: 'string', multiple: true, default: [] },
       'capture-only': { type: 'boolean' },
+      label: { type: 'string' },
       'compare-reference': { type: 'boolean' },
       route: { type: 'string' },
       'default-route': { type: 'string' },
@@ -495,7 +497,11 @@ async function main() {
     throw new Error('Default route must start with /.');
   if (command === 'analyze') {
     console.log('Capturing current application with Next.js analyze…');
-    const result = await captureBuild(nativeCapture(project, values['dist-dir']), history);
+    const result = await captureBuild(
+      nativeCapture(project, values['dist-dir']),
+      history,
+      values.label,
+    );
     console.log('Saved capture: ' + result.metadata.id);
     if (values['capture-only']) return;
   }

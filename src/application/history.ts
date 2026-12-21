@@ -1,5 +1,5 @@
 import type { Build } from '../domain/bundle.js';
-import type { CaptureMetadata } from '../domain/capture.js';
+import { captureLabel, type CaptureMetadata } from '../domain/capture.js';
 
 export interface CapturedBuild {
   readonly metadata: CaptureMetadata;
@@ -26,10 +26,13 @@ export interface CaptureSource {
 export async function captureBuild(
   source: CaptureSource,
   history: HistoryStore,
+  label?: string,
 ): Promise<CapturedBuild> {
+  const normalizedLabel = label === undefined ? undefined : captureLabel(label);
   let metadata: CaptureMetadata;
   try {
     metadata = await source.metadata();
+    if (normalizedLabel !== undefined) metadata = { ...metadata, label: normalizedLabel };
   } catch (error) {
     throw new Error('Capture stage: metadata. Run doctor to check the app. ' + String(error), {
       cause: error,

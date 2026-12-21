@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CapturedBuild, HistoryStore } from '../../application/history.js';
-import type { CaptureMetadata } from '../../domain/capture.js';
+import { captureLabel, type CaptureMetadata } from '../../domain/capture.js';
 import { decodeCapture, validCaptureId } from '../formats/capture.js';
 import { normalize } from '../formats/explorer.js';
 import { parseJson, record } from '../formats/json.js';
@@ -85,12 +85,11 @@ export function fileHistory(project: string): HistoryStore {
     },
     async setLabel(id, label) {
       await loadMetadata(id);
-      if (label !== null && (!label.trim() || label.length > 120))
-        throw new Error('Label must contain 1 to 120 characters.');
+      const normalizedLabel = label === null ? null : captureLabel(label);
       const file = join(directory(id), 'label.json');
       const temporary = join(directory(id), '.label-' + randomUUID());
       try {
-        await writeFile(temporary, JSON.stringify(label?.trim() ?? null), {
+        await writeFile(temporary, JSON.stringify(normalizedLabel), {
           flag: 'wx',
           mode: 0o600,
         });

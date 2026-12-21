@@ -12,3 +12,11 @@ export interface CaptureMetadata {
   readonly configurationFiles?: readonly string[];
   readonly label?: string;
 }
+
+/** Normalize user-provided labels before a capture is started or stored. */
+export function captureLabel(value: string): string {
+  const label = value.trim();
+  if (!label || label.length > 120 || /[\r\n\0]/.test(label))
+    throw new Error('Label must contain 1 to 120 characters on one line.');
+  return label;
+}
