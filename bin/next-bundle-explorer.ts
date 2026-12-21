@@ -134,6 +134,7 @@ async function main() {
       scope: { type: 'string', default: 'initial' },
       'include-routes': { type: 'boolean' },
       baseline: { type: 'string' },
+      'no-reference': { type: 'boolean' },
       'allow-incompatible-baseline': { type: 'boolean' },
       'strict-provenance': { type: 'boolean' },
       json: { type: 'boolean' },
@@ -344,7 +345,11 @@ async function main() {
       throw new Error('Summary requires at most one --capture and valid --metric and --scope.');
     const targetId = values.capture[0] ?? (await history.list())[0]?.id;
     if (!targetId) throw new Error('No saved captures. Run analyze --capture-only first.');
-    const baselineId = values.baseline ?? (await history.reference());
+    if (values.baseline && values['no-reference'])
+      throw new Error('--baseline and --no-reference cannot be combined.');
+    const baselineId = values['no-reference']
+      ? null
+      : (values.baseline ?? (await history.reference()));
     const target = (await history.load(targetId)).build;
     const baseline = baselineId ? (await history.load(baselineId)).build : null;
     const budgets = values.budget
@@ -377,7 +382,11 @@ async function main() {
       );
       const targetId = values.capture[0] ?? (await history.list())[0]?.id;
       if (!targetId) throw new Error('No saved captures. Run analyze --capture-only first.');
-      const baselineId = values.baseline ?? (await history.reference());
+      if (values.baseline && values['no-reference'])
+        throw new Error('--baseline and --no-reference cannot be combined.');
+      const baselineId = values['no-reference']
+        ? null
+        : (values.baseline ?? (await history.reference()));
       const target = (await history.load(targetId)).build;
       const baseline = baselineId ? (await history.load(baselineId)).build : null;
       const report = evaluateBudgets(

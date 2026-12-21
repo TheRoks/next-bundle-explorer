@@ -146,3 +146,33 @@ test('trusted comments only disclose explicitly allowed, safe route paths', asyn
     /identifier/,
   );
 });
+
+test('a missing baseline does not hide absolute checks', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'explorer-missing-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const calls = [];
+  const result = await runAction(
+    {
+      EXPLORER_BUDGET: 'budget',
+      RUNNER_TEMP: dir,
+      GITHUB_OUTPUT: join(dir, 'out'),
+      GITHUB_STEP_SUMMARY: join(dir, 'summary'),
+      EXPLORER_BASELINE_RUN: '123',
+      EXPLORER_BASELINE_COMMIT: 'a'.repeat(40),
+    },
+    async (args) => {
+      calls.push(args);
+      if (args[0] === 'capture') return { code: 1, stderr: 'Artifact expired' };
+      if (args[0] === 'analyze') return { code: 0, stdout: 'Saved capture: abc-def' };
+      if (args[0] === 'report')
+        return {
+          code: 2,
+          stdout: '{"results":[{"checks":[{"status":"pass"},{"status":"unavailable"}]}]}',
+        };
+      return { code: 0, stdout: 'Summary' };
+    },
+  );
+  assert.equal(result.status, 'unavailable');
+  assert.ok(calls.find((args) => args[0] === 'report').includes('--no-reference'));
+  assert.match(await readFile(join(dir, 'summary'), 'utf8'), /Baseline unavailable/);
+});

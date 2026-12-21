@@ -126,3 +126,16 @@ The trusted publisher hides route names by default. In a private repository,
 review the disclosure risk before setting the repository variable
 `EXPLORER_DISCLOSE_ROUTES=true`. The publisher accepts only bounded, safe
 route characters and omits invalid paths. Source module names remain excluded.
+
+## Missing baseline recovery
+
+Baseline fetch checks the requested run identity and lists its artifacts before
+download. Missing or expired artifacts require rerunning the matching baseline
+workflow. Check `actions: read` and the repository token when access is denied.
+GitHub can return 404 for inaccessible resources, so a 404 alone cannot establish
+whether a run exists.
+
+The action continues with absolute checks when a requested baseline cannot be
+fetched. Growth checks become unavailable and follow `fail-on-unavailable`.
+The job summary explains the fetch failure. Use `--no-reference` with
+`report` or `summary` to explicitly ignore a locally pinned reference.
