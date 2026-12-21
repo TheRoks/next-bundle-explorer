@@ -81,7 +81,7 @@ The project uses strict TypeScript and a dependency-free runtime. The immutable 
 
 The tests cover domain invariants, parser compatibility, malformed inputs, graph reachability, route evidence, snapshot selection, architecture boundaries, the local HTTP server and browser interactions. The integration recipe in `examples/smoke-app/` reproduces the Next.js 16.5.3 scenario.
 
-Regenerate documentation screenshots from synthetic data with `pnpm docs:screenshots` after installing Chromium.
+Regenerate documentation screenshots from synthetic data with `pnpm docs:screenshots` after installing Chromium. The [example application](examples/smoke-app/README.md) demonstrates real Next.js routes and lazy loading.
 
 ## Contributing and license
 

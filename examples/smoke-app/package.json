@@ -2,8 +2,10 @@
   "name": "bundle-explorer-smoke-app",
   "private": true,
   "scripts": {
-    "capture": "next analyze --output",
-    "explore": "next-bundle-explorer"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "capture": "next analyze --output"
   },
   "dependencies": {
     "next": "16.5.3",

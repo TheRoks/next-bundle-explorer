@@ -61,7 +61,13 @@ try {
   assert.equal(build.nextVersion, version);
   const home = build.routes.find((route) => route.path === '/');
   const insurance = build.routes.find((route) => route.path === '/insurance');
-  assert(home && insurance);
+  const prefetch = build.routes.find((route) => route.path === '/prefetch');
+  assert(home && insurance && prefetch);
+  assert(
+    home.chunks.some((chunk) => chunk.modules.some((m) => m.path.includes('Gallery') && m.lazy)),
+    'The interaction-only gallery must retain dynamic-import evidence.',
+  );
+  assert(prefetch.chunks.some((chunk) => chunk.modules.some((m) => m.path.includes('LazyWidget'))));
   assert(
     home.chunks.some((chunk) => chunk.modules.some((m) => m.path.includes('LazyWidget') && m.lazy)),
   );
