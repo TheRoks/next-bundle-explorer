@@ -54,7 +54,7 @@ Usage:
   next-bundle-explorer capture import <file>
   next-bundle-explorer capture fetch --repo <owner/repo> --run <id> --commit <sha> --workflow <file>
   next-bundle-explorer trace --url <local-url> [--output <file>] [--capture <id> --route <path>]
-  next-bundle-explorer budget init [--capture <id>] [--output <file>]
+  next-bundle-explorer budget init [--capture <id>] [--max-increase <bytes>] [--output <file>]
   next-bundle-explorer report --budget <file> [--capture <id>] [--baseline <id>]
   next-bundle-explorer trend --route <path> [--output <file>]
   next-bundle-explorer summary [--capture <id>] [--baseline <id>] [--output <file>]
@@ -79,6 +79,7 @@ Options:
   --default-route <path> Open this route first in the dashboard
   --include-unconfirmed  Include packages with only a Next.js dependency (apps only)
   --diagnostics <file>  Merge route-bundle-stats.json with one selected snapshot
+  --max-increase <bytes> Add a per-route growth cap to generated budgets
   --budget <file>       Budget configuration for report
   --baseline <id>       Saved baseline capture for increase limits
   --allow-incompatible-baseline  Override provenance checks for regression budgets
@@ -121,6 +122,7 @@ async function main() {
       'include-unconfirmed': { type: 'boolean' },
       diagnostics: { type: 'string' },
       budget: { type: 'string' },
+      'max-increase': { type: 'string' },
       headroom: { type: 'string', default: '10' },
       metric: { type: 'string', default: 'raw' },
       format: { type: 'string', default: 'markdown' },
@@ -308,6 +310,8 @@ async function main() {
       throw new Error('Budget init requires at most one capture and valid metric and scope.');
     if (!/^\d+$/.test(values.headroom))
       throw new Error('--headroom must be a nonnegative integer.');
+    if (values['max-increase'] !== undefined && !/^\d+$/.test(values['max-increase']))
+      throw new Error('--max-increase must be a nonnegative integer in bytes.');
     const id = values.capture[0] ?? (await history.list())[0]?.id;
     if (!id) throw new Error('No saved captures. Run analyze --capture-only first.');
     const draft = initializeBudgets(
@@ -315,6 +319,7 @@ async function main() {
       values.metric,
       values.scope,
       Number(values.headroom),
+      values['max-increase'] === undefined ? undefined : Number(values['max-increase']),
     );
     for (const skipped of draft.skipped)
       console.error('Skipped ' + skipped.route + ': ' + skipped.reason);

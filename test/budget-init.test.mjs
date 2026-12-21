@@ -54,3 +54,58 @@ test('budget init writes a valid file without overwriting existing budgets', asy
   await assert.rejects(run(process.execPath, args), /EEXIST/);
   assert.equal(await readFile(join(project, 'bundle-budgets.json'), 'utf8'), output);
 });
+
+test('optionally generates growth limits evaluated against an explicit baseline', async () => {
+  const { evaluateBudgets } = await import('../dist/src/domain/budget.js');
+  const { decodeBudgets } = await import('../dist/src/infrastructure/formats/budget.js');
+  const draft = initializeBudgets(build, 'raw', 'initial', 10, 5);
+  const rules = decodeBudgets(draft.configuration);
+  assert.deepEqual(rules, [
+    { route: '/', metric: 'raw', scope: 'initial', maxBytes: 112, maxIncrease: 5 },
+  ]);
+  const capture = { app: 'app', nextVersion: '16.5.3', configurationFingerprint: 'a'.repeat(64) };
+  const target = { ...build, capture };
+  const baseline = {
+    ...build,
+    capture,
+    routes: [
+      {
+        ...build.routes[0],
+        chunks: [
+          { ...build.routes[0].chunks[0], sizes: { ...build.routes[0].chunks[0].sizes, raw: 95 } },
+        ],
+      },
+    ],
+  };
+  assert.equal(evaluateBudgets(rules, target, baseline).results[0].checks[1].status, 'exceeded');
+  assert.equal(evaluateBudgets(rules, target).results[0].checks[1].status, 'unavailable');
+  assert.equal(
+    initializeBudgets(build, 'raw', 'initial', 0, 0).configuration.rules[0].maxIncrease,
+    0,
+  );
+  for (const limit of [-1, 0.5, Number.MAX_SAFE_INTEGER + 1])
+    assert.throws(() => initializeBudgets(build, 'raw', 'initial', 10, limit), /Maximum increase/);
+});
+
+test('budget init validates and writes the optional growth cap through the CLI', async (t) => {
+  const project = await mkdtemp(join(tmpdir(), 'explorer-growth-init-'));
+  t.after(() => rm(project, { recursive: true, force: true }));
+  const metadata = {
+    id: '12345678-1234-4234-8234-123456789abc',
+    app: 'app',
+    createdAt: new Date().toISOString(),
+    nextVersion: '16.5.3',
+    branch: null,
+    commit: null,
+    dirty: false,
+    analyzerOptions: [],
+    configurationFingerprint: 'a'.repeat(64),
+  };
+  await fileHistory(project).save({ metadata, build });
+  const run = promisify(execFile);
+  const args = ['dist/bin/next-bundle-explorer.js', 'budget', 'init', '--project', project];
+  await assert.rejects(run(process.execPath, [...args, '--max-increase', '-1']), /max-increase/);
+  await run(process.execPath, [...args, '--max-increase', '20000']);
+  const output = JSON.parse(await readFile(join(project, 'bundle-budgets.json'), 'utf8'));
+  assert.equal(output.rules[0].maxIncrease, 20000);
+});
