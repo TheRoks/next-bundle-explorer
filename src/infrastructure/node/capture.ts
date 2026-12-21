@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { promisify } from 'node:util';
 import type { CaptureSource } from '../../application/history.js';
+import { analyzerOutput } from './analyzer-output.js';
 import { resolveNext, exportSnapshot, type NextInstallation } from './next.js';
 import { configurationCoverage } from './configuration.js';
 import { record, parseJson, optionalString } from '../formats/json.js';
@@ -61,10 +62,12 @@ export function nativeCapture(project: string, distDir: string): CaptureSource {
           [next.cli, 'analyze', ...analyzerOptions, '--snapshot', name],
           {
             cwd: project,
-            stdio: 'inherit',
+            stdio: ['inherit', 'pipe', 'pipe'],
             env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
           },
         );
+        child.stdout.pipe(analyzerOutput()).pipe(process.stdout, { end: false });
+        child.stderr.pipe(analyzerOutput()).pipe(process.stderr, { end: false });
         child.once('error', reject);
         child.once('close', (code, signal) =>
           code === 0
