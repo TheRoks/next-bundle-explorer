@@ -23,8 +23,15 @@ test('action produces reports before enforcing failed budgets', async (t) => {
         return {
           code: 1,
           stdout: JSON.stringify({
+            schemaVersion: 1,
             passed: false,
-            results: [{ checks: [{ status: 'exceeded' }] }],
+            results: [
+              {
+                routeId: 'B001',
+                rule: { route: '/' },
+                checks: [{ kind: 'absolute', status: 'exceeded', actual: 20, limit: 10 }],
+              },
+            ],
           }),
         };
       return { code: 0, stdout: '## Next.js bundle analysis' };
@@ -56,6 +63,8 @@ test('action rejects incomplete baseline inputs before running commands', async 
 test('trusted comment rendering ignores untrusted route names and rejects invalid checks', async () => {
   const { commentFromBudget } = await import('../scripts/post-pr-comment.mjs');
   const report = {
+    schemaVersion: 1,
+    ciContract: { version: 1, producerVersion: '0.7.0' },
     results: [
       {
         routeId: 'B001',
@@ -68,7 +77,15 @@ test('trusted comment rendering ignores untrusted route names and rejects invali
   assert.match(comment, /Budget exceeded/);
   assert.doesNotMatch(comment, /malicious/);
   assert.throws(
-    () => commentFromBudget({ results: [{ checks: [{ kind: '<script>' }] }] }, ''),
+    () =>
+      commentFromBudget(
+        {
+          schemaVersion: 1,
+          ciContract: { version: 1, producerVersion: '0.7.0' },
+          results: [{ checks: [{ kind: '<script>' }] }],
+        },
+        '',
+      ),
     /Invalid/,
   );
 });
@@ -93,13 +110,22 @@ test('independent policies preserve mixed results and never pass empty checks', 
             ? {
                 code: 1,
                 stdout: JSON.stringify({
+                  schemaVersion: 1,
                   results: [
                     {
-                      checks: [
-                        { status: 'pass' },
-                        { status: 'exceeded' },
-                        { status: 'unavailable' },
-                      ],
+                      routeId: 'B001',
+                      rule: { route: '/' },
+                      checks: [{ kind: 'absolute', status: 'pass', actual: 1, limit: 2 }],
+                    },
+                    {
+                      routeId: 'B002',
+                      rule: { route: '/a' },
+                      checks: [{ kind: 'absolute', status: 'exceeded', actual: 3, limit: 2 }],
+                    },
+                    {
+                      routeId: 'B003',
+                      rule: { route: '/b' },
+                      checks: [{ kind: 'increase', status: 'unavailable', actual: null, limit: 2 }],
                     },
                   ],
                 }),
@@ -117,7 +143,7 @@ test('independent policies preserve mixed results and never pass empty checks', 
       args[0] === 'analyze'
         ? { code: 0, stdout: 'Saved capture: abc-def' }
         : args[0] === 'report'
-          ? { code: 2, stdout: '{"results":[]}' }
+          ? { code: 2, stdout: '{"schemaVersion":1,"results":[]}' }
           : { code: 0, stdout: '' },
   );
   assert.deepEqual(empty, { status: 'unavailable', failed: true });
@@ -134,16 +160,41 @@ test('trusted comments only disclose explicitly allowed, safe route paths', asyn
     rule: { route: '/products/[id]' },
     checks: [{ kind: 'absolute', status: 'pass', actual: 10, limit: 20 }],
   };
-  assert.doesNotMatch(commentFromBudget({ results: [result] }, 'https://example.com'), /products/);
-  assert.match(commentFromBudget({ results: [result] }, 'https://example.com', true), /products/);
+  assert.doesNotMatch(
+    commentFromBudget(
+      { schemaVersion: 1, ciContract: { version: 1, producerVersion: '0.7.0' }, results: [result] },
+      'https://example.com',
+    ),
+    /products/,
+  );
+  assert.match(
+    commentFromBudget(
+      { schemaVersion: 1, ciContract: { version: 1, producerVersion: '0.7.0' }, results: [result] },
+      'https://example.com',
+      true,
+    ),
+    /products/,
+  );
   result.rule.route = '/bad\n@everyone';
   assert.doesNotMatch(
-    commentFromBudget({ results: [result] }, 'https://example.com', true),
+    commentFromBudget(
+      { schemaVersion: 1, ciContract: { version: 1, producerVersion: '0.7.0' }, results: [result] },
+      'https://example.com',
+      true,
+    ),
     /everyone/,
   );
   assert.throws(
-    () => commentFromBudget({ results: [{ ...result, routeId: '<script>' }] }, ''),
-    /identifier/,
+    () =>
+      commentFromBudget(
+        {
+          schemaVersion: 1,
+          ciContract: { version: 1, producerVersion: '0.7.0' },
+          results: [{ ...result, routeId: '<script>' }],
+        },
+        '',
+      ),
+    /Invalid budget result/,
   );
 });
 
@@ -167,7 +218,19 @@ test('a missing baseline does not hide absolute checks', async (t) => {
       if (args[0] === 'report')
         return {
           code: 2,
-          stdout: '{"results":[{"checks":[{"status":"pass"},{"status":"unavailable"}]}]}',
+          stdout: JSON.stringify({
+            schemaVersion: 1,
+            results: [
+              {
+                routeId: 'B001',
+                rule: { route: '/' },
+                checks: [
+                  { kind: 'absolute', status: 'pass', actual: 1, limit: 2 },
+                  { kind: 'increase', status: 'unavailable', actual: null, limit: 2 },
+                ],
+              },
+            ],
+          }),
         };
       return { code: 0, stdout: 'Summary' };
     },

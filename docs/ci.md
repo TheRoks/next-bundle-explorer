@@ -164,3 +164,16 @@ repository permissions before enabling the workflows.
 The generated PR workflow enables the action's `build: 'true'` option to link
 file measurements to the analyzed production build. This runs the app's build
 in the read-only capture job.
+
+## Versioned CI artifact contract
+
+The action writes a budget report with `schemaVersion: 1` and
+`ciContract: { version: 1, producerVersion: "<npm version>" }`. The
+[published JSON schema](../schemas/ci-budget-v1.schema.json) describes the
+artifact. The trusted publisher validates the contract and requires its own
+package version to match the producer. Pin both workflows to the same reviewed
+explorer commit. Missing or unsupported contracts fail with an upgrade
+message. Older v0.7.0 artifacts must be regenerated with the upgraded action.
+
+The JSON artifact remains untrusted. Only the publisher's bounded, validated
+fields are rendered in comments. Never execute code from a downloaded artifact.

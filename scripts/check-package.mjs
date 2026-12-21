@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 const archive = resolve(process.argv[2] ?? '');
 const entries = execFileSync('tar', ['-tzf', archive], { encoding: 'utf8' }).trim().split('\n');
 const allowed =
-  /^(?:package\/(?:package\.json|README\.md|LICENSE|THIRD_PARTY_NOTICES\.md|CHANGELOG\.md|apm\.yml|(?:dist|skills)\/[\w./-]+))$/;
+  /^(?:package\/(?:package\.json|README\.md|LICENSE|THIRD_PARTY_NOTICES\.md|CHANGELOG\.md|apm\.yml|(?:dist|skills|schemas)\/[\w./-]+))$/;
 const unexpected = entries.filter(
   (entry) => !allowed.test(entry) || entry.split('/').includes('..'),
 );
@@ -19,6 +19,7 @@ for (const filename of [
   'THIRD_PARTY_NOTICES.md',
   'CHANGELOG.md',
   'apm.yml',
+  'schemas/ci-budget-v1.schema.json',
   'skills/next-bundle-explorer/SKILL.md',
   'skills/next-bundle-analysis/SKILL.md',
   'dist/bin/next-bundle-explorer.js',

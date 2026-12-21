@@ -3,13 +3,15 @@ import { readFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { producerVersion, validateCiBudget } from './ci-contract.mjs';
 
 const exec = promisify(execFile);
 const gh = async (args) => (await exec('gh', args, { maxBuffer: 8 * 1024 * 1024 })).stdout;
 const marker = '<!-- next-bundle-explorer:report -->';
 
 /** Render only bounded numeric fields from an untrusted budget artifact. */
-export function commentFromBudget(value, runUrl, discloseRoutes = false) {
+export function commentFromBudget(value, runUrl, discloseRoutes = false, expectedProducer) {
+  validateCiBudget(value, expectedProducer);
   if (!value || !Array.isArray(value.results) || value.results.length > 500)
     throw new Error('Invalid budget results.');
   const rows = [];
@@ -98,6 +100,7 @@ async function main() {
     JSON.parse(await readFile(process.argv[2], 'utf8')),
     'https://github.com/' + repo + '/actions/runs/' + run.id,
     process.env.EXPLORER_DISCLOSE_ROUTES === 'true',
+    await producerVersion(),
   );
   const comments = JSON.parse(
     await gh([
