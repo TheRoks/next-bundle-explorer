@@ -22,7 +22,7 @@ export const COMMAND_OPTIONS = {
   ],
   list: ['project', 'dist-dir', 'json'],
   history: ['project', 'json'],
-  apps: ['project', 'json'],
+  apps: ['project', 'json', 'include-unconfirmed'],
   reference: ['project'],
   trace: ['project', 'url', 'output', 'wait'],
   report: ['project', 'budget', 'capture', 'baseline', 'allow-incompatible-baseline', 'json'],

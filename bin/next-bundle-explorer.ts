@@ -50,6 +50,7 @@ Options:
   --capture-only        Capture without opening or serving the dashboard (analyze only)
   --route <path>        Export only this route, e.g. / or /insurance
   --default-route <path> Open this route first in the dashboard
+  --include-unconfirmed  Include packages with only a Next.js dependency (apps only)
   --diagnostics <file>  Merge route-bundle-stats.json with one selected snapshot
   --budget <file>       Budget configuration for report
   --baseline <id>       Saved baseline capture for increase limits
@@ -79,6 +80,7 @@ async function main() {
       'capture-only': { type: 'boolean' },
       route: { type: 'string' },
       'default-route': { type: 'string' },
+      'include-unconfirmed': { type: 'boolean' },
       diagnostics: { type: 'string' },
       budget: { type: 'string' },
       baseline: { type: 'string' },
@@ -104,9 +106,19 @@ async function main() {
   if (values.version) return console.log(version);
   const project = resolve(values.project);
   if (command === 'apps') {
-    const apps = await discoverApps(project);
+    const apps = await discoverApps(project, 6, values['include-unconfirmed'] ?? false);
     if (values.json) console.log(JSON.stringify(apps, null, 2));
-    else for (const app of apps) console.log([app.path, app.name, app.nextRange].join('\t'));
+    else
+      for (const app of apps)
+        console.log(
+          [
+            app.path,
+            app.name,
+            'declared=' + (app.nextRange ?? 'unknown'),
+            'installed=' + (app.installedNextVersion ?? 'unavailable'),
+            app.kind,
+          ].join('\t'),
+        );
     return;
   }
   if (command === 'trace') {

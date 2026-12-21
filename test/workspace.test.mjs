@@ -18,11 +18,35 @@ test('discovers nested Next applications and ignores dependencies and symlinks',
     await mkdir(directory, { recursive: true });
     await writeFile(join(directory, 'package.json'), JSON.stringify(manifest));
   }
+  await writeFile(join(root, 'headapps/apps/web/next.config.mjs'), 'export default {}');
+  await writeFile(join(root, 'apps/admin/project.json'), '{"projectType":"application"}');
+  const library = join(root, 'libs/shared');
+  await mkdir(library, { recursive: true });
+  await writeFile(
+    join(library, 'package.json'),
+    '{"name":"shared","peerDependencies":{"next":"catalog:"}}',
+  );
+  await writeFile(join(library, 'project.json'), '{"projectType":"library"}');
+  const installed = join(root, 'headapps/apps/web/node_modules/next');
+  await mkdir(installed, { recursive: true });
+  await writeFile(join(installed, 'package.json'), '{"name":"next","version":"16.5.3"}');
+  const unknown = join(root, 'libs/unknown');
+  await mkdir(unknown, { recursive: true });
+  await writeFile(
+    join(unknown, 'package.json'),
+    '{"name":"unknown","dependencies":{"next":"catalog:"}}',
+  );
   await symlink(join(root, 'apps'), join(root, 'linked'), 'dir');
   assert.deepEqual(
     (await discoverApps(root)).map((app) => app.path),
     ['apps/admin', 'headapps/apps/web'],
   );
+  const apps = await discoverApps(root);
+  assert.equal(apps.find((app) => app.name === 'web').installedNextVersion, '16.5.3');
+  assert.equal(apps.find((app) => app.name === 'admin').installedNextVersion, null);
+  const expanded = await discoverApps(root, 6, true);
+  assert.equal(expanded.find((app) => app.name === 'unknown').kind, 'unconfirmed');
+  assert.ok(!expanded.some((app) => app.name === 'shared'));
   assert.deepEqual(await discoverApps(root, 0), []);
   await assert.rejects(discoverApps(root, -1), /depth/);
 });

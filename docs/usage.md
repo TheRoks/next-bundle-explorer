@@ -463,3 +463,14 @@ The composition chart also offers a **Ranked chunk list** for keyboard navigatio
 ### Capture provenance in workspaces
 
 Managed captures fingerprint selected configuration files in the application, nearest package-manager workspace and Git root. The capture records role-relative file names covered by the fingerprint. Environment files and environment values are excluded. A changed lockfile or relevant configuration can make regression budgets incompatible, so review the capture before overriding the guard.
+
+### Discover applications in a monorepo
+
+`apps` identifies candidates using Nx application metadata, Next.js configuration files and route directories. Explicit Nx libraries are excluded. The output shows the declared Next.js range (including `catalog:`) and the installed version separately when resolvable.
+
+```bash
+pnpm exec next-bundle-explorer apps --project .
+pnpm exec next-bundle-explorer apps --project . --include-unconfirmed --json
+```
+
+Dependency-only packages appear as unconfirmed when requested. An unavailable installed version may mean dependencies have not been installed or are not resolvable from that package.
