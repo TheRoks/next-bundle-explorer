@@ -10,6 +10,7 @@ import { budgetExitCode, evaluateBudgets, isMetric, isScope } from '../src/domai
 import { pullRequestReport, redactedReport } from '../src/application/redacted-report.js';
 import { routeTrend } from '../src/domain/route-trend.js';
 import { trendHtml } from '../src/infrastructure/node/trend-report.js';
+import { parseByteSize } from '../src/infrastructure/node/byte-size.js';
 import { initializeBudgets } from '../src/domain/budget-initialization.js';
 import { decodeBudgets } from '../src/infrastructure/formats/budget.js';
 import { resolve } from 'node:path';
@@ -83,7 +84,8 @@ Options:
   --default-route <path> Open this route first in the dashboard
   --include-unconfirmed  Include packages with only a Next.js dependency (apps only)
   --diagnostics <file>  Merge route-bundle-stats.json with one selected snapshot
-  --max-increase <bytes> Add a per-route growth cap to generated budgets
+  --increase-percent <n> Derive growth limits from --baseline
+  --max-increase <size> Add a per-route growth cap to generated budgets
   --budget <file>       Budget configuration for report
   --baseline <id>       Saved baseline capture for increase limits
   --strict-provenance   Require identical recorded configuration and dependencies
@@ -133,6 +135,7 @@ async function main() {
       diagnostics: { type: 'string' },
       budget: { type: 'string' },
       'max-increase': { type: 'string' },
+      'increase-percent': { type: 'string' },
       headroom: { type: 'string', default: '10' },
       metric: { type: 'string', default: 'raw' },
       format: { type: 'string', default: 'markdown' },
@@ -347,8 +350,11 @@ async function main() {
       throw new Error('Budget init requires at most one capture and valid metric and scope.');
     if (!/^\d+$/.test(values.headroom))
       throw new Error('--headroom must be a nonnegative integer.');
-    if (values['max-increase'] !== undefined && !/^\d+$/.test(values['max-increase']))
-      throw new Error('--max-increase must be a nonnegative integer in bytes.');
+    if (
+      values['increase-percent'] !== undefined &&
+      (!values.baseline || !/^\d+$/.test(values['increase-percent']))
+    )
+      throw new Error('--increase-percent requires --baseline and a nonnegative integer.');
     const id = values.capture[0] ?? (await history.list())[0]?.id;
     if (!id) throw new Error('No saved captures. Run analyze --capture-only first.');
     const draft = initializeBudgets(
@@ -356,7 +362,9 @@ async function main() {
       values.metric,
       values.scope,
       Number(values.headroom),
-      values['max-increase'] === undefined ? undefined : Number(values['max-increase']),
+      values['max-increase'] === undefined ? undefined : parseByteSize(values['max-increase']),
+      values.baseline ? (await history.load(values.baseline)).build : undefined,
+      values['increase-percent'] === undefined ? undefined : Number(values['increase-percent']),
     );
     for (const skipped of draft.skipped)
       console.error('Skipped ' + skipped.route + ': ' + skipped.reason);

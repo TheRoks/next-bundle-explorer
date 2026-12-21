@@ -1,7 +1,8 @@
 import type { Build, Metric, Scope } from './bundle.js';
 import type { BudgetRule } from './budget.js';
 import { routeKind } from './route-coverage.js';
-import { routeTotals } from './totals.js';
+import { comparableTotals, routeTotals } from './totals.js';
+import { baselineCompatibility } from './baseline-compatibility.js';
 
 export interface BudgetInitialization {
   readonly schemaVersion: 1;
@@ -23,11 +24,24 @@ export function initializeBudgets(
   scope: Scope,
   headroom: number,
   maxIncrease?: number,
+  baseline?: Build,
+  increasePercent?: number,
 ): BudgetDraft {
   if (!Number.isSafeInteger(headroom) || headroom < 0 || headroom > 1000)
     throw new Error('Headroom must be an integer from 0 to 1000 percent.');
   if (maxIncrease !== undefined && (!Number.isSafeInteger(maxIncrease) || maxIncrease < 0))
     throw new Error('Maximum increase must be a nonnegative safe integer in bytes.');
+  if (
+    increasePercent !== undefined &&
+    (!Number.isSafeInteger(increasePercent) || increasePercent < 0 || increasePercent > 1000)
+  )
+    throw new Error('Increase percent must be an integer from 0 to 1000.');
+  if (increasePercent !== undefined && (maxIncrease !== undefined || !baseline))
+    throw new Error(
+      'A baseline is required for a percentage increase and cannot be combined with a fixed limit.',
+    );
+  if (baseline && !baselineCompatibility(build, baseline).compatible)
+    throw new Error('Baseline provenance is incompatible. Select a comparable capture.');
   const rules: BudgetRule[] = [];
   const skipped: SkippedBudgetRoute[] = [];
   for (const route of build.routes.toSorted((a, b) => a.path.localeCompare(b.path, 'en'))) {
@@ -49,12 +63,35 @@ export function initializeBudgets(
       });
       continue;
     }
+    let increase = maxIncrease;
+    if (increasePercent !== undefined && baseline) {
+      const previous = routeTotals(
+        baseline.routes.find((item) => item.path === route.path),
+        metric,
+        scope,
+      );
+      if (!comparableTotals(total, previous) || previous.size === null) {
+        skipped.push({
+          route: route.path,
+          reason: 'Baseline measurement is incomplete or incompatible.',
+        });
+        continue;
+      }
+      increase = Math.ceil((previous.size * increasePercent) / 100);
+      if (!Number.isSafeInteger(increase)) {
+        skipped.push({
+          route: route.path,
+          reason: 'Calculated increase exceeds the safe integer range.',
+        });
+        continue;
+      }
+    }
     rules.push({
       route: route.path,
       metric,
       scope,
       maxBytes,
-      ...(maxIncrease !== undefined ? { maxIncrease } : {}),
+      ...(increase !== undefined ? { maxIncrease: increase } : {}),
     });
   }
   return { configuration: { schemaVersion: 1, rules }, skipped };

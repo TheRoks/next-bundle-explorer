@@ -45,7 +45,17 @@ export const COMMAND_OPTIONS = {
     'format',
   ],
   trace: ['project', 'url', 'output', 'wait', 'capture', 'route', 'click', 'after-wait'],
-  budget: ['project', 'capture', 'output', 'headroom', 'max-increase', 'metric', 'scope'],
+  budget: [
+    'project',
+    'capture',
+    'output',
+    'headroom',
+    'max-increase',
+    'increase-percent',
+    'baseline',
+    'metric',
+    'scope',
+  ],
   trend: ['project', 'route', 'metric', 'scope', 'limit', 'output', 'json'],
   report: [
     'project',
