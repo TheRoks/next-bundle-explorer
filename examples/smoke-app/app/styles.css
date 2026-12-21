@@ -1,0 +1,62 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+body {
+  margin: 0;
+  background: light-dark(#f4f3fa, #191724);
+  color: light-dark(#222034, #f3efff);
+}
+main {
+  max-width: 52rem;
+  margin: auto;
+  padding: clamp(1rem, 5vw, 3rem);
+}
+h1,
+h2,
+p {
+  margin: 0 0 0.75rem;
+}
+h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  line-height: 1.15;
+}
+.eyebrow {
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  color: light-dark(#5030c8, #bba8ff);
+}
+section {
+  margin-top: 1rem;
+  padding: 1.25rem;
+  border: 1px solid light-dark(#dad6e8, #403a55);
+  border-radius: 0.75rem;
+  background: light-dark(white, #252136);
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+a {
+  color: light-dark(#5030c8, #bba8ff);
+}
+button {
+  padding: 0.6rem 1rem;
+  border: 1px solid light-dark(#5030c8, #bba8ff);
+  border-radius: 0.5rem;
+  background: light-dark(#5030c8, #bba8ff);
+  color: light-dark(white, #191724);
+  cursor: pointer;
+  font: inherit;
+}
+:focus-visible {
+  outline: 3px solid light-dark(#5030c8, #bba8ff);
+  outline-offset: 3px;
+}
+#gallery-panel:not(:empty) {
+  margin-top: 0.75rem;
+}

@@ -33,7 +33,8 @@
     "docs:screenshots": "pnpm build && node scripts/capture-docs.mjs",
     "release": "changeset",
     "release:status": "changeset status",
-    "release:version": "changeset version && prettier --write package.json CHANGELOG.md"
+    "release:version": "changeset version && prettier --write package.json CHANGELOG.md",
+    "docs:example-screenshots": "node scripts/capture-example.mjs"
   },
   "keywords": [
     "nextjs",
