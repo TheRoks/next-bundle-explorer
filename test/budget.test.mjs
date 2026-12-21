@@ -35,3 +35,29 @@ test('budget evaluation distinguishes pass, exceed and unavailable baselines', (
     'unavailable',
   );
 });
+
+test('absolute and increase checks retain independent results and failure takes precedence', async () => {
+  const { budgetExitCode } = await import('../dist/src/domain/budget.js');
+  const report = evaluateBudgets([{ ...rule, maxBytes: 1000 }], build(2000));
+  assert.deepEqual(
+    report.results[0].checks.map(({ kind, status, actual, limit }) => ({
+      kind,
+      status,
+      actual,
+      limit,
+    })),
+    [
+      { kind: 'absolute', status: 'exceeded', actual: 2000, limit: 1000 },
+      { kind: 'increase', status: 'unavailable', actual: null, limit: 20 },
+    ],
+  );
+  assert.equal(report.results[0].targetMeasurement.basis, 'all');
+  assert.equal(report.results[0].status, 'exceeded');
+  assert.equal(budgetExitCode(report), 1);
+  assert.equal(budgetExitCode(evaluateBudgets([rule], build(120))), 2);
+  assert.equal(budgetExitCode(evaluateBudgets([rule], build(120), build(100))), 0);
+  assert.equal(
+    budgetExitCode(evaluateBudgets([rule, { ...rule, route: '/missing' }], build(121), build(100))),
+    1,
+  );
+});

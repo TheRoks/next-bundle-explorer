@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
-import { evaluateBudgets } from '../src/domain/budget.js';
+import { budgetExitCode, evaluateBudgets } from '../src/domain/budget.js';
 import { decodeBudgets } from '../src/infrastructure/formats/budget.js';
 import { resolve } from 'node:path';
 import { discoverApps } from '../src/infrastructure/node/workspace.js';
@@ -130,25 +130,32 @@ async function main() {
       const report = evaluateBudgets(rules, target, baseline);
       if (values.json) console.log(JSON.stringify(report, null, 2));
       else {
-        for (const result of report.results)
-          console.log(
-            result.status.toUpperCase() +
-              ' ' +
-              result.rule.route +
-              ' ' +
-              result.rule.metric +
-              ' ' +
-              result.rule.scope +
-              ' · ' +
-              result.reason,
-          );
+        for (const result of report.results) {
+          const basis = result.targetMeasurement?.label ?? 'unavailable';
+          for (const check of result.checks)
+            console.log(
+              check.status.toUpperCase() +
+                ' ' +
+                result.rule.route +
+                ' ' +
+                result.rule.metric +
+                ' ' +
+                result.rule.scope +
+                ' ' +
+                check.kind +
+                ' actual=' +
+                (check.actual ?? 'unknown') +
+                'B limit=' +
+                check.limit +
+                'B basis=' +
+                basis +
+                ' · ' +
+                check.reason,
+            );
+        }
         console.log(report.passed ? 'All budgets passed.' : 'One or more budgets did not pass.');
       }
-      process.exitCode = report.results.some((result) => result.status === 'unavailable')
-        ? 2
-        : report.passed
-          ? 0
-          : 1;
+      process.exitCode = budgetExitCode(report);
     } catch (error) {
       console.error('Bundle Explorer report: ' + errorMessage(error));
       process.exitCode = 2;
