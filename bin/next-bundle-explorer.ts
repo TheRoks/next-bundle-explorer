@@ -5,7 +5,8 @@ import {
   isCommand,
   validateCommandOptions,
 } from '../src/infrastructure/node/cli-options.js';
-import { budgetExitCode, evaluateBudgets } from '../src/domain/budget.js';
+import { budgetExitCode, evaluateBudgets, isMetric, isScope } from '../src/domain/budget.js';
+import { redactedReport } from '../src/application/redacted-report.js';
 import { decodeBudgets } from '../src/infrastructure/formats/budget.js';
 import { resolve } from 'node:path';
 import { discoverApps } from '../src/infrastructure/node/workspace.js';
@@ -44,6 +45,7 @@ Usage:
   next-bundle-explorer capture import <file>
   next-bundle-explorer trace --url <local-url> [--output <file>] [--capture <id> --route <path>]
   next-bundle-explorer report --budget <file> [--capture <id>] [--baseline <id>]
+  next-bundle-explorer summary [--capture <id>] [--baseline <id>] [--output <file>]
 
   analyze              Capture current source with Next.js, retain it and open the explorer
   serve                Open saved captures (or native snapshots if no captures exist)
@@ -51,6 +53,7 @@ Usage:
   history              List durable local captures (newest first)
   apps                 Discover Next.js applications under --project
   doctor               Check local prerequisites and suggest recovery steps
+  summary              Generate a redacted Markdown report
 
 Options:
   --project <dir>       Next.js application directory (default: cwd)
@@ -70,6 +73,9 @@ Options:
   --json                Write JSON for report, history, list or apps
   --url <url>           Loopback page to trace with Playwright Chromium
   --output <file>       New trace file, relative to the project
+  --metric <metric>     Summary measurement (default: raw)
+  --scope <scope>       Summary scope: initial or all (default: initial)
+  --include-routes      Disclose sanitized route paths in a summary
   --wait <ms>           Observe after DOMContentLoaded (default: 2000, max: 30000)
   --source-root <dir>   Source root for editor links (default: project)
   --port <number>       Loopback HTTP port (default: 0, choose a free port)
@@ -95,6 +101,9 @@ async function main() {
       'include-unconfirmed': { type: 'boolean' },
       diagnostics: { type: 'string' },
       budget: { type: 'string' },
+      metric: { type: 'string', default: 'raw' },
+      scope: { type: 'string', default: 'initial' },
+      'include-routes': { type: 'boolean' },
       baseline: { type: 'string' },
       'allow-incompatible-baseline': { type: 'boolean' },
       json: { type: 'boolean' },
@@ -195,6 +204,32 @@ async function main() {
     return;
   }
   const history = fileHistory(project);
+  if (command === 'summary') {
+    if (values.capture.length > 1 || !isMetric(values.metric) || !isScope(values.scope))
+      throw new Error('Summary requires at most one --capture and valid --metric and --scope.');
+    const targetId = values.capture[0] ?? (await history.list())[0]?.id;
+    if (!targetId) throw new Error('No saved captures. Run analyze --capture-only first.');
+    const baselineId = values.baseline ?? (await history.reference());
+    const target = (await history.load(targetId)).build;
+    const baseline = baselineId ? (await history.load(baselineId)).build : null;
+    const budgets = values.budget
+      ? evaluateBudgets(
+          decodeBudgets(parseJson(await readFile(resolve(project, values.budget), 'utf8'))),
+          target,
+          baseline,
+        )
+      : undefined;
+    const markdown = redactedReport(target, baseline, {
+      metric: values.metric,
+      scope: values.scope,
+      includeRoutes: values['include-routes'] ?? false,
+      ...(budgets ? { budgets } : {}),
+    });
+    if (values.output)
+      await writeFile(resolve(project, values.output), markdown, { flag: 'wx', mode: 0o600 });
+    else console.log(markdown);
+    return;
+  }
   if (command === 'report') {
     try {
       if (!values.budget || values.capture.length > 1)

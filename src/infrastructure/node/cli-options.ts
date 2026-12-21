@@ -26,6 +26,16 @@ export const COMMAND_OPTIONS = {
   apps: ['project', 'json', 'include-unconfirmed'],
   reference: ['project'],
   doctor: ['project', 'dist-dir', 'json'],
+  summary: [
+    'project',
+    'capture',
+    'baseline',
+    'budget',
+    'output',
+    'metric',
+    'scope',
+    'include-routes',
+  ],
   trace: ['project', 'url', 'output', 'wait', 'capture', 'route'],
   report: ['project', 'budget', 'capture', 'baseline', 'allow-incompatible-baseline', 'json'],
 } as const;
