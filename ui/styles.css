@@ -1948,3 +1948,34 @@ body {
     flex: 0 1 auto;
   }
 }
+
+.landscape-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.landscape-controls[hidden] {
+  display: none;
+}
+#landscape-canvas {
+  border: 1px solid var(--line);
+  background: radial-gradient(ellipse at 50% 40%, var(--surface), var(--surface-muted));
+}
+#landscape-canvas canvas {
+  cursor: grab;
+  touch-action: pan-y;
+}
+#landscape-canvas canvas:active {
+  cursor: grabbing;
+}
+.landscape-preview {
+  margin: 0 var(--space-5);
+  min-height: 1.6em;
+  color: var(--muted);
+  font: 12px/1.6 var(--mono);
+  overflow-wrap: anywhere;
+}
+.landscape-item:hover {
+  border-color: var(--purple);
+  background: var(--purple-soft);
+}

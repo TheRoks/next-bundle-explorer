@@ -32,3 +32,12 @@ alongside it when space permits. A restrained violet accent marks selection
 and focus. Neutral surfaces separate controls, summaries and investigation
 panels. Warning and positive colors retain their existing evidence meanings.
 The interface uses system fonts and works offline in both themes.
+
+## Spatial inspection
+
+The optional Three.js landscape uses a subtle grid, outlined blocks and a
+highlight on hover. Height represents reported package attribution. Drag
+horizontally to rotate, use the rotation buttons, or reset the view. The ranked
+package list remains available without WebGL and provides keyboard access to
+the same package details. The scene loads only when opened and releases GPU
+resources when closed. No continuous animation runs.
