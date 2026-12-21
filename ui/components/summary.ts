@@ -2,16 +2,22 @@ import { $ } from '../dom.js';
 import { escape, fmt, icon, iconPaths, signed, signClass, metricLabels } from '../presentation.js';
 import { firstLoad, filename } from '../../src/domain/assets.js';
 import { SIDES as sides, type Current, type State } from '../../src/application/explorer.js';
-import { routeTotals } from '../../src/domain/totals.js';
+import { comparableTotals, routeTotals } from '../../src/domain/totals.js';
 import { summarize } from '../../src/application/read-model.js';
 import type { Chunk, RouteTotal } from '../../src/domain/bundle.js';
 
 const foot = (total: RouteTotal) =>
-  total.size === null
-    ? 'Size unavailable for this metric'
+  (total.size === null
+    ? 'Unavailable'
     : !total.exact
-      ? 'Partial · ' + total.label
-      : total.label;
+      ? 'Partial'
+      : total.size === 0
+        ? 'Measured zero'
+        : 'Complete') +
+  ' · ' +
+  total.label +
+  (total.missing ? ' · ' + total.missing + ' of ' + total.count + ' sizes missing' : '');
+
 const stat = (
   title: string,
   symbol: keyof typeof iconPaths,
@@ -100,26 +106,42 @@ export function renderChart(current: Current, state: State) {
   const { rows } = current;
   const { scope, metric } = state;
   const totals = summarize(current, metric, scope);
-  const max = Math.max(1, totals.baseline?.size ?? 0, totals.target.size ?? 0);
+  const comparable = !totals.baseline || comparableTotals(totals.baseline, totals.target);
   $('chart-caption').textContent =
     metricLabels[metric] +
-    (scope === 'initial'
-      ? ' · observed, first-load list, or bootstrap'
-      : ' · all listed client JavaScript');
+    ' · ' +
+    (scope === 'initial' ? 'initial candidates' : 'all listed client JavaScript');
+  if (!comparable || !totals.target.exact) {
+    $('chart').innerHTML =
+      '<p class="measurement-warning" role="status">' +
+      escape(
+        !comparable
+          ? 'Chart comparison unavailable. Reference: ' +
+              (totals.baseline ? foot(totals.baseline) : 'unavailable') +
+              '. Current: ' +
+              foot(totals.target) +
+              '.'
+          : 'Chart unavailable for partial or missing measurements. ' + foot(totals.target) + '.',
+      ) +
+      '</p>';
+    return;
+  }
+  const max = Math.max(1, totals.baseline?.size ?? 0, totals.target.size ?? 0);
   const chartRows = sides.flatMap((side) => {
     const total = totals[side];
     if (!total) return [];
     const inScope = (chunk: Chunk) =>
       scope === 'all' ||
       (total.basis === 'diagnostics' ? chunk.phase === 'initial' : firstLoad(chunk));
-    const segments = rows
+    const segments = (total.basis === 'diagnostics' ? [] : rows)
       .flatMap((row) => {
         const chunk = row[side];
         const size = chunk?.sizes[metric] ?? 0;
         return chunk && inScope(chunk) && size > 0 ? [{ row, chunk, size }] : [];
       })
       .toSorted((a, b) => b.size - a.size);
-    const shown = segments.slice(0, 16);
+    const segmentSum = segments.reduce((sum, segment) => sum + segment.size, 0);
+    const shown = segmentSum > (total.size ?? 0) ? [] : segments.slice(0, 16);
     const remaining = Math.max(
       0,
       (total.size ?? 0) - shown.reduce((n, segment) => n + segment.size, 0),
@@ -163,6 +185,8 @@ export function renderChart(current: Current, state: State) {
       '">' +
       (total.size !== null && !total.exact ? '≥ ' : '') +
       fmt(total.size) +
+      ' · ' +
+      escape(total.label) +
       '</output></div>'
     );
   });

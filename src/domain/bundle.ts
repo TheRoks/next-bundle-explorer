@@ -70,11 +70,12 @@ export interface Suspect {
   readonly strength: EvidenceStrength;
   readonly phase: Phase;
 }
+export type MeasurementBasis = 'diagnostics' | 'all' | 'build-first-load' | 'observed-and-build';
 export interface RouteTotal {
   readonly size: ByteSize;
   readonly missing: number;
   readonly count: number;
   readonly exact: boolean;
   readonly label: string;
-  readonly basis: string;
+  readonly basis: MeasurementBasis;
 }
