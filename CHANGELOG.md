@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.9.0
+
+### Minor Changes
+
+- 202584e: Compare client boundary paths and importers between builds.
+- 29f96bb: Add optional repeated local browser lab measurements with variability summaries.
+- 500b076: Suggest reviewable budget limits from comparable capture history.
+- 6a5c825: Add a keyboard-accessible global search for routes, packages, modules and chunks.
+- f8b3987: Add opt-in analyzer graph validation to doctor.
+- 92bdc01: Rank package and module attribution increases across comparable routes, with importer evidence and direct inspection.
+- eb0a7ac: Show overlapping routes and known importers for duplicate dependency versions.
+- 237b35b: Guide developers from observed eager imports or comparable route regressions to the next investigation and a copyable fix brief.
+- ac51905: Add a redacted, interactive offline HTML summary format for CI artifacts.
+- 9ac6822: Copy and restore local investigation links with capture, route, view and metric context.
+- 96eb452: Add a managed trace command that verifies a sealed build, starts a loopback production server and attaches scenario evidence.
+- 337883e: Show observed script request timings in the dashboard waterfall.
+
+### Patch Changes
+
+- a4078a5: Load referenced captures when reopening a local investigation link.
+
 ## 0.8.0
 
 ### Minor Changes
