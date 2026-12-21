@@ -17,6 +17,7 @@ export function nativeCapture(
   build = false,
   requireMatchingBuild = false,
   profile?: string,
+  signal?: AbortSignal,
 ): CaptureSource {
   if (profile !== undefined) buildProfile(profile);
   let installation: NextInstallation | undefined;
@@ -75,23 +76,29 @@ export function nativeCapture(
             cwd: project,
             stdio: ['inherit', 'pipe', 'pipe'],
             env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
+            ...(signal ? { signal } : {}),
           },
         );
         child.stdout.pipe(analyzerOutput()).pipe(process.stdout, { end: false });
         child.stderr.pipe(analyzerOutput()).pipe(process.stderr, { end: false });
-        child.once('error', reject);
-        child.once('close', (code, signal) =>
-          code === 0
-            ? resolve()
-            : reject(
-                new Error(
-                  'Next.js ' +
-                    (build ? 'build --analyze' : 'analyze') +
-                    ' failed (' +
-                    (signal ?? code) +
-                    ').',
+        let spawnError: Error | undefined;
+        child.once('error', (error) => {
+          spawnError = error;
+        });
+        child.once('close', (code, termination) =>
+          spawnError
+            ? reject(spawnError)
+            : code === 0
+              ? resolve()
+              : reject(
+                  new Error(
+                    'Next.js ' +
+                      (build ? 'build --analyze' : 'analyze') +
+                      ' failed (' +
+                      (termination ?? code) +
+                      ').',
+                  ),
                 ),
-              ),
         );
       });
       const created = build
@@ -123,6 +130,7 @@ export function nativeCapture(
         distDir,
         snapshot,
         measureFiles: build || !requireMatchingBuild,
+        ...(signal ? { signal } : {}),
       });
       return {
         ...result,

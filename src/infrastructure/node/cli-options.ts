@@ -1,6 +1,18 @@
 export const COMMAND_OPTIONS = {
   build: ['project', 'dist-dir', 'profile'],
   ci: ['project', 'app', 'budget', 'revision', 'dry-run'],
+  compare: [
+    'project',
+    'ref',
+    'dist-dir',
+    'profile',
+    'allow-scripts',
+    'capture-only',
+    'source-root',
+    'default-route',
+    'port',
+    'no-open',
+  ],
   analyze: [
     'project',
     'dist-dir',
@@ -108,6 +120,7 @@ export function validateCommandOptions(command: Command, supplied: readonly stri
 const EXAMPLES: Record<Command, string> = {
   build: 'build run --profile production-ci',
   ci: 'ci init --project . --app apps/web --budget bundle-budgets.json --revision <sha> --dry-run',
+  compare: 'compare --ref main --project apps/web',
   analyze: 'analyze --project apps/web --capture-only',
   serve: 'serve --capture <id> --no-open',
   list: 'list --json',

@@ -36,6 +36,7 @@ import { matchesTraceRoute } from '../src/domain/trace.js';
 import { networkAssets } from '../src/infrastructure/formats/har.js';
 import { fileHistory } from '../src/infrastructure/node/history.js';
 import { nativeCapture } from '../src/infrastructure/node/capture.js';
+import { compareBranches } from '../src/infrastructure/node/branch-comparison.js';
 import { pruneHistory } from '../src/application/history-retention.js';
 import { historyTrend } from '../src/application/history-trend.js';
 import { captureBuild, loadHistory, pinReference } from '../src/application/history.js';
@@ -53,6 +54,7 @@ const help = `Next.js Bundle Explorer ${version}
 Usage:
   next-bundle-explorer [analyze|serve|list|history|apps|doctor] [options]
   next-bundle-explorer reference [set [id]|clear] [options]
+  next-bundle-explorer compare --ref <git-ref> [options]
   next-bundle-explorer history [prune|label <id> <label>|unlabel <id>]
   next-bundle-explorer capture export <id> --output <file>
   next-bundle-explorer capture import <file>
@@ -66,6 +68,7 @@ Usage:
   next-bundle-explorer summary [--capture <id>] [--baseline <id>] [--output <file>]
 
   analyze              Capture current source with Next.js, retain it and open the explorer
+  compare              Build a detached Git reference and compare it with the working tree
   serve                Open saved captures (or native snapshots if no captures exist)
   list                 List native Next.js snapshots
   history              List durable local captures (newest first)
@@ -82,6 +85,8 @@ Options:
   --require-matching-build Skip file-based sizes unless using --build
   --from-build          Verify and reuse a build run receipt
   --profile <label>     Record a non-secret build profile
+  --ref <git-ref>       Local reference to compare (compare only)
+  --allow-scripts       Allow dependency install scripts in the reference worktree
   --build               Run next build --analyze to link sizes to the same production build
   --capture-only        Capture without opening or serving the dashboard (analyze only)
   --label <text>        Label and retain a new capture (analyze only)
@@ -131,6 +136,8 @@ async function main() {
       build: { type: 'boolean' },
       'from-build': { type: 'boolean' },
       profile: { type: 'string' },
+      ref: { type: 'string' },
+      'allow-scripts': { type: 'boolean' },
       app: { type: 'string' },
       revision: { type: 'string' },
       'dry-run': { type: 'boolean' },
@@ -645,8 +652,8 @@ async function main() {
     );
   if (values.snapshot.length && values.capture.length)
     throw new Error('Select either native snapshots or saved captures, not both.');
-  if (values['capture-only'] && command !== 'analyze')
-    throw new Error('--capture-only requires analyze.');
+  if (values['capture-only'] && command !== 'analyze' && command !== 'compare')
+    throw new Error('--capture-only requires analyze or compare.');
   if (
     command === 'analyze' &&
     (values.snapshot.length || values.capture.length || values.diagnostics || values.route)
@@ -677,6 +684,30 @@ async function main() {
   if (values.route && !values.route.startsWith('/')) throw new Error('Route must start with /.');
   if (values['default-route'] && !values['default-route'].startsWith('/'))
     throw new Error('Default route must start with /.');
+  let comparison: Awaited<ReturnType<typeof compareBranches>> | undefined;
+  if (command === 'compare') {
+    if (!values.ref) throw new Error('Compare requires --ref <git-ref>.');
+    const controller = new AbortController();
+    const abort = () => controller.abort(new Error('Branch comparison interrupted.'));
+    process.on('SIGINT', abort);
+    process.on('SIGTERM', abort);
+    try {
+      comparison = await compareBranches({
+        project,
+        ref: values.ref,
+        dist: values['dist-dir'],
+        ...(values.profile ? { profile: values.profile } : {}),
+        allowScripts: values['allow-scripts'] ?? false,
+        signal: controller.signal,
+      });
+    } finally {
+      process.off('SIGINT', abort);
+      process.off('SIGTERM', abort);
+    }
+    console.log('Reference capture: ' + comparison.reference.metadata.id);
+    console.log('Current capture: ' + comparison.current.metadata.id);
+    if (values['capture-only']) return;
+  }
   if (command === 'analyze') {
     if (values['from-build'] && values.profile !== undefined)
       throw new Error('--from-build uses the profile recorded in the build receipt.');
@@ -712,7 +743,11 @@ async function main() {
     console.log('Saved capture: ' + result.metadata.id);
     if (values['capture-only']) return;
   }
-  const saved = values.snapshot.length ? [] : await loadHistory(history, values.capture);
+  const saved = comparison
+    ? [comparison.reference.build, comparison.current.build]
+    : values.snapshot.length
+      ? []
+      : await loadHistory(history, values.capture);
   if (saved.length && values.diagnostics)
     throw new Error(
       '--diagnostics applies only to native snapshots. Select --snapshot explicitly.',
@@ -744,7 +779,9 @@ async function main() {
     !builds.some((build) => build.routes.some((route) => route.path === values['default-route']))
   )
     throw new Error('Default route was not found in the selected builds.');
-  const reference = !values.capture.length && saved.length ? await history.reference() : null;
+  const reference =
+    comparison?.reference.metadata.id ??
+    (!values.capture.length && saved.length ? await history.reference() : null);
   if (
     values['compare-reference'] &&
     (!reference || builds.length < 2 || builds[0]?.capture?.id !== reference)
@@ -753,7 +790,7 @@ async function main() {
       'No distinct pinned reference and current capture. Run reference set, then analyze again.',
     );
   const { server, url } = await startServer(builds, port, {
-    compareReference: values['compare-reference'] ?? false,
+    compareReference: Boolean(comparison) || (values['compare-reference'] ?? false),
     routePairs: config.routePairs ?? [],
     loadTrend: (route, metric, scope) => historyTrend(history, route, metric, scope),
     reference,
