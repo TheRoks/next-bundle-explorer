@@ -1,6 +1,7 @@
 import type { Build, Chunk, Metric, Scope } from './bundle.js';
 import { assetKey, firstLoad } from './assets.js';
 import { compare } from './comparison.js';
+import type { RoutePair } from './route-pairs.js';
 import { routeKind } from './route-coverage.js';
 import { routeRegressions } from './route-regressions.js';
 
@@ -31,8 +32,9 @@ export function regressionInvestigation(
   current: Build,
   metric: Metric,
   scope: Scope,
+  pairs: readonly RoutePair[] = [],
 ): RegressionInvestigation {
-  const overview = routeRegressions(reference, current, metric, scope);
+  const overview = routeRegressions(reference, current, metric, scope, pairs);
   const pages = overview.routes.filter(
     (route) =>
       routeKind(route.path) === 'page' && route.status === 'matched' && route.delta !== null,
@@ -46,7 +48,7 @@ export function regressionInvestigation(
   >();
   const conflicted = new Set<string>();
   for (const page of pages) {
-    const left = before.get(page.path);
+    const left = before.get(page.referencePath ?? page.path);
     const right = after.get(page.path);
     if (!left || !right) continue;
     for (const pair of compare(left, right)) {

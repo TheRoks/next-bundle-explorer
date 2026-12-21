@@ -1,4 +1,5 @@
 import type { Build, Metric, Scope } from '../domain/bundle.js';
+import type { RoutePair } from '../domain/route-pairs.js';
 import type { BudgetReport } from '../domain/budget.js';
 import { phaseCoverage } from '../domain/phase-coverage.js';
 import { routeKind } from '../domain/route-coverage.js';
@@ -12,6 +13,7 @@ export interface SummaryOptions {
   readonly scope: Scope;
   readonly includeRoutes?: boolean;
   readonly budgets?: BudgetReport;
+  readonly routePairs?: readonly RoutePair[];
 }
 
 /** Strip Markdown control characters and query data from explicitly disclosed routes. */
@@ -117,8 +119,14 @@ export function redactedReport(
     lines.push('');
   }
   if (reference) {
-    const comparison = routeRegressions(reference, current, metric, scope);
-    const investigation = regressionInvestigation(reference, current, metric, scope);
+    const comparison = routeRegressions(reference, current, metric, scope, options.routePairs);
+    const investigation = regressionInvestigation(
+      reference,
+      current,
+      metric,
+      scope,
+      options.routePairs,
+    );
     lines.push('## Regression starting point', '');
     if (investigation.largestRoute)
       lines.push(
@@ -171,7 +179,12 @@ export function redactedReport(
         '| ' +
           [
             name(route.path),
-            route.status,
+            route.explicit
+              ? 'paired with ' +
+                (options.includeRoutes && route.referencePath
+                  ? safeRoute(route.referencePath)
+                  : 'reference route')
+              : route.status,
             describe(route.reference),
             describe(route.current),
             delta(route.delta),

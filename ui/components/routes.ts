@@ -1,4 +1,5 @@
 import { routeOverview } from '../../src/domain/route-overview.js';
+import type { RoutePair } from '../../src/domain/route-pairs.js';
 import type { AttachedTrace } from '../../src/domain/trace.js';
 import { renderTraceComparison } from './trace-comparison.js';
 import { regressionInvestigation } from '../../src/domain/shared-regressions.js';
@@ -12,6 +13,7 @@ export function renderRoutes(
   state: State,
   query: string,
   traces: readonly AttachedTrace[] = [],
+  pairs: readonly RoutePair[] = [],
 ): void {
   renderTraceComparison(current, traces);
   const match = (path: string) => path.toLowerCase().includes(query.trim().toLowerCase());
@@ -22,12 +24,14 @@ export function renderRoutes(
       current.target.build,
       state.metric,
       state.scope,
+      pairs,
     );
     const investigation = regressionInvestigation(
       current.baseline.build,
       current.target.build,
       state.metric,
       state.scope,
+      pairs,
     );
     const summary = $('routes-investigation');
     summary.hidden = false;
@@ -103,6 +107,9 @@ export function renderRoutes(
             '>' +
             escape(route.path) +
             '</button>' +
+            (route.explicit
+              ? '<small class="badge">Paired with ' + escape(route.referencePath) + '</small>'
+              : '') +
             (route.status !== 'matched'
               ? '<small class="badge">' + route.status + '</small>'
               : '') +

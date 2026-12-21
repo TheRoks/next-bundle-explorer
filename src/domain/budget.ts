@@ -1,5 +1,6 @@
 import { baselineCompatibility } from './baseline-compatibility.js';
 import { METRICS, SCOPES, type Build, type Metric, type RouteTotal, type Scope } from './bundle.js';
+import { referenceRoute, type RoutePair } from './route-pairs.js';
 import { comparableTotals, routeTotals } from './totals.js';
 
 export interface BudgetRule {
@@ -19,6 +20,7 @@ export interface BudgetCheck {
 }
 export interface BudgetResult {
   readonly routeId: string;
+  readonly baselineRoute?: string;
   readonly rule: BudgetRule;
   readonly status: BudgetStatus;
   readonly targetBytes: number | null;
@@ -62,6 +64,7 @@ export function evaluateBudgets(
   baseline: Build | null = null,
   allowIncompatibleBaseline = false,
   strictProvenance = false,
+  pairs: readonly RoutePair[] = [],
 ): BudgetReport {
   const compatibility = baseline ? baselineCompatibility(target, baseline, strictProvenance) : null;
   const routeIds = new Map(
@@ -71,7 +74,9 @@ export function evaluateBudgets(
   );
   const results = rules.map((rule): BudgetResult => {
     const targetRoute = target.routes.find((route) => route.path === rule.route);
-    const baselineRoute = baseline?.routes.find((route) => route.path === rule.route);
+    const baselineRoute = baseline?.routes.find(
+      (route) => route.path === referenceRoute(rule.route, pairs),
+    );
     const measured = targetRoute ? routeTotals(targetRoute, rule.metric, rule.scope) : null;
     const reference = baselineRoute ? routeTotals(baselineRoute, rule.metric, rule.scope) : null;
     const targetBytes = measured?.exact ? measured.size : null;
@@ -113,6 +118,9 @@ export function evaluateBudgets(
         : 'pass';
     return {
       rule,
+      ...(baselineRoute && baselineRoute.path !== rule.route
+        ? { baselineRoute: baselineRoute.path }
+        : {}),
       routeId: routeIds.get(rule.route) ?? 'Unknown',
       status,
       targetBytes,

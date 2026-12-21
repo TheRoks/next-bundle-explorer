@@ -949,3 +949,22 @@ initial candidate total falls. Neither value establishes actual browser transfer
 without a trace. Route diagnostics totals use their own basis. The CLI summary
 includes per-route coverage for initial-scope reports, with route names redacted
 by default.
+
+### Pair renamed routes
+
+For a migration, add directional route pairs to the application configuration.
+
+```json
+{
+  "routePairs": [{ "reference": "/[[...path]]", "current": "/[site]/[locale]/[[...path]]" }]
+}
+```
+
+The reference is the older build and the current route is the newer build.
+Routes, summaries, shared regression leads and growth budgets use the same
+mapping. The dashboard labels the reference route and selects it when you open
+the current route. Exact paths remain the default. Each side must be unique.
+Missing endpoints remain unmatched. A mapping is a developer assertion of
+equivalence, so verify that the routes serve comparable content and conditions.
+Budget rules still use the current route path. Reversing the selected builds in
+the dashboard reverses the mapping.
