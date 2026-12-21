@@ -49,6 +49,8 @@ export class ExplorerSession {
     } else if (this.#state.sort === 'delta') {
       this.#state.sort = 'size';
     }
+    if (mode === 'inspect' && ['added', 'removed', 'uncertain'].includes(this.#state.filter))
+      this.#state.filter = 'all';
     this.#state.page = 0;
   }
   selectBuild(side: Side, id: string): void {

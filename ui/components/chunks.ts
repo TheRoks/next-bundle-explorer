@@ -10,6 +10,28 @@ export function renderRows(current: Current, state: State) {
   const rows = filterRows(current.rows, state);
   const page = paginate(rows, state.page, pageSize);
   const { pages } = page;
+  const changes = $('chunk-change-summary');
+  changes.hidden = !current.baseline;
+  if (current.baseline) {
+    const describe = (kind: 'added' | 'removed' | 'uncertain') => {
+      const group = current.rows.filter((row) => row.change === kind);
+      const sizes = group.map((row) => (kind === 'removed' ? row.left : row.right));
+      const known = sizes.filter((size): size is number => size !== null);
+      return (
+        group.length +
+        ' ' +
+        kind +
+        ' · ' +
+        (known.length
+          ? fmt(known.reduce((sum, size) => sum + size, 0)) +
+            (known.length < sizes.length ? ' known, partial' : '')
+          : 'size unavailable')
+      );
+    };
+    changes.textContent = ['added', 'removed', 'uncertain']
+      .map((kind) => describe(kind as 'added' | 'removed' | 'uncertain'))
+      .join(' | ');
+  }
   $('row-count').textContent = rows.length + ' of ' + current.rows.length + ' chunks';
   for (const button of document.querySelectorAll<HTMLElement>('[data-filter]')) {
     const active = button.dataset.filter === state.filter;
@@ -56,9 +78,11 @@ export function renderRows(current: Current, state: State) {
                 '">' +
                 (row.baseline && row.target
                   ? signed(row.delta)
-                  : row.target
-                    ? 'Added'
-                    : 'Removed') +
+                  : row.change === 'uncertain'
+                    ? 'Uncertain match'
+                    : row.target
+                      ? 'Added'
+                      : 'Removed') +
                 '</td>'
               : '') +
             '</tr>'
