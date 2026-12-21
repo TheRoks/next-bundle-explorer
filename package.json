@@ -1,6 +1,6 @@
 {
   "name": "next-bundle-explorer",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Local route and build comparison for Next.js Turbopack analyzer snapshots",
   "type": "module",
   "bin": {
