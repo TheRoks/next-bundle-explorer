@@ -1047,3 +1047,10 @@ Press **Cmd+K** or **Ctrl+K**, or select **Search**. Search routes, packages,
 modules and chunks in the selected build. Use the arrow keys to navigate,
 Enter to open a result and Escape to close the dialog. Results retain route
 context and are limited to 50. Search stays local.
+
+### Copy a local investigation link
+
+**Copy local link** records the selected captures, routes, view, metric and
+open module in a loopback URL. The receiving session must have the same captures
+loaded. Links may contain local route and module names. Use capture export/import
+to transfer captures separately and review links before sharing.

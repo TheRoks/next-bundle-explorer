@@ -55,6 +55,11 @@ import {
 } from '../src/domain/investigation.js';
 import { contributorRegressions } from '../src/domain/contributor-regressions.js';
 import { renderContributors } from './components/contributor-regressions.js';
+import {
+  encodeLocation,
+  decodeLocation,
+  INVESTIGATION_VIEWS,
+} from '../src/domain/investigation-location.js';
 import { initializePalette } from './components/command-palette.js';
 import { searchIndex, type SearchEntry } from '../src/domain/search-index.js';
 import { renderInvestigation } from './components/investigation.js';
@@ -878,6 +883,62 @@ function mount(
   $('contributor-kind').addEventListener('change', () =>
     renderContributors(current, state, activePairs()),
   );
+  const location = decodeLocation(window.location.search);
+  if (location) {
+    const target = session.builds.find(
+      (build) => build.capture?.id === location.target || build.id === location.target,
+    );
+    const linkedReference = session.builds.find(
+      (build) => build.capture?.id === location.reference || build.id === location.reference,
+    );
+    if (target?.routes.some((route) => route.path === location.route)) {
+      session.selectBuild('target', target.id);
+      session.selectRoute('target', location.route);
+      if (
+        linkedReference &&
+        linkedReference.id !== target.id &&
+        location.referenceRoute &&
+        linkedReference.routes.some((route) => route.path === location.referenceRoute)
+      ) {
+        session.selectBuild('baseline', linkedReference.id);
+        session.setMode('compare');
+        session.selectRoute('baseline', location.referenceRoute);
+      }
+      session.setView({ metric: location.metric, scope: location.scope });
+      dataView = location.view;
+    } else
+      $('load-status').textContent =
+        'This local link refers to a capture or route that is not loaded.';
+  }
+  $('copy-location').addEventListener('click', () => {
+    const selected = session.select();
+    const view = INVESTIGATION_VIEWS.find((item) => item === dataView) ?? 'routes';
+    const query = encodeLocation({
+      target: selected.target.build.capture?.id ?? selected.target.build.id,
+      route: selected.target.route.path,
+      metric: state.metric,
+      scope: state.scope,
+      view,
+      ...(selected.baseline
+        ? {
+            reference: selected.baseline.build.capture?.id ?? selected.baseline.build.id,
+            referenceRoute: selected.baseline.route.path,
+          }
+        : {}),
+      ...(inspector?.modulePath ? { module: inspector.modulePath } : {}),
+    });
+    const url = window.location.origin + window.location.pathname + query;
+    if (!navigator.clipboard) {
+      window.prompt('Copy local link', url);
+      return;
+    }
+    void navigator.clipboard.writeText(url).then(
+      () => {
+        $('load-status').textContent = 'Local link copied. It requires the same loaded captures.';
+      },
+      () => window.prompt('Copy local link', url),
+    );
+  });
   let indexedBuild: Build | null = null;
   let indexedScope: 'all' | 'initial' = 'all';
   let index: SearchEntry[] = [];
@@ -1169,6 +1230,14 @@ function mount(
       ?.focus({ preventScroll: true });
   });
   refresh();
+  if (location?.module) {
+    const selection = session.select();
+    const chunk = locateModule(selection.target.route, location.module);
+    const row = compareSelections(selection, state.metric).rows.find(
+      (item) => item.target === chunk,
+    );
+    if (row) openDetail(row.index, 'target', location.module);
+  }
 }
 
 try {
