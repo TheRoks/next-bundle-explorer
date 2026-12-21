@@ -1070,3 +1070,10 @@ creates a self-contained, script-free report with expandable route and budget
 details. Upload the file with the GitHub Actions artifact action. Routes are
 anonymized by default. Use `--include-routes` only when disclosure is appropriate.
 The output file must not already exist.
+
+### Investigate duplicate dependencies
+
+**Versions** lists known installed versions, the routes where they overlap,
+and available importer paths. Use the suggested `pnpm why` command to
+investigate dependency ownership. Multiple versions can be intentional and
+their attributed sizes do not establish deduplication savings.
