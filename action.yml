@@ -1,5 +1,9 @@
 name: Next Bundle Explorer
+author: TheRoks
 description: Capture a Next.js application and prepare a redacted pull request bundle report.
+branding:
+  icon: bar-chart-2
+  color: purple
 inputs:
   project:
     description: Path to the Next.js application
