@@ -11,7 +11,9 @@
     "README.md",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "skills",
+    "apm.yml"
   ],
   "engines": {
     "node": ">=22.12.0"
