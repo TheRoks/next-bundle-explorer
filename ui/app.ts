@@ -17,7 +17,7 @@ import { decodeAttachedTrace } from '../src/infrastructure/formats/trace.js';
 import { unique } from '../src/domain/collections.js';
 import { combine } from '../src/domain/merge.js';
 import { normalize } from '../src/infrastructure/formats/explorer.js';
-import { nonEmptyLines, observedAssets } from '../src/infrastructure/formats/har.js';
+import { nonEmptyLines, networkAssets, observedAssets } from '../src/infrastructure/formats/har.js';
 import { errorMessage, record } from '../src/infrastructure/formats/json.js';
 import { parse } from '../src/infrastructure/formats/parse.js';
 import { $, options, routeOptions } from './dom.js';
@@ -233,7 +233,9 @@ function mount(
         report.unmatched +
         ' unmatched · ' +
         report.ambiguous +
-        ' ambiguous';
+        ' ambiguous · ' +
+        (selected.target.saved.prefetch?.length ?? 0) +
+        ' background prefetches';
     $('context').innerHTML =
       '<span class="context-tag">LOCAL SNAPSHOTS</span><span>' +
       escape(
@@ -418,7 +420,13 @@ function mount(
     }
   });
   let editedObserved = false;
+  let editedPrefetch = false;
   let selectedTrace: AttachedTrace | undefined;
+  $('prefetch').addEventListener('input', () => {
+    editedPrefetch = true;
+    selectedTrace = undefined;
+    $('trace-provenance').textContent = 'Requests edited manually.';
+  });
   $('observed').addEventListener('input', () => {
     editedObserved = true;
     selectedTrace = undefined;
@@ -436,7 +444,9 @@ function mount(
     $('evidence-route').textContent = build.name + ' · ' + route.path;
     $('patterns').value = saved.patterns;
     $('observed').value = saved.observed.join('\n');
+    $('prefetch').value = (saved.prefetch ?? []).join('\n');
     editedObserved = false;
+    editedPrefetch = false;
     selectedTrace = undefined;
     const trace = attachedTraces.find(
       (item) => item.captureId === build.capture?.id && item.route === route.path,
@@ -466,7 +476,9 @@ function mount(
     );
     if (!selectedTrace) return;
     $('observed').value = selectedTrace.assets.join('\n');
+    $('prefetch').value = (selectedTrace.prefetchAssets ?? []).join('\n');
     editedObserved = true;
+    editedPrefetch = true;
     showMatchReport(explainAssetMatches(route, selectedTrace.assets));
   });
   $('evidence-form').addEventListener('submit', (event) => {
@@ -477,7 +489,13 @@ function mount(
         editedObserved || !selection.saved.matchReport
           ? explainAssetMatches(selection.route, observedAssets($('observed').value))
           : selection.saved.matchReport;
+      const network = networkAssets($('observed').value);
+      const prefetch = explainAssetMatches(selection.route, [
+        ...network.prefetch,
+        ...nonEmptyLines($('prefetch').value),
+      ]).matches.flatMap((match) => (match.asset ? [match.asset] : []));
       session.saveEvidence(selection, {
+        prefetch: unique(prefetch),
         patterns: $('patterns').value.trim(),
         observed: unique(report.matches.flatMap((match) => (match.asset ? [match.asset] : []))),
         matchReport: report,
@@ -485,7 +503,7 @@ function mount(
         overrides: selection.saved.overrides,
         ...(selectedTrace
           ? { trace: selectedTrace }
-          : !editedObserved && selection.saved.trace
+          : !editedObserved && !editedPrefetch && selection.saved.trace
             ? { trace: selection.saved.trace }
             : {}),
       });
@@ -503,6 +521,7 @@ function mount(
       captureId: build.capture?.id ?? null,
       route: route.path,
       matchedAssets: saved.observed,
+      prefetchAssets: saved.prefetch ?? [],
       counts: {
         matched: saved.matchReport.matched,
         unmatched: saved.matchReport.unmatched,

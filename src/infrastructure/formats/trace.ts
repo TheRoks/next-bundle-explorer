@@ -21,6 +21,11 @@ export function decodeAttachedTrace(input: unknown): AttachedTrace {
     !Number.isSafeInteger(value.blockedExternalRequests) ||
     value.blockedExternalRequests < 0 ||
     value.policy !== 'same-origin-only; service-workers blocked' ||
+    (value.prefetchAssets !== undefined &&
+      (!Array.isArray(value.prefetchAssets) ||
+        !value.prefetchAssets.every(
+          (asset) => typeof asset === 'string' && !/[?#\r\n]/.test(asset) && isScript(asset),
+        ))) ||
     !Array.isArray(value.assets) ||
     !value.assets.every(
       (asset): asset is string =>
@@ -36,5 +41,8 @@ export function decodeAttachedTrace(input: unknown): AttachedTrace {
     blockedExternalRequests: value.blockedExternalRequests,
     policy: value.policy,
     assets: [...new Set(value.assets.map(assetKey))],
+    ...(Array.isArray(value.prefetchAssets)
+      ? { prefetchAssets: [...new Set(value.prefetchAssets.map(assetKey))] }
+      : {}),
   };
 }

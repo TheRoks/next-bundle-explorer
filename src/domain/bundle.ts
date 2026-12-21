@@ -30,6 +30,8 @@ export interface Chunk {
   readonly key: string;
   readonly phase: Phase;
   readonly observed: boolean;
+  /** Associated with background route prefetch in a browser trace. */
+  readonly prefetched?: boolean;
   readonly sizes: Readonly<Record<Metric, ByteSize>>;
   readonly modules: readonly ModuleInfo[];
   readonly loaders: readonly string[];

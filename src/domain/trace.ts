@@ -11,6 +11,7 @@ export interface AttachedTrace extends TraceProvenance {
   readonly schemaVersion: 1;
   readonly captureId: string;
   readonly assets: readonly string[];
+  readonly prefetchAssets?: readonly string[];
 }
 
 /** Match common App Router dynamic segments without retaining the concrete URL. */

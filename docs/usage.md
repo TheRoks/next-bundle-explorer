@@ -137,7 +137,7 @@ The graph can identify asynchronous import relationships and output groups, but 
 3. Wait for the initial rendering to settle without scrolling, clicking or triggering lazy features. Account for prefetching and any application-specific automatic requests. Record which components are absent in this exact content and render state.
 4. Copy the initial chunk filenames or URLs, or export the relevant network entries as a HAR (HTTP Archive). Prefer a sanitized HAR; it may contain sensitive URLs, headers or response data.
 
-The explorer does not infer a pre-interaction window from HAR timestamps. **You** define that window by capturing only the requests you verified as initial. For HAR input it considers successful HTTP responses (2xx or 304) and matches the normalized asset paths to known route chunks.
+The explorer does not infer a pre-interaction window from HAR timestamps. **You** define that window by capturing only the requests you verified as initial. Successful HTTP responses (2xx or 304) are matched to known chunks. Explicit prefetch headers and chunk paths found in available prefetched Flight responses identify background prefetch candidates. Parser-initiated scripts take precedence. HAR exports often omit response bodies or initiator details, so some prefetches may remain unclassified. Review the Background prefetches field before applying evidence.
 
 ### Add evidence
 
@@ -149,6 +149,7 @@ Open **Route evidence** while the intended target build and route are selected.
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | Expected lazy component paths             | Comma-separated path fragments or component names. These supplement graph-based async import evidence; a pattern match alone is a hypothesis. |
 | Observed initial requests                 | A HAR copied as JSON, or one verified initial chunk filename or URL per line.                                                                 |
+| Background prefetches                     | Optional background chunk paths, separated from observed initial requests.                                                                    |
 | Components absent from the rendered route | One exact module path, component name or explicit component label per line. Record only components known to be absent in that capture.        |
 
 Select **Apply evidence**. The target's observed chunks and suspect ranking update together. Evidence is associated with the selected build and route; changing the target does not apply the annotations to unrelated routes. To annotate the other side, swap the comparison first.
@@ -375,7 +376,7 @@ pnpm exec playwright install chromium
 pnpm exec next-bundle-explorer trace --url http://127.0.0.1:3000/products --output products-trace.json
 ```
 
-Open the matching build and route, then paste the trace JSON into **Route evidence**. The trace records successful same-origin script responses through two seconds after DOMContentLoaded. Use `--wait 5000` to change the observation window. Requests to other origins are blocked, and query strings, headers and bodies are omitted. The output is a minimal HAR-compatible request list, and an existing output file is never overwritten.
+Open the matching build and route, then paste the trace JSON into **Route evidence**. The trace records same-origin script responses through two seconds after DOMContentLoaded. It uses prefetch headers and available prefetched Flight responses to separate associated background chunks. This is best-effort attribution, and shared chunks or missing response details can make the origin uncertain. Use `--wait 5000` to change the observation window. Requests to other origins are blocked, and query strings, headers and bodies are omitted. The output is a minimal HAR-compatible request list, and an existing output file is never overwritten.
 
 A trace alone cannot establish whether a component rendered. Verify render status separately. Repeat with representative routes and the same wait window when comparing changes.
 
@@ -536,7 +537,7 @@ pnpm exec next-bundle-explorer trace --url http://localhost:3000/products/123 \
 pnpm exec next-bundle-explorer serve --capture <id>
 ```
 
-Open **Route evidence** and select **Use attached trace**. The attachment is stored locally with the capture and contains script paths, the observation window and the blocked-request count. External requests and service workers are blocked, which can make the observation unrepresentative. Query strings, headers and response bodies are not stored. Add `--output trace.json` for a separate sanitized HAR-like file.
+Open **Route evidence** and select **Use attached trace**. The attachment is stored locally with the capture and contains initial and background-prefetch script paths, the observation window and the blocked-request count. External requests and service workers are blocked, which can make the observation unrepresentative. Query strings, headers and response bodies are not stored. Add `--output trace.json` for a separate sanitized HAR-like file.
 
 ### Diagnose setup
 

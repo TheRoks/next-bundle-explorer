@@ -40,3 +40,43 @@ test('local trace records script paths without query data', async (t) => {
   assert.equal(trace.provenance.blockedExternalRequests, 1);
   assert.doesNotMatch(JSON.stringify(trace), /127\.0\.0\.1|example\.invalid/);
 });
+
+test('local trace separates scripts associated with a prefetched Flight response', async (t) => {
+  const server = createServer((req, res) => {
+    if (req.url === '/flight') {
+      res
+        .writeHead(200, { 'Content-Type': 'text/x-component' })
+        .end('["static/chunks/prefetch.js"]');
+    } else if (req.url.startsWith('/static/chunks/')) {
+      res.writeHead(200, { 'Content-Type': 'text/javascript' }).end('window.loaded = true');
+    } else {
+      res
+        .writeHead(200, { 'Content-Type': 'text/html' })
+        .end(
+          '<script src="/static/chunks/app.js"></script><script>fetch("/flight",{headers:{"next-router-prefetch":"1"}}).then(r=>r.text()).then(()=>{const s=document.createElement("script");s.src="/static/chunks/prefetch.js";document.head.append(s)})</script>',
+        );
+    }
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const driver = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
+    ? {
+        launch: (options) =>
+          chromium.launch({
+            ...options,
+            executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
+            args: ['--no-sandbox'],
+          }),
+      }
+    : chromium;
+  const trace = await captureNetwork(
+    new URL('http://127.0.0.1:' + server.address().port),
+    500,
+    driver,
+  );
+  const { networkAssets } = await import('../dist/src/infrastructure/formats/har.js');
+  assert.deepEqual(networkAssets(JSON.stringify(trace)), {
+    initial: ['static/chunks/app.js'],
+    prefetch: ['static/chunks/prefetch.js'],
+  });
+});

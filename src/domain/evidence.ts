@@ -6,6 +6,7 @@ import type { TraceProvenance } from './trace.js';
 export interface RouteEvidence {
   readonly patterns: string;
   readonly observed: readonly string[];
+  readonly prefetch?: readonly string[];
   readonly absent: readonly string[];
   readonly overrides: Readonly<Record<string, RenderStatus>>;
   readonly matchReport?: EvidenceMatchReport;
@@ -22,11 +23,13 @@ export function applyEvidence(route: Route, evidence: RouteEvidence): Route {
   if (evidence === EMPTY_EVIDENCE) return route;
   const seen = new Set(evidence.observed);
   const absent = new Set(evidence.absent);
+  const prefetched = new Set(evidence.prefetch ?? []);
   return {
     ...route,
     chunks: route.chunks.map((chunk) => ({
       ...chunk,
       observed: chunk.observed || seen.has(assetKey(chunk.file)),
+      ...(prefetched.has(assetKey(chunk.file)) ? { prefetched: true } : {}),
       modules: chunk.modules.map((module) => {
         const override = Object.hasOwn(evidence.overrides, module.path)
           ? evidence.overrides[module.path]
