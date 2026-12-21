@@ -1,6 +1,6 @@
 import type { Build, Metric, Scope } from './bundle.js';
 import type { BudgetRule } from './budget.js';
-import { routeGroup } from './route-selection.js';
+import { routeKind } from './route-coverage.js';
 import { routeTotals } from './totals.js';
 
 export interface BudgetInitialization {
@@ -28,8 +28,8 @@ export function initializeBudgets(
   const rules: BudgetRule[] = [];
   const skipped: SkippedBudgetRoute[] = [];
   for (const route of build.routes.toSorted((a, b) => a.path.localeCompare(b.path, 'en'))) {
-    const group = routeGroup(route.path);
-    if (group === 'API routes' || group === 'Internal routes') {
+    const group = routeKind(route.path);
+    if (group !== 'page') {
       skipped.push({ route: route.path, reason: 'Non-page route.' });
       continue;
     }

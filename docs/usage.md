@@ -637,3 +637,10 @@ The CLI accepts stable 16.5.x releases. Prereleases and other minor versions
 require compatibility testing before support is widened. Run `doctor` to see
 the installed version and recovery guidance. Canary testing does not change
 the package's peer dependency contract.
+
+### Summary route coverage
+
+The summary counts page measurements separately from API, internal and metadata
+routes. Unrecognized file-like routes are listed as unclassified. Classification
+uses route paths, so review custom route handlers when interpreting coverage.
+No non-page route is assumed to have a measured size of zero.
