@@ -151,3 +151,28 @@ export function redactedReport(
   }
   return lines.join('\n');
 }
+
+/** Wrap the redacted summary for a single updateable pull request comment. */
+export function pullRequestReport(summary: string, budgets?: BudgetReport): string {
+  const status = !budgets
+    ? 'No budget configured'
+    : budgets.results.some((r) => r.status === 'exceeded')
+      ? 'Budget exceeded'
+      : budgets.passed
+        ? 'Budgets passed'
+        : 'Checks unavailable';
+  const content = summary.replace(/^# Bundle analysis summary\n+/, '');
+  return [
+    '## Next.js bundle analysis',
+    '',
+    '**' + status + '**',
+    '',
+    '<details><summary>Route changes, coverage and investigation leads</summary>',
+    '',
+    content,
+    '',
+    '</details>',
+    '',
+    '<!-- next-bundle-explorer:report -->',
+  ].join('\n');
+}

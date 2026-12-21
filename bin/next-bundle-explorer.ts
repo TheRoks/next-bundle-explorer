@@ -6,7 +6,7 @@ import {
   validateCommandOptions,
 } from '../src/infrastructure/node/cli-options.js';
 import { budgetExitCode, evaluateBudgets, isMetric, isScope } from '../src/domain/budget.js';
-import { redactedReport } from '../src/application/redacted-report.js';
+import { pullRequestReport, redactedReport } from '../src/application/redacted-report.js';
 import { initializeBudgets } from '../src/domain/budget-initialization.js';
 import { decodeBudgets } from '../src/infrastructure/formats/budget.js';
 import { resolve } from 'node:path';
@@ -77,6 +77,7 @@ Options:
   --output <file>       New trace file, relative to the project
   --metric <metric>     Summary measurement (default: raw)
   --scope <scope>       Summary scope: initial or all (default: initial)
+  --format <format>     Summary format: markdown or pr (default: markdown)
   --include-routes      Disclose sanitized route paths in a summary
   --wait <ms>           Observe after DOMContentLoaded (default: 2000, max: 30000)
   --click <selector>    Click a Playwright selector after the initial window
@@ -107,6 +108,7 @@ async function main() {
       budget: { type: 'string' },
       headroom: { type: 'string', default: '10' },
       metric: { type: 'string', default: 'raw' },
+      format: { type: 'string', default: 'markdown' },
       scope: { type: 'string', default: 'initial' },
       'include-routes': { type: 'boolean' },
       baseline: { type: 'string' },
@@ -269,12 +271,15 @@ async function main() {
           baseline,
         )
       : undefined;
-    const markdown = redactedReport(target, baseline, {
+    if (!['markdown', 'pr'].includes(values.format))
+      throw new Error('--format must be markdown or pr.');
+    const summary = redactedReport(target, baseline, {
       metric: values.metric,
       scope: values.scope,
       includeRoutes: values['include-routes'] ?? false,
       ...(budgets ? { budgets } : {}),
     });
+    const markdown = values.format === 'pr' ? pullRequestReport(summary, budgets) : summary;
     if (values.output)
       await writeFile(resolve(project, values.output), markdown, { flag: 'wx', mode: 0o600 });
     else console.log(markdown);

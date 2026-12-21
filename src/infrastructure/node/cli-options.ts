@@ -35,6 +35,7 @@ export const COMMAND_OPTIONS = {
     'metric',
     'scope',
     'include-routes',
+    'format',
   ],
   trace: ['project', 'url', 'output', 'wait', 'capture', 'route', 'click', 'after-wait'],
   budget: ['project', 'capture', 'output', 'headroom', 'metric', 'scope'],
