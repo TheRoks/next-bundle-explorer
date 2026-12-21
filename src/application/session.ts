@@ -16,10 +16,16 @@ export class ExplorerSession {
     reference?: string | null,
     defaultRoute?: string | null,
     compareReference = false,
+    ids?: readonly string[],
   ) {
     this.#reference = reference ?? null;
     this.#defaultRoute = defaultRoute ?? null;
-    this.#builds = builds.map((build, index) => ({ ...build, id: 'snapshot-' + index }));
+    if (ids && (ids.length !== builds.length || new Set(ids).size !== ids.length))
+      throw new Error('Build IDs must be distinct and match the supplied builds.');
+    this.#builds = builds.map((build, index) => ({
+      ...build,
+      id: ids?.[index] ?? 'snapshot-' + index,
+    }));
     if (this.#builds.some((build) => !build.routes.length))
       throw new Error('A build must contain at least one route.');
     const first = this.#builds[0],
@@ -103,6 +109,12 @@ export class ExplorerSession {
       baseline: this.#state.mode === 'compare' ? this.selection('baseline') : null,
       target: this.selection('target'),
     };
+  }
+  /** Register a lazily loaded server snapshot without changing the current selection. */
+  registerSnapshot(id: string, build: Build): void {
+    if (!/^snapshot-(0|[1-9]\d*)$/.test(id) || !build.routes.length)
+      throw new Error('Invalid snapshot.');
+    if (!this.#builds.some((entry) => entry.id === id)) this.#builds.push({ ...build, id });
   }
   add(build: Build, fallbackName: string): void {
     if (!build.routes.length) throw new Error('A build must contain at least one route.');

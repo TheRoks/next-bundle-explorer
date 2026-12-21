@@ -615,3 +615,36 @@ test('dashboard filters post-interaction chunks without marking them initially o
   await page.locator('#rows .chunk-link').click();
   assert.match(await page.locator('#detail-dialog').innerText(), /Requested after interaction/);
 });
+
+test('loads only selected graphs and fetches another build when selected', async (t) => {
+  const { server, url } = await startServer(
+    [createBuild('First', 1000), createBuild('Middle', 2000), createBuild('Latest', 3000)],
+    0,
+  );
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args: ['--no-sandbox'],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const requests = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/builds/')) requests.push(request.url());
+  });
+  await page.goto(url);
+  await page.locator('#target-build').waitFor();
+  assert.equal(
+    requests.some((requestedUrl) => requestedUrl.endsWith('snapshot-1')),
+    false,
+  );
+  await page.locator('#target-build').selectOption('snapshot-1');
+  await page.waitForFunction(
+    () => document.getElementById('load-status')?.textContent === 'Build loaded.',
+  );
+  assert.equal(requests.filter((requestedUrl) => requestedUrl.endsWith('snapshot-1')).length, 1);
+  assert.equal(await page.locator('#target-build').inputValue(), 'snapshot-1');
+});

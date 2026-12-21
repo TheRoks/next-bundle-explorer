@@ -9,6 +9,7 @@ import {
   type Side,
 } from '../src/application/explorer.js';
 import { ExplorerSession } from '../src/application/session.js';
+import { initialBuildIds, type BuildIndexEntry } from '../src/application/build-index.js';
 import { availableMetrics, compareSelections } from '../src/application/read-model.js';
 import { locateModule } from '../src/domain/import-chain.js';
 import { explainAssetMatches, type EvidenceMatchReport } from '../src/domain/evidence.js';
@@ -81,8 +82,16 @@ function mount(
   defaultRoute: string | null,
   attachedTraces: readonly AttachedTrace[],
   compareReference = false,
+  buildEntries: readonly BuildIndexEntry[] = [],
+  initialIds: readonly string[] = [],
 ): void {
-  const session = new ExplorerSession(builds, reference, defaultRoute, compareReference);
+  const session = new ExplorerSession(
+    builds,
+    reference,
+    defaultRoute,
+    compareReference,
+    initialIds,
+  );
   const state = session.state;
   const preferences = loadPreferences();
   let theme = preferences.theme ?? 'system';
@@ -185,7 +194,10 @@ function mount(
       treePackage = null;
     }
     const selected = session.select();
-    const names: [string, string][] = session.builds.map((build) => [
+    const names: [string, string][] = [
+      ...buildEntries,
+      ...session.builds.filter((build) => !buildEntries.some((entry) => entry.id === build.id)),
+    ].map((build) => [
       build.id,
       build.name +
         (build.capture ? ' · ' + build.capture.app : '') +
@@ -586,9 +598,28 @@ function mount(
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
   for (const side of SIDES) {
-    $(`${side}-build`).addEventListener('change', () => {
-      session.selectBuild(side, $(`${side}-build`).value);
-      refresh(true);
+    let request = 0;
+    $(`${side}-build`).addEventListener('change', async () => {
+      const id = $(`${side}-build`).value;
+      const sequence = ++request;
+      try {
+        if (!session.builds.some((build) => build.id === id)) {
+          $('load-status').textContent = 'Loading selected build…';
+          const response = await fetch('/api/builds/' + encodeURIComponent(id), {
+            cache: 'no-store',
+          });
+          if (!response.ok) throw new Error('Unable to load the selected build.');
+          session.registerSnapshot(id, normalize(await response.json()));
+        }
+        if (sequence !== request) return;
+        session.selectBuild(side, id);
+        $('load-status').textContent = 'Build loaded.';
+        refresh(true);
+      } catch (error) {
+        if (sequence !== request) return;
+        $('load-status').textContent = errorMessage(error);
+        $(`${side}-build`).value = state[side];
+      }
     });
     $(`${side}-route`).addEventListener('change', () => {
       session.selectRoute(side, $(`${side}-route`).value);
@@ -877,22 +908,38 @@ function mount(
 }
 
 try {
-  const response = await fetch('/api/builds', { cache: 'no-store' });
-  if (!response.ok) throw new Error('Unable to load analyzer snapshots.');
+  const response = await fetch('/api/build-index', { cache: 'no-store' });
+  if (!response.ok) throw new Error('Unable to load analyzer snapshot index.');
   const data: unknown = await response.json();
-  if (!Array.isArray(data)) throw new Error('Unexpected snapshot response.');
+  if (!Array.isArray(data) || !data.length) throw new Error('Unexpected snapshot index.');
+  const index = data as BuildIndexEntry[];
   const preferences = await fetch('/api/preferences', { cache: 'no-store' });
   const settings = preferences.ok ? record(await preferences.json()) : {};
   const traces: AttachedTrace[] = [];
   if (Array.isArray(settings.attachedTraces))
     for (const trace of settings.attachedTraces) traces.push(decodeAttachedTrace(trace));
+  const ids = initialBuildIds(
+    index,
+    typeof settings.reference === 'string' ? settings.reference : null,
+  );
+  const builds = await Promise.all(
+    ids.map(async (id) => {
+      const buildResponse = await fetch('/api/builds/' + encodeURIComponent(id), {
+        cache: 'no-store',
+      });
+      if (!buildResponse.ok) throw new Error('Unable to load analyzer snapshot.');
+      return normalize(await buildResponse.json());
+    }),
+  );
   mount(
-    data.map(normalize),
+    builds,
     typeof settings.reference === 'string' ? settings.reference : null,
     typeof settings.sourceRoot === 'string' ? settings.sourceRoot : null,
     typeof settings.defaultRoute === 'string' ? settings.defaultRoute : null,
     traces,
     settings.compareReference === true,
+    index,
+    ids,
   );
 } catch (error) {
   $('context').textContent = 'Unable to start the explorer: ' + errorMessage(error);
