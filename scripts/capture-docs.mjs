@@ -40,7 +40,7 @@ let browser;
 try {
   browser = await chromium.launch({
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
-    args: ['--no-sandbox'],
+    args: ['--no-sandbox', '--enable-unsafe-swiftshader'],
   });
   const page = await browser.newPage({
     viewport: { width: 1440, height: 1080 },
@@ -112,6 +112,15 @@ try {
     await page.locator('[data-data-view=trend]').click();
     await page.locator('.trend-chart').waitFor();
     await screenshot('size-history', page.locator('#trend-view'));
+  }
+  if (await page.locator('[data-data-view=landscape]').count()) {
+    await page.locator('[data-data-view=landscape]').click();
+    await page.locator('#landscape-list .landscape-item').first().waitFor();
+    await page.waitForFunction(
+      () => !document.getElementById('landscape-status')?.textContent?.includes('Loading 3D'),
+    );
+    assert.match(await page.locator('#landscape-status').innerText(), /Height represents/);
+    await screenshot('package-landscape', page.locator('#landscape-view'));
   }
   await page.locator('#show-suspects').click();
   await screenshot('suspect-filter', page.locator('#explorer'));

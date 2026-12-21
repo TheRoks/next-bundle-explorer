@@ -17,6 +17,28 @@ await build({
   target: 'es2023',
   sourcemap: true,
   absWorkingDir: root,
+  plugins: [
+    {
+      name: 'optional-landscape',
+      setup(plugin) {
+        plugin.onResolve({ filter: /landscape-scene\.js$/ }, () => ({
+          path: './landscape-scene.js',
+          external: true,
+        }));
+      },
+    },
+  ],
+});
+// Keep WebGL and Three.js out of the initial dashboard bundle.
+await build({
+  entryPoints: ['ui/landscape-scene.ts'],
+  outfile: 'dist/ui/landscape-scene.js',
+  bundle: true,
+  format: 'esm',
+  platform: 'browser',
+  target: 'es2023',
+  sourcemap: true,
+  absWorkingDir: root,
 });
 for (const name of ['index.html', 'styles.css', 'icon.svg'])
   await copyFile(

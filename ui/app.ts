@@ -34,6 +34,8 @@ import { dependencyVersions } from '../src/domain/dependency-versions.js';
 import { renderBoundaries } from './components/boundaries.js';
 import { renderVersions } from './components/versions.js';
 import { renderOpportunities } from './components/opportunities.js';
+import { closeLandscape, renderLandscape } from './components/landscape.js';
+import { aggregateModules } from '../src/domain/module-attribution.js';
 import { renderTrend } from './components/trend.js';
 import type { RouteTrend } from '../src/domain/route-trend.js';
 import { renderHeatmap } from './components/heatmap.js';
@@ -142,6 +144,7 @@ function mount(
     | 'waterfall'
     | 'heatmap'
     | 'trend'
+    | 'landscape'
     | 'routes'
     | 'treemap'
     | 'opportunities'
@@ -184,6 +187,7 @@ function mount(
   let treePackage: string | null = null;
   const renderActiveView = () => {
     $('attribution').hidden =
+      dataView === 'landscape' ||
       dataView === 'trend' ||
       dataView === 'heatmap' ||
       dataView === 'waterfall' ||
@@ -193,6 +197,19 @@ function mount(
       dataView === 'opportunities' ||
       dataView === 'versions' ||
       dataView === 'boundaries';
+    $('landscape-view').hidden = dataView !== 'landscape';
+    if (dataView === 'landscape') {
+      void renderLandscape(current.target.route, state.scope, (key) => {
+        dataView = 'packages';
+        const group = aggregateModules(current.target.route, 'package', state.scope).find(
+          (item) => item.key === key,
+        );
+        $('attribution-search').value = group?.name ?? '';
+        $('attribution-category').value = 'all';
+        renderActiveView();
+        $('attribution-title').scrollIntoView({ block: 'start' });
+      });
+    } else closeLandscape();
     $('trend-view').hidden = dataView !== 'trend';
     if (dataView === 'trend') void loadTrend();
     $('heatmap-view').hidden = dataView !== 'heatmap';
@@ -217,6 +234,7 @@ function mount(
       button.setAttribute('aria-pressed', String(active));
     }
     if (
+      dataView !== 'landscape' &&
       dataView !== 'trend' &&
       dataView !== 'heatmap' &&
       dataView !== 'waterfall' &&
@@ -804,6 +822,7 @@ function mount(
     if (button.hasAttribute('data-close')) button.closest('dialog')?.close();
     const view = choice(
       [
+        'landscape',
         'trend',
         'heatmap',
         'waterfall',
