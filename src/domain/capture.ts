@@ -18,7 +18,8 @@ export interface CaptureMetadata {
     readonly dependencies: string;
   };
   /** File measurements can be tied to the same Next build invocation or remain unverified. */
-  readonly buildOutput?: 'same-command' | 'unverified' | 'missing';
+  readonly buildOutput?: 'same-command' | 'verified-existing' | 'unverified' | 'missing';
+  readonly buildProfile?: string;
   readonly label?: string;
 }
 

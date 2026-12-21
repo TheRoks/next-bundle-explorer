@@ -26,6 +26,9 @@ inputs:
   build:
     description: Run an analyzed production build for linked file measurements
     default: 'false'
+  from-build:
+    description: Reuse a verified build run receipt from the application
+    default: 'false'
   fail-on-budget:
     description: Fail the action for exceeded or unavailable checks
     default: 'true'
@@ -73,6 +76,7 @@ runs:
         EXPLORER_BASELINE_WORKFLOW: ${{ inputs.baseline-workflow }}
         EXPLORER_BASELINE_BRANCH: ${{ inputs.baseline-branch }}
         EXPLORER_BUILD: ${{ inputs.build }}
+        EXPLORER_FROM_BUILD: ${{ inputs.from-build }}
         EXPLORER_FAIL_ON_EXCEEDED: ${{ inputs.fail-on-exceeded }}
         EXPLORER_FAIL_ON_UNAVAILABLE: ${{ inputs.fail-on-unavailable }}
         EXPLORER_FAIL_ON_BUDGET: ${{ inputs.fail-on-budget }}

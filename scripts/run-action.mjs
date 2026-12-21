@@ -84,10 +84,13 @@ export async function runAction(
     }
   }
   const build = policy(env.EXPLORER_BUILD, 'false');
+  const fromBuild = policy(env.EXPLORER_FROM_BUILD, 'false');
+  if (build && fromBuild) throw new Error('Choose build or from-build, not both.');
   const output = await checked([
     'analyze',
     '--capture-only',
     ...(build ? ['--build', '--require-matching-build'] : []),
+    ...(fromBuild ? ['--from-build', '--require-matching-build'] : []),
   ]);
   const capture = output.match(/Saved capture: ([a-f0-9-]+)/)?.[1];
   if (!capture) throw new Error('Could not identify current capture.');

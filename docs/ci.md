@@ -177,3 +177,27 @@ message. Older v0.7.0 artifacts must be regenerated with the upgraded action.
 
 The JSON artifact remains untrusted. Only the publisher's bounded, validated
 fields are rendered in comments. Never execute code from a downloaded artifact.
+
+## Reuse a production build
+
+Run the QA build through the explorer to create a local receipt and reuse its
+analyzer snapshot and emitted files in the same workspace.
+
+```sh
+pnpm exec next-bundle-explorer build run --profile production-ci
+pnpm exec next-bundle-explorer analyze --from-build --capture-only
+```
+
+Replace the existing `next build` step with `build run`. It runs
+`next build --analyze` once. In the action, set `from-build: 'true'` instead
+of `build: 'true'`. Install the CLI in the app first. The checkout must be
+clean and the output and receipt must remain in the same workspace. Use
+`--dist-dir` on both commands for a custom Next output directory.
+
+The receipt records the commit, Next version, selected snapshot, configuration
+fingerprint, optional non-secret profile, completion time and a digest of the
+snapshot and emitted static files. Capture rechecks them before and after
+export. Missing, changed or newer output is rejected. This local receipt detects
+accidental staleness and mutation. It is not a signed attestation and cannot
+prove equivalence of unrecorded environment inputs. Do not copy it between
+untrusted jobs. Use the same build environment for comparable runs.

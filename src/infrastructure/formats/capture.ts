@@ -56,9 +56,14 @@ export function decodeCapture(input: unknown): CaptureMetadata {
     analyzerOptions: strings(value.analyzerOptions),
     configurationFingerprint,
     ...(value.buildOutput === 'same-command' ||
+    value.buildOutput === 'verified-existing' ||
     value.buildOutput === 'unverified' ||
     value.buildOutput === 'missing'
       ? { buildOutput: value.buildOutput }
+      : {}),
+    ...(typeof value.buildProfile === 'string' &&
+    /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(value.buildProfile)
+      ? { buildProfile: value.buildProfile }
       : {}),
     ...(typeof value.label === 'string' && value.label.length <= 120 ? { label: value.label } : {}),
     ...(Array.isArray(value.configurationFiles)

@@ -1,4 +1,5 @@
 export const COMMAND_OPTIONS = {
+  build: ['project', 'dist-dir', 'profile'],
   ci: ['project', 'app', 'budget', 'revision', 'dry-run'],
   analyze: [
     'project',
@@ -6,6 +7,7 @@ export const COMMAND_OPTIONS = {
     'capture-only',
     'build',
     'require-matching-build',
+    'from-build',
     'label',
     'compare-reference',
     'source-root',
@@ -83,6 +85,7 @@ export function validateCommandOptions(command: Command, supplied: readonly stri
 }
 
 const EXAMPLES: Record<Command, string> = {
+  build: 'build run --profile production-ci',
   ci: 'ci init --project . --app apps/web --budget bundle-budgets.json --revision <sha> --dry-run',
   analyze: 'analyze --project apps/web --capture-only',
   serve: 'serve --capture <id> --no-open',
@@ -101,6 +104,7 @@ const EXAMPLES: Record<Command, string> = {
 
 export function commandHelp(command: Command): string {
   const subcommands: Partial<Record<Command, string>> = {
+    build: ' run',
     ci: ' init',
     reference: ' [set [id]|clear]',
     history: ' [prune|label <id> <label>|unlabel <id>]',
