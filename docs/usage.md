@@ -482,3 +482,7 @@ Expand **Capture details and comparison settings** to see the application, branc
 ### Follow an investigation
 
 The dashboard opens on Routes and offers a **Next investigation** action. Use Packages, Modules and Chunks to inspect the selected route. Additional diagnostics contain Opportunities, Treemap, Boundaries and Versions. Opportunity labels distinguish observed evidence, inferred attribution and unverified loading.
+
+### Compare route regressions
+
+Selecting **Compare builds or routes** opens Routes with reference and current totals ranked by the largest comparable increase. Added and removed routes are labelled separately. The basis column and warning explain unavailable changes or missing provenance. Select a route to inspect its modules. These totals describe the selected size metric and scope. Module attribution is available in Packages and Modules.

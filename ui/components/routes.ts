@@ -1,13 +1,72 @@
 import { routeOverview } from '../../src/domain/route-overview.js';
+import { routeRegressions } from '../../src/domain/route-regressions.js';
 import type { Current, State } from '../../src/application/explorer.js';
 import { $ } from '../dom.js';
-import { escape, fmt, metricLabels } from '../presentation.js';
+import { escape, fmt, metricLabels, signed, signClass } from '../presentation.js';
 
 export function renderRoutes(current: Current, state: State, query: string): void {
+  const match = (path: string) => path.toLowerCase().includes(query.trim().toLowerCase());
+  const head = $('routes-head');
+  if (current.baseline) {
+    const overview = routeRegressions(
+      current.baseline.build,
+      current.target.build,
+      state.metric,
+      state.scope,
+    );
+    const routes = overview.routes.filter((route) => match(route.path));
+    $('routes-caption').textContent =
+      metricLabels[state.metric] +
+      ' · ' +
+      routes.length +
+      ' of ' +
+      overview.routes.length +
+      ' routes · largest comparable increases first';
+    const warning = $('routes-warning');
+    warning.hidden = !overview.warnings.length;
+    warning.textContent = overview.warnings.length
+      ? 'Comparison context: ' + overview.warnings.join(' ')
+      : '';
+    head.innerHTML =
+      '<tr><th>ROUTE</th><th class="num">REFERENCE</th><th class="num">CURRENT</th><th class="num">CHANGE</th><th>MEASUREMENT BASIS</th></tr>';
+    const size = (total: (typeof routes)[number]['current']) =>
+      total ? (total.size !== null && !total.exact ? '≥ ' : '') + fmt(total.size) : '—';
+    $('routes-rows').innerHTML =
+      routes
+        .map(
+          (route) =>
+            '<tr><td><button class="chunk-link" data-route="' +
+            escape(route.path) +
+            '"' +
+            (route.status === 'removed' ? ' data-route-side="baseline"' : '') +
+            '>' +
+            escape(route.path) +
+            '</button>' +
+            (route.status !== 'matched'
+              ? '<small class="badge">' + route.status + '</small>'
+              : '') +
+            '</td><td class="num">' +
+            size(route.reference) +
+            '</td><td class="num">' +
+            size(route.current) +
+            '</td><td class="num ' +
+            signClass(route.delta) +
+            '">' +
+            signed(route.delta) +
+            '</td><td>' +
+            escape(
+              route.unavailable ?? route.current?.label ?? route.reference?.label ?? 'Unavailable',
+            ) +
+            '</td></tr>',
+        )
+        .join('') || '<tr><td colspan="5" class="table-empty">No matching routes.</td></tr>';
+    return;
+  }
+  $('routes-warning').hidden = true;
+  head.innerHTML =
+    '<tr><th>ROUTE</th><th class="num">CLIENT SIZE</th><th class="num">SHARED SIZE</th><th class="num">SHARED CHUNKS</th></tr>';
   const all = routeOverview(current.target.build, state.metric, state.scope);
-  const routes = all.filter((route) =>
-    route.path.toLowerCase().includes(query.trim().toLowerCase()),
-  );
+  const routes = all.filter((route) => match(route.path));
   const max = all.reduce((largest, route) => Math.max(largest, route.bytes ?? 0), 1);
   $('routes-caption').textContent =
     metricLabels[state.metric] + ' · ' + routes.length + ' of ' + all.length + ' routes';

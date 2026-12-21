@@ -476,3 +476,36 @@ test('explains capture differences and builds a shell-safe reopening command', a
   assert.ok(captureInvocation(after, before, "/it's").includes("'\\''"));
   assert.equal(captureInvocation(makeBuild(), null, '/'), null);
 });
+
+const regressionBuild = (entries) =>
+  normalize({
+    name: 'fixture',
+    routes: entries.map(([path, bytes]) => ({
+      path,
+      chunks: [{ file: 'static/chunks/a.js', phase: 'initial', bytes }],
+    })),
+  });
+test('route regressions rank comparable changes and identify new, removed and incompatible routes', async () => {
+  const { routeRegressions } = await import('../dist/src/domain/route-regressions.js');
+  const a = regressionBuild([
+    ['/big', 100],
+    ['/small', 100],
+    ['/gone', 20],
+    ['/missing', 10],
+  ]);
+  const b = regressionBuild([
+    ['/big', 300],
+    ['/small', 120],
+    ['/new', 90],
+    ['/missing', null],
+  ]);
+  const result = routeRegressions(a, b, 'raw', 'all');
+  assert.equal(result.routes[0].path, '/big');
+  assert.equal(result.routes[0].delta, 200);
+  assert.equal(result.routes.find((r) => r.path === '/gone').status, 'removed');
+  assert.equal(result.routes.find((r) => r.path === '/new').status, 'added');
+  assert.equal(result.routes.find((r) => r.path === '/missing').delta, null);
+  const conflict = routeRegressions(a, { ...b, format: 'different' }, 'raw', 'all');
+  assert.equal(conflict.routes.find((r) => r.path === '/big').delta, null);
+  assert.ok(conflict.warnings.includes('Analyzer formats differ.'));
+});

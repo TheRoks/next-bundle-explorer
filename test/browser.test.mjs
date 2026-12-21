@@ -490,3 +490,27 @@ test('investigation navigation leads with routes and a contextual action', async
   await page.locator('[data-data-view=opportunities]').click();
   assert.match(await page.locator('#opportunities-list').innerText(), /Unverified/);
 });
+
+test('comparison opens on ranked route changes and drills into the matching route', async (t) => {
+  const { server, url } = await startServer(
+    [createBuild('Before', 12000), createBuild('After', 24000)],
+    0,
+  );
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args: ['--no-sandbox'],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(url);
+  await page.locator('#compare-mode').click();
+  assert.match(await page.locator('#routes-rows tr').first().innerText(), /\+11\.7 KiB/);
+  assert.match(await page.locator('#routes-warning').innerText(), /provenance/);
+  await page.locator('#routes-rows [data-route="/"]').click();
+  assert.equal(await page.locator('[data-data-view=modules]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#baseline-route').inputValue(), '/');
+});
