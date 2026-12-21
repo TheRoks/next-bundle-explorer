@@ -797,3 +797,62 @@ test('compares attached scenario observations separately from build estimates', 
   assert.match(await interaction.innerText(), /lazy.js/);
   assert.match(await page.locator('#trace-comparison').innerText(), /Build estimates/);
 });
+
+test('local links load captures outside the initial pair', async (t) => {
+  const builds = ['first', 'second', 'third'].map((name, index) => ({
+    ...createBuild(name, 1000 + index),
+    capture: {
+      id: '00000000-0000-4000-8000-00000000000' + (index + 1),
+      app: 'test',
+      createdAt: '2026-01-01T00:00:00Z',
+      nextVersion: '16.5.3',
+      branch: null,
+      commit: null,
+      dirty: false,
+      analyzerOptions: [],
+      configurationFingerprint: 'a'.repeat(64),
+    },
+  }));
+  const { server, url } = await startServer(builds, 0);
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args: ['--no-sandbox'],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const query = new URLSearchParams({
+    target: builds[1].capture.id,
+    reference: builds[2].capture.id,
+    route: '/',
+    referenceRoute: '/',
+    metric: 'raw',
+    scope: 'all',
+    view: 'modules',
+  });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(url + '?' + query);
+  try {
+    await page.waitForFunction(
+      () => document.querySelector('#target-build')?.value === 'snapshot-1',
+      undefined,
+      { timeout: 5000 },
+    );
+  } catch (error) {
+    throw new Error(
+      'Link did not load. Context: ' +
+        (await page.locator('#context').innerText()) +
+        ' · Status: ' +
+        (await page.locator('#load-status').innerText()) +
+        ' · Errors: ' +
+        errors.join(', '),
+      { cause: error },
+    );
+  }
+  assert.equal(await page.locator('#baseline-build').inputValue(), 'snapshot-2');
+  assert.equal(await page.locator('#attribution').isVisible(), true);
+});

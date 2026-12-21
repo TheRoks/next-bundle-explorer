@@ -211,3 +211,17 @@ test('doctor validates analyzer output only when explicitly requested', async (t
   assert.equal(checks.find((check) => check.stage === 'analyzer').status, 'error');
   assert.match(checks.find((check) => check.stage === 'analyzer').recovery, /doctor --analyzer/);
 });
+
+test('serves the dashboard for local investigation query links', async (t) => {
+  const { server, url } = await startServer(
+    [{ name: 'Test', routes: [{ path: '/', chunks: [] }] }],
+    0,
+  );
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const response = await fetch(url + '?target=capture&route=%2F&view=routes');
+  assert.equal(response.status, 200);
+  assert.match(await response.text(), /Next.js Bundle Explorer/);
+});

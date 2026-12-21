@@ -112,7 +112,7 @@ export async function startServer(
       response.end(request.method === 'HEAD' ? undefined : body);
       return;
     }
-    const asset = content.get(request.url ?? '');
+    const asset = content.get(endpoint.pathname);
     if (!asset) {
       response.writeHead(404).end('Not found');
       return;

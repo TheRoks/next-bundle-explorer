@@ -1111,3 +1111,7 @@ including route and chunk counts. This invokes the installed Next.js CLI.
 Use `doctor --tracing` to check optional Chromium readiness. Both checks can
 be combined with `--json` for automation. A successful parse validates the
 available snapshot and does not guarantee that its build is current.
+
+When reopening a link, the explorer loads the referenced captures on demand
+from the current server's index. Captures absent from that index and temporary
+browser imports cannot be restored by a link.
