@@ -968,3 +968,40 @@ Missing endpoints remain unmatched. A mapping is a developer assertion of
 equivalence, so verify that the routes serve comparable content and conditions.
 Budget rules still use the current route path. Reversing the selected builds in
 the dashboard reverses the mapping.
+
+### Compare a branch in one command
+
+From a Git checkout with the app's dependencies installed, run
+
+```bash
+pnpm exec next-bundle-explorer compare --ref main --project apps/web
+```
+
+The command resolves the local reference to an exact commit, creates a
+temporary detached worktree, installs its locked dependencies and runs
+`next build --analyze` there and in the current app. It saves both captures in
+the current app's history and opens the dashboard in comparison mode. The
+current branch is preserved. Uncommitted changes are included in the current
+build. The current app's production output is rebuilt and Next.js build scripts
+may update generated files in the current checkout.
+
+Use `--capture-only` to save both captures without starting the dashboard,
+or `--no-open` to print its loopback URL. `--profile production-ci` records a
+non-secret profile on both captures. Use `--dist-dir` for a custom Next.js
+output directory inside the app. Route pairs from the current app's
+configuration apply to the comparison.
+
+The reference must already exist locally. Fetch it with Git first if needed.
+The worktree must contain the same app path and a pnpm or npm lockfile.
+Installations use `pnpm install --frozen-lockfile --ignore-scripts` or
+`npm ci --ignore-scripts`. If dependencies require lifecycle scripts, pass
+`--allow-scripts` after reviewing the reference. Both Next.js builds execute
+project code, so compare trusted references only. The temporary worktree does
+not copy untracked files or local environment files. Provide required build
+settings through your environment. No environment values are stored in the
+capture metadata.
+
+The worktree is removed after the reference capture, including on failure or
+interruption. If Git cannot remove it, the error identifies the worktree and
+the recovery command. Builds and dependency installation can take time and
+consume disk space.

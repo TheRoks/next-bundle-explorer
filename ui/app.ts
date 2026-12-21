@@ -117,6 +117,12 @@ function mount(
           : [pair],
     );
   }
+  if (compareReference) {
+    session.select();
+    const path = referenceRoute(state.targetRoute, activePairs());
+    if (session.select().baseline?.build.routes.some((route) => route.path === path))
+      session.selectRoute('baseline', path);
+  }
 
   const preferences = loadPreferences();
   let theme = preferences.theme ?? 'system';

@@ -21,6 +21,7 @@ interface ExportOptions {
   snapshot: Snapshot;
   route?: string | undefined;
   measureFiles?: boolean | undefined;
+  signal?: AbortSignal | undefined;
 }
 export function resolveNext(project: string): NextInstallation {
   const require = createRequire(join(project, 'package.json'));
@@ -93,6 +94,7 @@ export async function exportSnapshot({
   snapshot,
   route,
   measureFiles = true,
+  signal,
 }: ExportOptions): Promise<Build> {
   const args = [next.cli, 'analyze', 'export', '--dist-dir', distDir, '--snapshot', snapshot.name];
   if (route) args.push('--route', route);
@@ -100,11 +102,12 @@ export async function exportSnapshot({
     cwd: project,
     stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, NEXT_TELEMETRY_DISABLED: '1' },
+    ...(signal ? { signal } : {}),
   });
   const result = new Promise<{ code: number | null; signal: NodeJS.Signals | null }>(
     (resolveResult, reject) => {
       child.once('error', reject);
-      child.once('close', (code, signal) => resolveResult({ code, signal }));
+      child.once('close', (code, termination) => resolveResult({ code, signal: termination }));
     },
   );
   // Attach a rejection handler immediately while the stdout stream is consumed.
@@ -129,13 +132,13 @@ export async function exportSnapshot({
         );
       }
     }
-    const { code, signal } = await result;
+    const { code, signal: termination } = await result;
     if (code !== 0)
       throw new Error(
         'Next.js export failed for "' +
           snapshot.name +
           '" (' +
-          (signal ?? code) +
+          (termination ?? code) +
           '). ' +
           stderr.trim(),
       );
