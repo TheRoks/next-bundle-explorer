@@ -68,6 +68,19 @@ try {
   assert(
     insurance.chunks.some((chunk) => chunk.modules.some((m) => m.path.includes('LazyWidget'))),
   );
+  const product = build.routes.find((route) => route.path === '/products/[id]');
+  const legacy = build.routes.find((route) => route.path === '/legacy');
+  assert(product && legacy, 'Mixed App and Pages Router routes must be exported.');
+  assert(
+    product.chunks.some((chunk) =>
+      chunk.modules.some((m) => m.path.includes('LazyWidget') && m.lazy),
+    ),
+    'Dynamic imports must retain lazy evidence on dynamic routes.',
+  );
+  assert(
+    legacy.chunks.some((chunk) => chunk.modules.some((m) => m.path.includes('LazyWidget'))),
+    'Pages Router modules must remain inspectable.',
+  );
   assert.equal((await fetch(url)).status, 200);
   const captureOutput = execFileSync(
     process.execPath,
