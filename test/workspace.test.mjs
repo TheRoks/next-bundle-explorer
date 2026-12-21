@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, rm, symlink } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, rm, symlink, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { discoverApps } from '../dist/src/infrastructure/node/workspace.js';
@@ -64,7 +64,7 @@ test('fingerprints nested package-manager workspaces and records only file cover
   await writeFile(join(workspace, 'pnpm-lock.yaml'), 'lockfileVersion: 9');
   await writeFile(join(app, 'package.json'), '{"name":"web"}');
   await writeFile(join(app, '.env'), 'SECRET=never-store');
-  assert.equal(await workspaceRoot(app, root), workspace);
+  assert.equal(await workspaceRoot(app, root), await realpath(workspace));
   const before = await configurationCoverage(app, root, ['--output'], '16.5.3');
   assert.ok(before.files.includes('workspace/pnpm-lock.yaml'));
   assert.ok(before.files.includes('git/nx.json'));
@@ -99,7 +99,7 @@ test('fingerprints canonical paths consistently through symlinks', async (t) => 
   const canonical = await configurationCoverage(app, root, ['--output'], '16.5.3');
   const linked = await configurationCoverage(join(alias, 'apps/web'), root, ['--output'], '16.5.3');
   assert.deepEqual(linked, canonical);
-  assert.equal(await workspaceRoot(join(alias, 'apps/web'), root), root);
+  assert.equal(await workspaceRoot(join(alias, 'apps/web'), root), await realpath(root));
   assert.ok(linked.files.includes('workspace/pnpm-lock.yaml'));
   await writeFile(join(root, 'pnpm-lock.yaml'), 'lockfileVersion: 10');
   assert.notEqual(
@@ -113,7 +113,6 @@ test('fingerprints canonical paths consistently through symlinks', async (t) => 
 test('Git provenance follows the selected project from another working directory', async (t) => {
   const { projectGit } = await import('../dist/src/infrastructure/node/project-git.js');
   const { execFileSync } = await import('node:child_process');
-  const { realpath } = await import('node:fs/promises');
   const root = await mkdtemp(join(tmpdir(), 'explorer-git-context-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const selected = join(root, 'selected');
