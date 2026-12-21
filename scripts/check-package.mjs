@@ -20,6 +20,7 @@ for (const filename of [
   'CHANGELOG.md',
   'apm.yml',
   'skills/next-bundle-explorer/SKILL.md',
+  'skills/next-bundle-analysis/SKILL.md',
   'dist/bin/next-bundle-explorer.js',
   'dist/ui/index.html',
   'dist/ui/app.js',
@@ -34,6 +35,8 @@ try {
   execFileSync('tar', ['-xzf', archive, '-C', directory]);
   const manifest = JSON.parse(await readFile(join(directory, 'package/package.json'), 'utf8'));
   assert.equal(manifest.name, 'next-bundle-explorer');
+  const apm = await readFile(join(directory, 'package/apm.yml'), 'utf8');
+  assert.ok(apm.includes('version: ' + manifest.version + '\n'), 'APM version must match npm');
   assert.equal(manifest.bin['next-bundle-explorer'], './dist/bin/next-bundle-explorer.js');
   const output = execFileSync(
     process.execPath,
