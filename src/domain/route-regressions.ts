@@ -62,6 +62,6 @@ export function routeRegressions(
           (b.status === 'added' ? 0 : b.status === 'removed' ? 1 : 2) ||
         a.path.localeCompare(b.path),
     ),
-    warnings: compatibility.issues,
+    warnings: [...compatibility.issues, ...compatibility.warnings],
   };
 }

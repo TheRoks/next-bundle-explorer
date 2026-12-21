@@ -3,11 +3,17 @@ import type { Build } from './bundle.js';
 export interface BaselineCompatibility {
   readonly compatible: boolean;
   readonly issues: readonly string[];
+  readonly warnings: readonly string[];
 }
 
-/** Compare recorded provenance before applying a regression budget. */
-export function baselineCompatibility(target: Build, baseline: Build): BaselineCompatibility {
+/** Compare measurement semantics separately from changes to recorded inputs. */
+export function baselineCompatibility(
+  target: Build,
+  baseline: Build,
+  strict = false,
+): BaselineCompatibility {
   const issues: string[] = [];
+  const warnings: string[] = [];
   if (target.format !== baseline.format) issues.push('Analyzer formats differ.');
   const targetVersion = target.capture?.nextVersion ?? target.nextVersion;
   const baselineVersion = baseline.capture?.nextVersion ?? baseline.nextVersion;
@@ -15,9 +21,21 @@ export function baselineCompatibility(target: Build, baseline: Build): BaselineC
   else if (targetVersion !== baselineVersion) issues.push('Next.js versions differ.');
   if (!target.capture || !baseline.capture) issues.push('Capture provenance is unavailable.');
   else {
-    if (target.capture.app !== baseline.capture.app) issues.push('Application names differ.');
-    if (target.capture.configurationFingerprint !== baseline.capture.configurationFingerprint)
-      issues.push('Capture configuration fingerprints differ.');
+    const a = target.capture,
+      b = baseline.capture;
+    if (a.app !== b.app) issues.push('Application names differ.');
+    if (a.provenance && b.provenance && a.provenance.version === b.provenance.version) {
+      if (a.provenance.analyzer !== b.provenance.analyzer) issues.push('Analyzer options differ.');
+      if (a.provenance.configuration !== b.provenance.configuration)
+        warnings.push('Build configuration changed. Review its effect on measurements.');
+      if (a.provenance.dependencies !== b.provenance.dependencies)
+        warnings.push('Dependency or workspace manifests changed. Review the dependency changes.');
+    } else if (a.configurationFingerprint !== b.configurationFingerprint) {
+      issues.push(
+        'Legacy capture fingerprints differ. Capture both builds again for selective comparison.',
+      );
+    }
   }
-  return { compatible: issues.length === 0, issues };
+  if (strict) issues.push(...warnings);
+  return { compatible: issues.length === 0, issues, warnings };
 }

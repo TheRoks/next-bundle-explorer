@@ -1,5 +1,7 @@
 import type { CaptureMetadata } from '../../domain/capture.js';
-import { boolean, record, requiredString, strings } from './json.js';
+import { boolean, isRecord, record, requiredString, strings } from './json.js';
+
+const digest = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{64}$/.test(v);
 
 export const validCaptureId = (id: string) =>
   /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id);
@@ -19,8 +21,32 @@ export function decodeCapture(input: unknown): CaptureMetadata {
   ) {
     throw new Error('Invalid capture metadata.');
   }
+  const provenance = value.provenance;
+  if (
+    provenance !== undefined &&
+    (!isRecord(provenance) ||
+      provenance.version !== 1 ||
+      !digest(provenance.analyzer) ||
+      !digest(provenance.configuration) ||
+      !digest(provenance.dependencies))
+  )
+    throw new Error('Unsupported or invalid capture provenance.');
   return {
     id,
+    ...(isRecord(provenance) &&
+    provenance.version === 1 &&
+    digest(provenance.analyzer) &&
+    digest(provenance.configuration) &&
+    digest(provenance.dependencies)
+      ? {
+          provenance: {
+            version: 1 as const,
+            analyzer: provenance.analyzer,
+            configuration: provenance.configuration,
+            dependencies: provenance.dependencies,
+          },
+        }
+      : {}),
     app: requiredString(value.app, 'application name'),
     createdAt,
     nextVersion: requiredString(value.nextVersion, 'Next.js version'),

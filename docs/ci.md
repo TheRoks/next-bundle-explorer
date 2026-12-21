@@ -102,3 +102,15 @@ unavailable checks has status `mixed`. No checks is reported as unavailable.
 The CLI report exits 1 for any confirmed breach, 2 for unavailable checks
 without a breach, and 0 when all checks pass. The action evaluates the
 individual checks independently of that exit code.
+
+## Provenance and regression checks
+
+Regression checks require matching application identity, Next.js version,
+analyzer format, analyzer options, and complete matching measurement bases.
+Versioned captures also record separate hashes of configuration and dependency
+files. Changes to these files produce review warnings and allow comparisons.
+Use `report --strict-provenance` to require identical hashes. Older captures
+without versioned provenance retain the conservative fingerprint check.
+`--allow-incompatible-baseline` explicitly overrides provenance checks and
+should be used only after reviewing the differences. No environment values are
+recorded. Measurement basis and coverage must still agree.
