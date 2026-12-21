@@ -82,6 +82,10 @@ try {
     await screenshot('load-waterfall', page.locator('#waterfall-view'));
   }
 
+  if (await page.locator('[data-data-view=heatmap]').count()) {
+    await page.locator('[data-data-view=heatmap]').click();
+    await screenshot('diff-heatmap', page.locator('#heatmap-view'));
+  }
   await page.locator('#show-suspects').click();
   await screenshot('suspect-filter', page.locator('#explorer'));
   await page

@@ -157,6 +157,7 @@
           <button data-data-view="modules" aria-pressed="false">Modules</button>
           <button data-data-view="chunks" aria-pressed="false">Chunks</button>
           <button data-data-view="waterfall" aria-pressed="false">Load waterfall</button>
+          <button data-data-view="heatmap" aria-pressed="false">Diff heatmap</button>
         </div>
         <div class="tabs diagnostic-views" role="group" aria-label="Additional diagnostics">
           <span>Diagnostics</span>
@@ -183,6 +184,19 @@
           Sizes are reported attribution for investigation. Actual savings require a new capture
           and, where relevant, a network trace.
         </p>
+      </section>
+      <section class="panel explorer" id="heatmap-view" hidden aria-labelledby="heatmap-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="heatmap-title">Chunk change heatmap</h2>
+            <p id="heatmap-caption"></p>
+          </div>
+        </div>
+        <p class="attribution-note">
+          Select a cell to inspect the chunk. Color intensity reflects absolute change relative to
+          the largest shown. Labels distinguish additions, removals and unavailable matches.
+        </p>
+        <div id="heatmap-cells"></div>
       </section>
       <section class="panel explorer" id="waterfall-view" hidden aria-labelledby="waterfall-title">
         <div class="panel-head">

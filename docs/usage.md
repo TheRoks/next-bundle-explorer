@@ -743,3 +743,12 @@ inspect its chunk. Bar lengths encode the selected size metric on a common
 scale. The lane order is conceptual and does not establish request timing.
 
 ![Load waterfall with evidence lanes](images/load-waterfall.png)
+
+### Compare chunk changes with a heatmap
+
+Enable **Compare builds or routes**, then choose **Diff heatmap**. Cells show
+matched size changes, confirmed additions and removals, and unavailable or
+uncertain matches. Select a cell to inspect it. Changes use the selected size
+metric and describe whole chunks.
+
+![Chunk change heatmap](images/diff-heatmap.png)

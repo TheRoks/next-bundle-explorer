@@ -1669,3 +1669,43 @@ h2 {
     grid-column: 1 / -1;
   }
 }
+
+#heatmap-cells {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 8px;
+  padding: 0 var(--space-5) var(--space-5);
+}
+.heat-cell {
+  min-width: 0;
+  min-height: 65px;
+  padding: 10px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--ink);
+  background: var(--surface-muted);
+  overflow-wrap: anywhere;
+}
+.heat-cell strong,
+.heat-cell small {
+  display: block;
+}
+.heat-cell strong {
+  font: 600 12px var(--mono);
+}
+.heat-cell small {
+  font-size: 11px;
+  margin-top: 5px;
+}
+.heat-increase,
+.heat-added {
+  background: color-mix(in srgb, var(--orange-soft), var(--orange) calc(var(--heat) * 28%));
+}
+.heat-decrease,
+.heat-removed {
+  background: color-mix(in srgb, var(--surface), var(--green) calc(var(--heat) * 24%));
+}
+.heat-unavailable {
+  border-style: dashed;
+}

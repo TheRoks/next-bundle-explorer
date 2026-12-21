@@ -34,6 +34,7 @@ import { dependencyVersions } from '../src/domain/dependency-versions.js';
 import { renderBoundaries } from './components/boundaries.js';
 import { renderVersions } from './components/versions.js';
 import { renderOpportunities } from './components/opportunities.js';
+import { renderHeatmap } from './components/heatmap.js';
 import { renderWaterfall } from './components/waterfall.js';
 import { renderTreemap, treemapGroups } from './components/treemap.js';
 import { renderRoutes } from './components/routes.js';
@@ -135,6 +136,7 @@ function mount(
     | AttributionMode
     | 'chunks'
     | 'waterfall'
+    | 'heatmap'
     | 'routes'
     | 'treemap'
     | 'opportunities'
@@ -144,6 +146,7 @@ function mount(
   let treePackage: string | null = null;
   const renderActiveView = () => {
     $('attribution').hidden =
+      dataView === 'heatmap' ||
       dataView === 'waterfall' ||
       dataView === 'chunks' ||
       dataView === 'routes' ||
@@ -151,6 +154,8 @@ function mount(
       dataView === 'opportunities' ||
       dataView === 'versions' ||
       dataView === 'boundaries';
+    $('heatmap-view').hidden = dataView !== 'heatmap';
+    if (dataView === 'heatmap') renderHeatmap(current, state);
     $('waterfall-view').hidden = dataView !== 'waterfall';
     if (dataView === 'waterfall') renderWaterfall(current, state);
     $('boundaries-view').hidden = dataView !== 'boundaries';
@@ -171,6 +176,7 @@ function mount(
       button.setAttribute('aria-pressed', String(active));
     }
     if (
+      dataView !== 'heatmap' &&
       dataView !== 'waterfall' &&
       dataView !== 'chunks' &&
       dataView !== 'routes' &&
@@ -740,6 +746,7 @@ function mount(
     if (button.hasAttribute('data-close')) button.closest('dialog')?.close();
     const view = choice(
       [
+        'heatmap',
         'waterfall',
         'boundaries',
         'versions',
