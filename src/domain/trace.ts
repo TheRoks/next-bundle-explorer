@@ -5,6 +5,7 @@ export interface TraceProvenance {
   readonly observationMs: number;
   readonly blockedExternalRequests: number;
   readonly policy: 'same-origin-only; service-workers blocked';
+  readonly interaction?: { readonly action: 'click'; readonly observationMs: number };
 }
 
 export interface AttachedTrace extends TraceProvenance {
@@ -12,6 +13,7 @@ export interface AttachedTrace extends TraceProvenance {
   readonly captureId: string;
   readonly assets: readonly string[];
   readonly prefetchAssets?: readonly string[];
+  readonly interactionAssets?: readonly string[];
 }
 
 /** Match common App Router dynamic segments without retaining the concrete URL. */

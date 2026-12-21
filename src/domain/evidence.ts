@@ -7,9 +7,11 @@ export interface RouteEvidence {
   readonly patterns: string;
   readonly observed: readonly string[];
   readonly prefetch?: readonly string[];
+  readonly interaction?: readonly string[];
   readonly absent: readonly string[];
   readonly overrides: Readonly<Record<string, RenderStatus>>;
   readonly matchReport?: EvidenceMatchReport;
+  readonly interactionReport?: EvidenceMatchReport;
   readonly trace?: TraceProvenance;
 }
 export const EMPTY_EVIDENCE: RouteEvidence = {
@@ -24,12 +26,18 @@ export function applyEvidence(route: Route, evidence: RouteEvidence): Route {
   const seen = new Set(evidence.observed);
   const absent = new Set(evidence.absent);
   const prefetched = new Set(evidence.prefetch ?? []);
+  const interaction = new Set(evidence.interaction ?? []);
   return {
     ...route,
     chunks: route.chunks.map((chunk) => ({
       ...chunk,
       observed: chunk.observed || seen.has(assetKey(chunk.file)),
       ...(prefetched.has(assetKey(chunk.file)) ? { prefetched: true } : {}),
+      ...(interaction.has(assetKey(chunk.file)) &&
+      !seen.has(assetKey(chunk.file)) &&
+      !chunk.observed
+        ? { interactionLoaded: true }
+        : {}),
       modules: chunk.modules.map((module) => {
         const override = Object.hasOwn(evidence.overrides, module.path)
           ? evidence.overrides[module.path]

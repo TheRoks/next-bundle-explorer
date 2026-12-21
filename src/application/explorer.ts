@@ -9,6 +9,7 @@ export const FILTERS = [
   'suspect',
   'initial',
   'deferred',
+  'interaction',
   'added',
   'removed',
   'uncertain',

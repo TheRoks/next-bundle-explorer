@@ -22,6 +22,7 @@ const elementTypes = {
   paste: HTMLTextAreaElement,
   observed: HTMLTextAreaElement,
   prefetch: HTMLTextAreaElement,
+  interaction: HTMLTextAreaElement,
   absent: HTMLTextAreaElement,
   'import-dialog': HTMLDialogElement,
   'help-dialog': HTMLDialogElement,

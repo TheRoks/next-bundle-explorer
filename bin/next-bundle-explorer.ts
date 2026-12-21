@@ -77,6 +77,8 @@ Options:
   --scope <scope>       Summary scope: initial or all (default: initial)
   --include-routes      Disclose sanitized route paths in a summary
   --wait <ms>           Observe after DOMContentLoaded (default: 2000, max: 30000)
+  --click <selector>    Click a Playwright selector after the initial window
+  --after-wait <ms>     Observe after the click (default: 2000, max: 30000)
   --source-root <dir>   Source root for editor links (default: project)
   --port <number>       Loopback HTTP port (default: 0, choose a free port)
   --no-open             Print the URL without opening a browser
@@ -112,6 +114,8 @@ async function main() {
       url: { type: 'string' },
       output: { type: 'string' },
       wait: { type: 'string', default: '2000' },
+      click: { type: 'string' },
+      'after-wait': { type: 'string' },
       'source-root': { type: 'string' },
       port: { type: 'string', default: '0' },
       'no-open': { type: 'boolean' },
@@ -180,16 +184,31 @@ async function main() {
       if (!matchesTraceRoute(values.route, url.pathname))
         throw new Error('The trace URL does not match the selected route.');
     }
+    if (
+      values['after-wait'] !== undefined &&
+      (!values.click || !/^\d+$/.test(values['after-wait']))
+    )
+      throw new Error('--after-wait requires --click and a nonnegative integer.');
     const chromium = await resolveChromium(project);
-    const trace = await captureNetwork(url, Number(values.wait), chromium);
+    const trace = await captureNetwork(
+      url,
+      Number(values.wait),
+      chromium,
+      undefined,
+      values.click !== undefined
+        ? { click: values.click, waitMs: Number(values['after-wait'] ?? 2000) }
+        : undefined,
+    );
+    const assets = networkAssets(JSON.stringify(trace));
     if (captureId && values.route) {
       trace.provenance = { ...trace.provenance, captureId, route: values.route };
       await saveAttachedTrace(project, {
         ...trace.provenance,
         schemaVersion: 1,
         captureId,
-        assets: [...networkAssets(JSON.stringify(trace)).initial],
-        prefetchAssets: [...networkAssets(JSON.stringify(trace)).prefetch],
+        assets: [...assets.initial],
+        prefetchAssets: [...assets.prefetch],
+        ...(trace.provenance.interaction ? { interactionAssets: [...assets.interaction] } : {}),
       });
       console.log('Attached local trace: ' + captureId + ' · ' + values.route);
     }

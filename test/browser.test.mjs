@@ -591,3 +591,27 @@ test('chunk comparison exposes added and removed filters and sizes', async (t) =
   await page.locator('[data-filter=removed]').click();
   assert.match(await page.locator('#rows').innerText(), /old.js/);
 });
+
+test('dashboard filters post-interaction chunks without marking them initially observed', async (t) => {
+  const { server, url } = await startServer([createBuild('Interaction', 12000)], 0);
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args: ['--no-sandbox'],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(url);
+  await page.locator('#evidence').click();
+  await page.locator('#interaction').fill('static/chunks/widget.js');
+  await page.locator('#evidence-form button[type=submit]').click();
+  await page.locator('[data-data-view=chunks]').click();
+  await page.locator('[data-filter=interaction]').click();
+  assert.match(await page.locator('#rows').innerText(), /widget.js[\s\S]*After interaction/);
+  assert.doesNotMatch(await page.locator('#suspect-list').innerText(), /Observed eager/);
+  await page.locator('#rows .chunk-link').click();
+  assert.match(await page.locator('#detail-dialog').innerText(), /Requested after interaction/);
+});

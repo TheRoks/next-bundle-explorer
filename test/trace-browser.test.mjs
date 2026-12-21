@@ -78,5 +78,47 @@ test('local trace separates scripts associated with a prefetched Flight response
   assert.deepEqual(networkAssets(JSON.stringify(trace)), {
     initial: ['static/chunks/app.js'],
     prefetch: ['static/chunks/prefetch.js'],
+    interaction: [],
   });
+});
+
+test('click trace separates initial, prefetch and interaction requests without storing the selector', async (t) => {
+  const server = createServer((req, res) => {
+    if (req.url.startsWith('/static/chunks/')) {
+      res.writeHead(200, { 'Content-Type': 'text/javascript' }).end('window.chunkLoaded = true');
+    } else {
+      res
+        .writeHead(200, { 'Content-Type': 'text/html' })
+        .end(
+          '<script src="/static/chunks/app.js"></script><button id="private-selector" onclick="const s=document.createElement(\'script\');s.src=\'/static/chunks/lazy.js?secret=1\';document.head.append(s)">Open</button>',
+        );
+    }
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const driver = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
+    ? {
+        launch: (options) =>
+          chromium.launch({
+            ...options,
+            executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
+            args: ['--no-sandbox'],
+          }),
+      }
+    : chromium;
+  const trace = await captureNetwork(
+    new URL('http://127.0.0.1:' + server.address().port),
+    10,
+    driver,
+    undefined,
+    { click: '#private-selector', waitMs: 200 },
+  );
+  const { networkAssets } = await import('../dist/src/infrastructure/formats/har.js');
+  assert.deepEqual(networkAssets(JSON.stringify(trace)), {
+    initial: ['static/chunks/app.js'],
+    prefetch: [],
+    interaction: ['static/chunks/lazy.js'],
+  });
+  assert.deepEqual(trace.provenance.interaction, { action: 'click', observationMs: 200 });
+  assert.doesNotMatch(JSON.stringify(trace), /private-selector|secret/);
 });

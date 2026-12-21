@@ -66,6 +66,7 @@ export function renderRows(current: Current, state: State) {
             '">' +
             (phase ? phaseLabels[phase] : 'Reference only') +
             '</span>' +
+            (chunk.interactionLoaded ? '<span class="badge async">After interaction</span>' : '') +
             (chunk.prefetched ? '<span class="badge async">Background prefetch</span>' : '') +
             (row.hits.length ? '<span class="badge sus">Suspect</span>' : '') +
             '</td>' +
