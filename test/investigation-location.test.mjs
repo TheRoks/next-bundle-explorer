@@ -15,3 +15,16 @@ test('round trips a local investigation without external URLs', () => {
   assert.deepEqual(decodeLocation(encodeLocation(location)), location);
   assert.equal(decodeLocation('?target=x&route=//x&metric=no&scope=all&view=routes'), null);
 });
+
+test('resolves linked captures outside the initial selection, including same-build comparisons', async () => {
+  const { linkedBuildIds } = await import('../dist/src/application/build-index.js');
+  const index = [
+    { id: 'snapshot-0', name: 'first', capture: { id: 'a' } },
+    { id: 'snapshot-1', name: 'second', capture: { id: 'b' } },
+    { id: 'snapshot-2', name: 'third', capture: { id: 'c' } },
+  ];
+  assert.deepEqual(linkedBuildIds(index, 'b', 'c'), ['snapshot-2', 'snapshot-1']);
+  assert.deepEqual(linkedBuildIds(index, 'b', 'b'), ['snapshot-1']);
+  assert.deepEqual(linkedBuildIds(index, 'snapshot-1'), ['snapshot-1']);
+  assert.equal(linkedBuildIds(index, 'b', 'missing'), null);
+});

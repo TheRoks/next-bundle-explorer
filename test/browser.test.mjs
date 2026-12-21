@@ -797,3 +797,34 @@ test('compares attached scenario observations separately from build estimates', 
   assert.match(await interaction.innerText(), /lazy.js/);
   assert.match(await page.locator('#trace-comparison').innerText(), /Build estimates/);
 });
+
+test('local links load captures outside the initial pair', async (t) => {
+  const builds = ['first', 'second', 'third'].map((name, index) => ({
+    ...createBuild(name, 1000 + index),
+    capture: { id: '00000000-0000-4000-8000-00000000000' + (index + 1) },
+  }));
+  const { server, url } = await startServer(builds, 0);
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args: ['--no-sandbox'],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const query = new URLSearchParams({
+    target: builds[1].capture.id,
+    reference: builds[2].capture.id,
+    route: '/',
+    referenceRoute: '/',
+    metric: 'raw',
+    scope: 'all',
+    view: 'modules',
+  });
+  await page.goto(url + '?' + query);
+  await page.waitForFunction(() => document.querySelector('#target-build')?.value === 'snapshot-1');
+  assert.equal(await page.locator('#baseline-build').inputValue(), 'snapshot-2');
+  assert.equal(await page.locator('#attribution').isVisible(), true);
+});

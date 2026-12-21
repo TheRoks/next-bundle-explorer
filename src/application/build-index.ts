@@ -30,3 +30,17 @@ export function initialBuildIds(
     .filter((entry) => entry.id === last.id || entry.id === baseline?.id)
     .map((entry) => entry.id);
 }
+
+/** Resolve only the graphs requested by a local investigation link. */
+export function linkedBuildIds(
+  index: readonly BuildIndexEntry[],
+  target: string,
+  reference?: string,
+): string[] | null {
+  const find = (value: string) =>
+    index.find((entry) => entry.id === value || entry.capture?.id === value);
+  const targetEntry = find(target);
+  const referenceEntry = reference ? find(reference) : undefined;
+  if (!targetEntry || (reference && !referenceEntry)) return null;
+  return [...new Set([...(referenceEntry ? [referenceEntry.id] : []), targetEntry.id])];
+}

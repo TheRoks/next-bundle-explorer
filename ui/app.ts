@@ -9,7 +9,11 @@ import {
   type Side,
 } from '../src/application/explorer.js';
 import { ExplorerSession } from '../src/application/session.js';
-import { initialBuildIds, type BuildIndexEntry } from '../src/application/build-index.js';
+import {
+  initialBuildIds,
+  linkedBuildIds,
+  type BuildIndexEntry,
+} from '../src/application/build-index.js';
 import { availableMetrics, compareSelections } from '../src/application/read-model.js';
 import { locateModule } from '../src/domain/import-chain.js';
 import { explainAssetMatches, type EvidenceMatchReport } from '../src/domain/evidence.js';
@@ -891,12 +895,14 @@ function mount(
     const linkedReference = session.builds.find(
       (build) => build.capture?.id === location.reference || build.id === location.reference,
     );
-    if (target?.routes.some((route) => route.path === location.route)) {
+    if (location.reference && !linkedReference) {
+      $('load-status').textContent =
+        'This local link refers to a reference capture that is unavailable.';
+    } else if (target?.routes.some((route) => route.path === location.route)) {
       session.selectBuild('target', target.id);
       session.selectRoute('target', location.route);
       if (
         linkedReference &&
-        linkedReference.id !== target.id &&
         location.referenceRoute &&
         linkedReference.routes.some((route) => route.path === location.referenceRoute)
       ) {
@@ -1251,10 +1257,10 @@ try {
   const traces: AttachedTrace[] = [];
   if (Array.isArray(settings.attachedTraces))
     for (const trace of settings.attachedTraces) traces.push(decodeAttachedTrace(trace));
-  const ids = initialBuildIds(
-    index,
-    typeof settings.reference === 'string' ? settings.reference : null,
-  );
+  const linked = decodeLocation(window.location.search);
+  const ids =
+    (linked ? linkedBuildIds(index, linked.target, linked.reference) : null) ??
+    initialBuildIds(index, typeof settings.reference === 'string' ? settings.reference : null);
   const builds = await Promise.all(
     ids.map(async (id) => {
       const buildResponse = await fetch('/api/builds/' + encodeURIComponent(id), {
