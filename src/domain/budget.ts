@@ -18,6 +18,7 @@ export interface BudgetCheck {
   readonly reason: string;
 }
 export interface BudgetResult {
+  readonly routeId: string;
   readonly rule: BudgetRule;
   readonly status: BudgetStatus;
   readonly targetBytes: number | null;
@@ -63,6 +64,11 @@ export function evaluateBudgets(
   strictProvenance = false,
 ): BudgetReport {
   const compatibility = baseline ? baselineCompatibility(target, baseline, strictProvenance) : null;
+  const routeIds = new Map(
+    [...new Set(rules.map((rule) => rule.route))]
+      .toSorted()
+      .map((route, index) => [route, 'B' + String(index + 1).padStart(3, '0')]),
+  );
   const results = rules.map((rule): BudgetResult => {
     const targetRoute = target.routes.find((route) => route.path === rule.route);
     const baselineRoute = baseline?.routes.find((route) => route.path === rule.route);
@@ -107,6 +113,7 @@ export function evaluateBudgets(
         : 'pass';
     return {
       rule,
+      routeId: routeIds.get(rule.route) ?? 'Unknown',
       status,
       targetBytes,
       baselineBytes,

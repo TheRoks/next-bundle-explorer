@@ -29,5 +29,6 @@ jobs:
           github-token: ${{ github.token }}
       - name: Update bundle comment
         env:
+          EXPLORER_DISCLOSE_ROUTES: ${{ vars.EXPLORER_DISCLOSE_ROUTES }}
           GH_TOKEN: ${{ github.token }}
         run: node scripts/post-pr-comment.mjs "$RUNNER_TEMP/bundle-results/bundle-budget-results.json"

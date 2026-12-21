@@ -114,3 +114,15 @@ without versioned provenance retain the conservative fingerprint check.
 `--allow-incompatible-baseline` explicitly overrides provenance checks and
 should be used only after reviewing the differences. No environment values are
 recorded. Measurement basis and coverage must still agree.
+
+## Route identifiers in pull requests
+
+Budget results use `B001`-style identifiers, assigned by sorting the distinct
+paths in the budget file. The same IDs appear in the summary, JSON and trusted
+comment. Reordering rules leaves IDs unchanged. Adding or removing a path can
+renumber subsequent paths. Use the local budget file to resolve an ID.
+
+The trusted publisher hides route names by default. In a private repository,
+review the disclosure risk before setting the repository variable
+`EXPLORER_DISCLOSE_ROUTES=true`. The publisher accepts only bounded, safe
+route characters and omits invalid paths. Source module names remain excluded.

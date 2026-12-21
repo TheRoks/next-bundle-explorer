@@ -58,6 +58,7 @@ test('trusted comment rendering ignores untrusted route names and rejects invali
   const report = {
     results: [
       {
+        routeId: 'B001',
         rule: { route: '@malicious' },
         checks: [{ kind: 'absolute', status: 'exceeded', actual: 2000, limit: 1000 }],
       },
@@ -123,5 +124,25 @@ test('independent policies preserve mixed results and never pass empty checks', 
   assert.match(
     await readFile(join(dir, 'summary'), 'utf8'),
     /Passed: 1 · Exceeded: 1 · Unavailable: 1/,
+  );
+});
+
+test('trusted comments only disclose explicitly allowed, safe route paths', async () => {
+  const { commentFromBudget } = await import('../scripts/post-pr-comment.mjs');
+  const result = {
+    routeId: 'B004',
+    rule: { route: '/products/[id]' },
+    checks: [{ kind: 'absolute', status: 'pass', actual: 10, limit: 20 }],
+  };
+  assert.doesNotMatch(commentFromBudget({ results: [result] }, 'https://example.com'), /products/);
+  assert.match(commentFromBudget({ results: [result] }, 'https://example.com', true), /products/);
+  result.rule.route = '/bad\n@everyone';
+  assert.doesNotMatch(
+    commentFromBudget({ results: [result] }, 'https://example.com', true),
+    /everyone/,
+  );
+  assert.throws(
+    () => commentFromBudget({ results: [{ ...result, routeId: '<script>' }] }, ''),
+    /identifier/,
   );
 });

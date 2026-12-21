@@ -38,6 +38,7 @@ export function redactedReport(
     ]),
   ].toSorted();
   const ids = new Map(paths.map((path, index) => [path, 'R' + String(index + 1).padStart(3, '0')]));
+  for (const result of options.budgets?.results ?? []) ids.set(result.rule.route, result.routeId);
   const name = (path: string) =>
     (ids.get(path) ?? 'Unknown route') + (options.includeRoutes ? ' ' + safeRoute(path) : '');
   const { metric, scope } = options;
