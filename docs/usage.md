@@ -870,3 +870,14 @@ pnpm exec next-bundle-explorer budget init --baseline <capture-id> --increase-pe
 The allowance is rounded up from the baseline size. Routes without a complete,
 comparable baseline are skipped. Fixed and percentage allowances cannot be
 combined. Review generated limits before committing them.
+
+### Investigate a shared regression
+
+Select a reference in **Compare builds or routes**, then open **Routes**. The
+regression starting point ranks the largest comparable page increase and its
+matched output chunks. Shared output increases list how many pages contain the
+same chunk pair. Count each shared chunk once. Route totals overlap and cannot
+be added together. Added or uncertain chunks remain available in Chunks.
+
+PR summaries include anonymized shared-output leads. Route names remain
+redacted unless you explicitly enable route disclosure.

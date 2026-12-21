@@ -1,6 +1,7 @@
 import type { Build, Metric, Scope } from '../domain/bundle.js';
 import type { BudgetReport } from '../domain/budget.js';
 import { opportunities } from '../domain/opportunities.js';
+import { regressionInvestigation } from '../domain/shared-regressions.js';
 import { routeRegressions } from '../domain/route-regressions.js';
 import { routeCoverage } from '../domain/route-coverage.js';
 
@@ -69,6 +70,32 @@ export function redactedReport(
     lines.push('Route identifiers are anonymized. Source names and paths are excluded.', '');
   if (reference) {
     const comparison = routeRegressions(reference, current, metric, scope);
+    const investigation = regressionInvestigation(reference, current, metric, scope);
+    lines.push('## Regression starting point', '');
+    if (investigation.largestRoute)
+      lines.push(
+        'Largest comparable page increase · ' +
+          name(investigation.largestRoute.path) +
+          ' · ' +
+          delta(investigation.largestRoute.delta) +
+          '.',
+        '',
+      );
+    else lines.push('No positive change among comparable page routes.', '');
+    if (investigation.shared.length) {
+      lines.push('Shared matched output increases · each chunk counted once.', '');
+      for (const [index, chunk] of investigation.shared.slice(0, 5).entries())
+        lines.push(
+          '- Shared output ' +
+            (index + 1) +
+            ' · ' +
+            delta(chunk.delta) +
+            ' · ' +
+            chunk.routes.length +
+            ' routes',
+        );
+      lines.push('');
+    }
     lines.push('## Route changes', '');
     if (comparison.warnings.length)
       lines.push(

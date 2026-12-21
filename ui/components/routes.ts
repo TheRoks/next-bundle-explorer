@@ -1,4 +1,5 @@
 import { routeOverview } from '../../src/domain/route-overview.js';
+import { regressionInvestigation } from '../../src/domain/shared-regressions.js';
 import { routeRegressions } from '../../src/domain/route-regressions.js';
 import type { Current, State } from '../../src/application/explorer.js';
 import { $ } from '../dom.js';
@@ -14,6 +15,58 @@ export function renderRoutes(current: Current, state: State, query: string): voi
       state.metric,
       state.scope,
     );
+    const investigation = regressionInvestigation(
+      current.baseline.build,
+      current.target.build,
+      state.metric,
+      state.scope,
+    );
+    const summary = $('routes-investigation');
+    summary.hidden = false;
+    const largest = investigation.largestRoute;
+    summary.innerHTML =
+      '<h3>Regression starting point</h3>' +
+      (largest
+        ? '<p>Largest comparable page increase <button class="chunk-link" data-route="' +
+          escape(largest.path) +
+          '">' +
+          escape(largest.path) +
+          '</button> <strong>' +
+          signed(largest.delta) +
+          '</strong></p>'
+        : '<p>No positive change among comparable page routes.</p>') +
+      (investigation.routeContributors.length
+        ? '<p>Largest route · matched output increases</p><ul>' +
+          investigation.routeContributors
+            .map(
+              (chunk) =>
+                '<li><code>' +
+                escape(chunk.afterFile) +
+                '</code> <strong>' +
+                signed(chunk.delta) +
+                '</strong></li>',
+            )
+            .join('') +
+          '</ul>'
+        : '') +
+      (investigation.shared.length
+        ? '<p>Shared output increases across comparable pages</p><ul>' +
+          investigation.shared
+            .slice(0, 5)
+            .map(
+              (chunk) =>
+                '<li><code>' +
+                escape(chunk.afterFile) +
+                '</code> <strong>' +
+                signed(chunk.delta) +
+                '</strong> · ' +
+                chunk.routes.length +
+                ' routes</li>',
+            )
+            .join('') +
+          '</ul>'
+        : '<p>No shared, matched chunk increase could be established.</p>') +
+      '<p class="attribution-note">Chunk changes are measured per output. Route totals overlap and must not be added.</p>';
     const routes = overview.routes.filter((route) => match(route.path));
     $('routes-caption').textContent =
       metricLabels[state.metric] +
@@ -63,6 +116,7 @@ export function renderRoutes(current: Current, state: State, query: string): voi
     return;
   }
   $('routes-warning').hidden = true;
+  $('routes-investigation').hidden = true;
   head.innerHTML =
     '<tr><th>ROUTE</th><th class="num">CLIENT SIZE</th><th class="num">SHARED SIZE</th><th class="num">SHARED CHUNKS</th></tr>';
   const all = routeOverview(current.target.build, state.metric, state.scope);
