@@ -45,6 +45,7 @@ test('Flight references separate associated chunks without overriding parser evi
   assert.deepEqual(networkAssets(har), {
     initial: ['static/chunks/shared.js', 'static/chunks/app.js'],
     prefetch: ['static/chunks/prefetch.js'],
+    interaction: [],
   });
   assert.deepEqual(observedAssets(har), ['static/chunks/shared.js', 'static/chunks/app.js']);
 });

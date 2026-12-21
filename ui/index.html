@@ -311,6 +311,7 @@
           <div class="tabs" aria-label="Filter chunks by phase">
             <button data-filter="all" class="active" aria-pressed="true">All chunks</button>
             <button data-filter="initial" aria-pressed="false">Initial</button>
+            <button data-filter="interaction" aria-pressed="false">After interaction</button>
             <button data-filter="deferred" aria-pressed="false">Other phases</button>
             <button data-filter="suspect" aria-pressed="false">Suspects</button>
             <button data-filter="added" class="compare-column" aria-pressed="false" hidden>
@@ -457,6 +458,18 @@
           ></textarea>
           <small>Prefetched chunks are excluded from observed initial requests.</small>
         </label>
+        <label class="field"
+          >Loaded after interaction
+          <textarea
+            id="interaction"
+            rows="2"
+            placeholder="Optional chunk paths observed after a click"
+          ></textarea>
+          <small
+            >These requests are shown separately and do not count as initial observations.</small
+          >
+        </label>
+        <div id="interaction-match-preview" class="match-preview" role="status"></div>
         <div>
           <button type="button" class="button" id="use-attached-trace" hidden>
             Use attached trace

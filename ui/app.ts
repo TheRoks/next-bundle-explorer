@@ -40,8 +40,12 @@ import { renderSuspects } from './components/suspects.js';
 import { renderDetail, renderModules } from './components/inspector.js';
 import { importChainContents } from './components/import-chain.js';
 
-const showMatchReport = (report: EvidenceMatchReport | null, error = '') => {
-  const preview = $('evidence-match-preview');
+const showMatchReport = (
+  report: EvidenceMatchReport | null,
+  error = '',
+  target = 'evidence-match-preview',
+) => {
+  const preview = $(target);
   preview.replaceChildren();
   if (error) {
     preview.textContent = error;
@@ -235,7 +239,11 @@ function mount(
         report.ambiguous +
         ' ambiguous · ' +
         (selected.target.saved.prefetch?.length ?? 0) +
-        ' background prefetches';
+        ' background prefetches · ' +
+        (selected.target.saved.interactionReport?.matched ?? 0) +
+        ' matched after interaction · ' +
+        (selected.target.saved.interactionReport?.unmatched ?? 0) +
+        ' unmatched after interaction';
     $('context').innerHTML =
       '<span class="context-tag">LOCAL SNAPSHOTS</span><span>' +
       escape(
@@ -421,7 +429,18 @@ function mount(
   });
   let editedObserved = false;
   let editedPrefetch = false;
+  let editedInteraction = false;
   let selectedTrace: AttachedTrace | undefined;
+  $('interaction').addEventListener('input', () => {
+    editedInteraction = true;
+    selectedTrace = undefined;
+    $('trace-provenance').textContent = 'Requests edited manually.';
+    showMatchReport(
+      explainAssetMatches(current.target.route, nonEmptyLines($('interaction').value)),
+      '',
+      'interaction-match-preview',
+    );
+  });
   $('prefetch').addEventListener('input', () => {
     editedPrefetch = true;
     selectedTrace = undefined;
@@ -445,8 +464,10 @@ function mount(
     $('patterns').value = saved.patterns;
     $('observed').value = saved.observed.join('\n');
     $('prefetch').value = (saved.prefetch ?? []).join('\n');
+    $('interaction').value = (saved.interaction ?? []).join('\n');
     editedObserved = false;
     editedPrefetch = false;
+    editedInteraction = false;
     selectedTrace = undefined;
     const trace = attachedTraces.find(
       (item) => item.captureId === build.capture?.id && item.route === route.path,
@@ -462,9 +483,13 @@ function mount(
           ? ' · ' +
             provenance.blockedExternalRequests +
             ' external requests blocked; results may be unrepresentative.'
+          : '') +
+        (provenance.interaction
+          ? ' · click window ' + provenance.interaction.observationMs + ' ms'
           : '')
       : '';
     showMatchReport(saved.matchReport ?? null);
+    showMatchReport(saved.interactionReport ?? null, '', 'interaction-match-preview');
     $('absent').value = saved.absent.join('\n');
     $('evidence-error').textContent = '';
     $('evidence-dialog').showModal();
@@ -477,9 +502,16 @@ function mount(
     if (!selectedTrace) return;
     $('observed').value = selectedTrace.assets.join('\n');
     $('prefetch').value = (selectedTrace.prefetchAssets ?? []).join('\n');
+    $('interaction').value = (selectedTrace.interactionAssets ?? []).join('\n');
     editedObserved = true;
     editedPrefetch = true;
+    editedInteraction = true;
     showMatchReport(explainAssetMatches(route, selectedTrace.assets));
+    showMatchReport(
+      explainAssetMatches(route, selectedTrace.interactionAssets ?? []),
+      '',
+      'interaction-match-preview',
+    );
   });
   $('evidence-form').addEventListener('submit', (event) => {
     event.preventDefault();
@@ -494,7 +526,16 @@ function mount(
         ...network.prefetch,
         ...nonEmptyLines($('prefetch').value),
       ]).matches.flatMap((match) => (match.asset ? [match.asset] : []));
+      const interactionReport = explainAssetMatches(selection.route, [
+        ...network.interaction,
+        ...nonEmptyLines($('interaction').value),
+      ]);
+      const interaction = interactionReport.matches.flatMap((match) =>
+        match.asset ? [match.asset] : [],
+      );
       session.saveEvidence(selection, {
+        interaction: unique(interaction),
+        interactionReport,
         prefetch: unique(prefetch),
         patterns: $('patterns').value.trim(),
         observed: unique(report.matches.flatMap((match) => (match.asset ? [match.asset] : []))),
@@ -503,7 +544,7 @@ function mount(
         overrides: selection.saved.overrides,
         ...(selectedTrace
           ? { trace: selectedTrace }
-          : !editedObserved && !editedPrefetch && selection.saved.trace
+          : !editedObserved && !editedPrefetch && !editedInteraction && selection.saved.trace
             ? { trace: selection.saved.trace }
             : {}),
       });
@@ -522,6 +563,12 @@ function mount(
       route: route.path,
       matchedAssets: saved.observed,
       prefetchAssets: saved.prefetch ?? [],
+      interactionAssets: saved.interaction ?? [],
+      interactionCounts: {
+        matched: saved.interactionReport?.matched ?? 0,
+        unmatched: saved.interactionReport?.unmatched ?? 0,
+        ambiguous: saved.interactionReport?.ambiguous ?? 0,
+      },
       counts: {
         matched: saved.matchReport.matched,
         unmatched: saved.matchReport.unmatched,

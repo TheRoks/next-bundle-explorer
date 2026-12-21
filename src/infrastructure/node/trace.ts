@@ -8,7 +8,7 @@ import { flightScripts, isPrefetchRequest } from '../../domain/prefetch.js';
 export interface TraceEntry {
   readonly request: { readonly url: string };
   readonly response: { readonly status: number };
-  readonly _bundleExplorerPhase?: 'prefetch';
+  readonly _bundleExplorerPhase?: 'prefetch' | 'interaction';
   readonly _initiator?: { readonly type: 'parser' };
 }
 
@@ -54,9 +54,20 @@ export async function captureNetwork(
   waitMs: number,
   chromium: BrowserType,
   executablePath?: string,
+  interaction?: { readonly click: string; readonly waitMs: number },
 ): Promise<{ log: { entries: TraceEntry[] }; provenance: TraceProvenance }> {
   if (!Number.isInteger(waitMs) || waitMs < 0 || waitMs > 30000)
     throw new Error('Trace wait must be an integer from 0 to 30000 milliseconds.');
+  if (
+    interaction &&
+    (!interaction.click.trim() ||
+      !Number.isInteger(interaction.waitMs) ||
+      interaction.waitMs < 0 ||
+      interaction.waitMs > 30000)
+  )
+    throw new Error(
+      'Interaction requires a nonempty click selector and a wait from 0 to 30000 ms.',
+    );
   const browser = await chromium.launch(executablePath ? { executablePath } : {});
   try {
     const context = await browser.newContext({ serviceWorkers: 'block' });
@@ -67,7 +78,15 @@ export async function captureNetwork(
       return route.abort();
     });
     const page = await context.newPage();
-    const scripts: { entry: TraceEntry; explicit: boolean; parser: boolean }[] = [];
+    let stage: 'initial' | 'interaction' = 'initial';
+    const stages = new WeakMap<object, 'initial' | 'interaction'>();
+    page.on('request', (request) => stages.set(request, stage));
+    const scripts: {
+      entry: TraceEntry;
+      explicit: boolean;
+      parser: boolean;
+      stage: 'initial' | 'interaction';
+    }[] = [];
     const prefetched = new Set<string>();
     const pending: Promise<void>[] = [];
     const session = await context.newCDPSession(page);
@@ -100,16 +119,32 @@ export async function captureNetwork(
         entry: { request: { url: asset.pathname }, response: { status: response.status() } },
         explicit: isPrefetchRequest(headers),
         parser: initiators.get(response.url()) === 'parser',
+        stage: stages.get(request) ?? 'initial',
       });
     });
     const response = await page.goto(url.href, { waitUntil: 'domcontentloaded', timeout: 30000 });
     if (!response || !response.ok())
       throw new Error('The local page did not return a successful response.');
     await page.waitForTimeout(waitMs);
+    if (interaction) {
+      stage = 'interaction';
+      try {
+        await page.locator(interaction.click).click({ timeout: 10000 });
+      } catch {
+        throw new Error(
+          'The requested interaction could not be completed. Check the --click selector.',
+        );
+      }
+      await page.waitForTimeout(interaction.waitMs);
+    }
     await Promise.all(pending);
-    const entries = scripts.map(({ entry, explicit, parser }): TraceEntry => {
-      if (explicit || (!parser && prefetched.has(assetKey(entry.request.url))))
+    const entries = scripts.map(({ entry, explicit, parser, stage: requestStage }): TraceEntry => {
+      if (
+        explicit ||
+        (requestStage === 'initial' && !parser && prefetched.has(assetKey(entry.request.url)))
+      )
         return { ...entry, _bundleExplorerPhase: 'prefetch' };
+      if (requestStage === 'interaction') return { ...entry, _bundleExplorerPhase: 'interaction' };
       return parser ? { ...entry, _initiator: { type: 'parser' } } : entry;
     });
     await context.close();
@@ -121,6 +156,9 @@ export async function captureNetwork(
         observationMs: waitMs,
         blockedExternalRequests,
         policy: 'same-origin-only; service-workers blocked',
+        ...(interaction
+          ? { interaction: { action: 'click' as const, observationMs: interaction.waitMs } }
+          : {}),
       },
     };
   } finally {

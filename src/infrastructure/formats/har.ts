@@ -16,12 +16,13 @@ export interface NetworkAssets {
   readonly initial: readonly string[];
   /** Explicit prefetches or scripts associated with a prefetched Flight response. */
   readonly prefetch: readonly string[];
+  readonly interaction: readonly string[];
 }
 
 /** Import only successful requests. Keep prefetch evidence separate from initial requests. */
 export function networkAssets(text: string): NetworkAssets {
   if (!text.trim().startsWith('{'))
-    return { initial: nonEmptyLines(text).map(assetKey), prefetch: [] };
+    return { initial: nonEmptyLines(text).map(assetKey), prefetch: [], interaction: [] };
   let input: unknown;
   try {
     input = parseJson(text);
@@ -63,15 +64,25 @@ export function networkAssets(text: string): NetworkAssets {
   });
   const initial: string[] = [];
   const prefetch: string[] = [];
+  const interaction: string[] = [];
   for (const entry of entries) {
     if (!isScript(entry.key)) continue;
-    if (entry.explicit || (!entry.parser && prefetchReferences.has(entry.key)))
+    if (
+      entry.explicit ||
+      (entry.phase !== 'interaction' && !entry.parser && prefetchReferences.has(entry.key))
+    )
       prefetch.push(entry.key);
+    else if (entry.phase === 'interaction') interaction.push(entry.key);
     else initial.push(entry.key);
   }
   // An independently observed initial request takes precedence over a later prefetch.
   const seen = new Set(initial);
-  return { initial: unique(initial), prefetch: unique(prefetch).filter((key) => !seen.has(key)) };
+  const background = new Set(prefetch);
+  return {
+    initial: unique(initial),
+    prefetch: unique(prefetch).filter((key) => !seen.has(key)),
+    interaction: unique(interaction).filter((key) => !seen.has(key) && !background.has(key)),
+  };
 }
 
 export function observedAssets(text: string): string[] {

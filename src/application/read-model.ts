@@ -80,6 +80,7 @@ export function filterRows(
     if (['added', 'removed', 'uncertain'].includes(state.filter) && row.change !== state.filter)
       return false;
     if (state.filter === 'suspect' && !row.hits.length) return false;
+    if (state.filter === 'interaction' && !row.target?.interactionLoaded) return false;
     if (state.filter === 'initial' && !(row.target && firstLoad(row.target))) return false;
     if (state.filter === 'deferred' && !(row.target && !firstLoad(row.target))) return false;
     return (

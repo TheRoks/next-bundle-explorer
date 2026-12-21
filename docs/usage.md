@@ -539,6 +539,21 @@ pnpm exec next-bundle-explorer serve --capture <id>
 
 Open **Route evidence** and select **Use attached trace**. The attachment is stored locally with the capture and contains initial and background-prefetch script paths, the observation window and the blocked-request count. External requests and service workers are blocked, which can make the observation unrepresentative. Query strings, headers and response bodies are not stored. Add `--output trace.json` for a separate sanitized HAR-like file.
 
+### Compare navigation with an interaction
+
+Record a cold navigation followed by an explicit click on a safe local page.
+
+```bash
+pnpm exec next-bundle-explorer trace --url http://localhost:3000/products/123 \
+  --capture <id> --route '/products/[id]' --click '[data-testid="open-gallery"]' \
+  --wait 2000 --after-wait 2000
+pnpm exec next-bundle-explorer serve --capture <id>
+```
+
+Open **Route evidence**, choose **Use attached trace**, and apply it. In Chunks, select **After interaction** to inspect the later requests alongside their sizes and modules. The initial and background-prefetch evidence remains separate. The dialog also lists unmatched or ambiguous interaction requests when the route graph cannot identify them. You can also paste a trace produced with `--output` or enter verified later chunk paths manually.
+
+The click is executed in a fresh local browser and can change application state. Choose a safe interaction. The selector and query strings are not saved. Requests in the post-click window are time-correlated with the click and may include unrelated asynchronous work; repeat the trace to verify causality. Previously cached or preloaded chunks will not appear as new requests.
+
 ### Diagnose setup
 
 ```bash

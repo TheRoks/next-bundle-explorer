@@ -32,6 +32,8 @@ export interface Chunk {
   readonly observed: boolean;
   /** Associated with background route prefetch in a browser trace. */
   readonly prefetched?: boolean;
+  /** Requested during the explicit interaction window. */
+  readonly interactionLoaded?: boolean;
   readonly sizes: Readonly<Record<Metric, ByteSize>>;
   readonly modules: readonly ModuleInfo[];
   readonly loaders: readonly string[];
