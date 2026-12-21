@@ -26,6 +26,7 @@ import {
   localTraceUrl,
   resolveChromium,
 } from '../src/infrastructure/node/trace.js';
+import { runVerifiedBuild, verifiedCapture } from '../src/infrastructure/node/build-receipt.js';
 import { createSnapshotSource } from '../src/infrastructure/node/next.js';
 import { fetchBaseline } from '../src/infrastructure/node/baseline-artifact.js';
 import { exportCapture, importCapture } from '../src/infrastructure/node/portable-capture.js';
@@ -56,6 +57,7 @@ Usage:
   next-bundle-explorer capture import <file>
   next-bundle-explorer capture fetch --repo <owner/repo> --run <id> --commit <sha> --workflow <file>
   next-bundle-explorer trace --url <local-url> [--output <file>] [--capture <id> --route <path>]
+  next-bundle-explorer build run [--profile <label>] [--dist-dir <dir>]
   next-bundle-explorer ci init --app <path> --budget <file> --revision <sha> [--dry-run]
   next-bundle-explorer budget init [--capture <id>] [--max-increase <bytes>] [--output <file>]
   next-bundle-explorer report --budget <file> [--capture <id>] [--baseline <id>]
@@ -77,6 +79,7 @@ Options:
   --snapshot <name>     Select a snapshot; repeat for comparison, oldest first
   --capture <id>        Select a durable capture; repeat, oldest first
   --require-matching-build Skip file-based sizes unless using --build
+  --from-build          Verify and reuse a build run receipt
   --build               Run next build --analyze to link sizes to the same production build
   --capture-only        Capture without opening or serving the dashboard (analyze only)
   --label <text>        Label and retain a new capture (analyze only)
@@ -123,6 +126,8 @@ async function main() {
       capture: { type: 'string', multiple: true, default: [] },
       'capture-only': { type: 'boolean' },
       build: { type: 'boolean' },
+      'from-build': { type: 'boolean' },
+      profile: { type: 'string' },
       app: { type: 'string' },
       revision: { type: 'string' },
       'dry-run': { type: 'boolean' },
@@ -172,7 +177,7 @@ async function main() {
   const command = positionals[0] ?? 'serve';
   if (
     !isCommand(command) ||
-    (!['reference', 'capture', 'history', 'budget', 'ci'].includes(command) &&
+    (!['reference', 'capture', 'history', 'budget', 'ci', 'build'].includes(command) &&
       positionals.length > 1)
   )
     throw new Error('Unknown command or extra argument. Use --help.');
@@ -195,6 +200,13 @@ async function main() {
   if (config.budget && supported.includes('budget') && !provided.has('budget'))
     values.budget = config.budget;
 
+  if (command === 'build') {
+    if (positionals.length !== 2 || positionals[1] !== 'run')
+      throw new Error('Expected build run.');
+    const receipt = await runVerifiedBuild(project, values['dist-dir'], values.profile);
+    console.log('Verified build receipt: ' + receipt.snapshot);
+    return;
+  }
   if (command === 'ci') {
     if (
       positionals.length !== 2 ||
@@ -614,14 +626,18 @@ async function main() {
   if (values['default-route'] && !values['default-route'].startsWith('/'))
     throw new Error('Default route must start with /.');
   if (command === 'analyze') {
+    if (values['from-build'] && values.build)
+      throw new Error('--from-build and --build cannot be combined.');
     console.log('Capturing current application with Next.js analyze…');
     const result = await captureBuild(
-      nativeCapture(
-        project,
-        values['dist-dir'],
-        values.build ?? false,
-        values['require-matching-build'] ?? false,
-      ),
+      values['from-build']
+        ? verifiedCapture(project, values['dist-dir'])
+        : nativeCapture(
+            project,
+            values['dist-dir'],
+            values.build ?? false,
+            values['require-matching-build'] ?? false,
+          ),
       history,
       values.label,
     );
