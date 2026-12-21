@@ -65,6 +65,8 @@ Build-listed and render-dependent output groups are evidence, not proof of initi
 
 The CLI binds only to `127.0.0.1`, serves its packaged UI and selected normalized snapshots, and checks the request origin and host. It makes no external network requests. Browser imports and annotations live in the current page; reload clears them. Managed captures and explicitly attached local traces remain on disk.
 
+See the [upgrade guide](docs/upgrading.md) for capture compatibility and pnpm release-age policies.
+
 ## Development
 
 ```sh
