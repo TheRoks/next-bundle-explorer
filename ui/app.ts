@@ -48,6 +48,12 @@ import { renderRows } from './components/chunks.js';
 import { renderSuspects } from './components/suspects.js';
 import { renderDetail, renderModules } from './components/inspector.js';
 import { importChainContents } from './components/import-chain.js';
+import {
+  investigationLead,
+  investigationBrief,
+  type InvestigationLead,
+} from '../src/domain/investigation.js';
+import { renderInvestigation } from './components/investigation.js';
 
 const showMatchReport = (
   report: EvidenceMatchReport | null,
@@ -159,6 +165,7 @@ function mount(
     if (theme === 'system') applyTheme(theme);
   });
   let current: Current;
+  let lead: InvestigationLead;
   let inspector: Inspector | undefined;
   let inspectorTrigger: HTMLElement | null = null;
   let files: File[] = [];
@@ -495,19 +502,16 @@ function mount(
     renderStats(current, state);
     renderChart(current, state);
     renderSuspects(current);
-    const top = current.ranked[0];
-    $('next-action-description').textContent = top
-      ? top.strength === 3
-        ? 'Observed · Review ' + (top.module.component || top.module.path) + ' and its importers.'
-        : 'Unverified · Check initial requests and rendered components for ' +
-          (top.module.component || top.module.path) +
-          '.'
-      : 'Inferred · Review the largest package contributors for this route.';
-    $('next-action').textContent = top
-      ? top.strength === 3
-        ? 'Inspect import'
-        : 'Add route evidence'
-      : 'Inspect packages';
+    lead = investigationLead(
+      selected.target.route,
+      current.ranked,
+      selected.target.build,
+      selected.baseline?.build ?? null,
+      state.metric,
+      state.scope,
+      activePairs(),
+    );
+    renderInvestigation(lead);
     renderActiveView();
   };
   const repage = () => {
@@ -860,16 +864,43 @@ function mount(
     document.querySelector<HTMLElement>('[data-filter="suspect"]')?.focus({ preventScroll: true });
   });
   $('next-action').addEventListener('click', () => {
-    const top = current.ranked[0];
-    if (!top) {
+    if (lead.kind === 'regression') {
+      session.selectRoute('target', lead.route);
+      dataView = 'routes';
+      refresh(true);
+      $('routes-view').scrollIntoView({ block: 'start' });
+    } else if (lead.kind === 'eager' && lead.module) {
+      const row = current.rows.find((item) => item.target?.file === lead.chunk);
+      if (row) {
+        openDetail(row.index, 'target', lead.module);
+        const chain = $('detail-modules').querySelector<HTMLDetailsElement>(
+          '.detail-module[open] .import-chain',
+        );
+        if (chain) chain.open = true;
+      }
+    } else if (lead.kind === 'unverified') {
+      $('evidence').click();
+    } else {
       dataView = 'packages';
       renderActiveView();
       $('attribution-title').scrollIntoView({ block: 'start' });
-    } else if (top.strength === 3) {
-      openDetail(top.row.index, 'target', top.module.path);
-    } else {
-      $('evidence').click();
     }
+  });
+  $('copy-investigation').addEventListener('click', () => {
+    const brief = investigationBrief(lead);
+    const status = $('investigation-status');
+    if (!navigator.clipboard) {
+      window.prompt('Copy investigation brief', brief);
+      return;
+    }
+    void navigator.clipboard.writeText(brief).then(
+      () => {
+        status.textContent = 'Brief copied';
+      },
+      () => {
+        window.prompt('Copy investigation brief', brief);
+      },
+    );
   });
   document.addEventListener('click', (event) => {
     const button =
