@@ -116,3 +116,26 @@ test('validates options per command and emits valid JSON for empty history', asy
   const help = await run(process.execPath, [cli, 'history', '--help']);
   assert.match(help.stdout, /history.*Options: --project, --json/s);
 });
+
+test('doctor reports actionable failures as JSON without modifying the project', async (t) => {
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+  const { mkdtemp, readdir, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const project = await mkdtemp(join(tmpdir(), 'explorer-doctor-'));
+  t.after(() => rm(project, { recursive: true, force: true }));
+  const run = promisify(execFile);
+  const command = 'dist/bin/next-bundle-explorer.js';
+  await assert.rejects(
+    run(process.execPath, [command, 'doctor', '--project', project, '--json']),
+    (error) => {
+      const { checks } = JSON.parse(error.stdout);
+      return (
+        error.code === 1 &&
+        checks.some((check) => check.stage === 'next' && check.status === 'error' && check.recovery)
+      );
+    },
+  );
+  assert.deepEqual(await readdir(project), []);
+});

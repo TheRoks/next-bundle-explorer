@@ -55,7 +55,16 @@ No configuration changes or production instrumentation are needed. The explorer 
 
 ## 2. Capture or select builds
 
-Capture a baseline using the native Next.js analyzer from your application directory:
+From your application directory, capture and inspect the current build:
+
+```sh
+pnpm exec next-bundle-explorer analyze
+pnpm exec next-bundle-explorer reference set
+```
+
+After making a change, run `analyze` again and select **Compare builds or routes**. Managed captures remain in the local, gitignored `.bundle-explorer/` directory. Run `history` to list them and `serve` to reopen them.
+
+If you already have native analyzer snapshots, you can also select them directly. Capture a baseline using the native Next.js analyzer:
 
 ```sh
 pnpm exec next analyze --output --snapshot before
@@ -91,9 +100,9 @@ In your application's `package.json`:
 ```json
 {
   "scripts": {
-    "analyze:capture": "next analyze --output",
-    "analyze:list": "next-bundle-explorer list",
-    "analyze:explore": "next-bundle-explorer"
+    "analyze:capture": "next-bundle-explorer analyze --capture-only",
+    "analyze:list": "next-bundle-explorer history",
+    "analyze:explore": "next-bundle-explorer serve"
   }
 }
 ```
@@ -528,3 +537,11 @@ pnpm exec next-bundle-explorer serve --capture <id>
 ```
 
 Open **Route evidence** and select **Use attached trace**. The attachment is stored locally with the capture and contains script paths, the observation window and the blocked-request count. External requests and service workers are blocked, which can make the observation unrepresentative. Query strings, headers and response bodies are not stored. Add `--output trace.json` for a separate sanitized HAR-like file.
+
+### Diagnose setup
+
+```bash
+pnpm exec next-bundle-explorer doctor --project . --json
+```
+
+Doctor checks the application, installed Next.js version, output permissions and saved history. Playwright and Chromium are optional unless you record traces. Each warning or error includes a recovery action. The command exits with status 1 for required checks that fail.

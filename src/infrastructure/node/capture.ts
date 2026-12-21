@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { promisify } from 'node:util';
 import type { CaptureSource } from '../../application/history.js';
-import { resolveNext, exportSnapshot } from './next.js';
+import { resolveNext, exportSnapshot, type NextInstallation } from './next.js';
 import { configurationCoverage } from './configuration.js';
 import { record, parseJson, optionalString } from '../formats/json.js';
 
@@ -20,10 +20,12 @@ async function git(project: string, args: string[]): Promise<string | null> {
 }
 
 export function nativeCapture(project: string, distDir: string): CaptureSource {
-  const next = resolveNext(project);
+  let installation: NextInstallation | undefined;
+  const nextInstallation = () => (installation ??= resolveNext(project));
   const analyzerOptions = ['--output'];
   return {
     async metadata() {
+      const next = nextInstallation();
       const manifest = record(parseJson(await readFile(join(project, 'package.json'), 'utf8')));
       const [branch, commit, status, root] = await Promise.all([
         git(project, ['rev-parse', '--abbrev-ref', 'HEAD']),
@@ -51,6 +53,7 @@ export function nativeCapture(project: string, distDir: string): CaptureSource {
       };
     },
     async capture(metadata) {
+      const next = nextInstallation();
       const name = 'explorer-' + metadata.id;
       await new Promise<void>((resolve, reject) => {
         const child = spawn(
