@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { recommendBudgets } from '../src/domain/budget-recommendations.js';
 import { htmlReport } from '../src/application/html-report.js';
 import { parseArgs } from 'node:util';
 import {
@@ -66,6 +67,7 @@ Usage:
   next-bundle-explorer build run [--profile <label>] [--dist-dir <dir>]
   next-bundle-explorer ci init --app <path> --budget <file> --revision <sha> [--dry-run]
   next-bundle-explorer budget init [--capture <id>] [--max-increase <bytes>] [--output <file>]
+  next-bundle-explorer budget recommend [--limit <n>] [--headroom <percent>] [--output <file>]
   next-bundle-explorer report --budget <file> [--capture <id>] [--baseline <id>]
   next-bundle-explorer trend --route <path> [--output <file>]
   next-bundle-explorer summary [--capture <id>] [--baseline <id>] [--output <file>]
@@ -435,8 +437,32 @@ async function main() {
     return;
   }
   if (command === 'budget') {
+    if (positionals.length === 2 && positionals[1] === 'recommend') {
+      const limit = Number(values.limit);
+      if (
+        !Number.isSafeInteger(limit) ||
+        limit < 3 ||
+        limit > 100 ||
+        !/^\d+$/.test(values.headroom) ||
+        !isMetric(values.metric) ||
+        !isScope(values.scope)
+      )
+        throw new Error(
+          'Budget recommend requires a limit from 3 to 100 and valid headroom, metric and scope.',
+        );
+      const entries = (await history.list()).slice(0, limit).toReversed();
+      const builds = await Promise.all(
+        entries.map(async (entry) => (await history.load(entry.id)).build),
+      );
+      const draft = recommendBudgets(builds, values.metric, values.scope, Number(values.headroom));
+      const output = JSON.stringify(draft, null, 2) + '\n';
+      if (values.output)
+        await writeFile(resolve(project, values.output), output, { flag: 'wx', mode: 0o600 });
+      else process.stdout.write(output);
+      return;
+    }
     if (positionals.length !== 2 || positionals[1] !== 'init')
-      throw new Error('Expected budget init. Use budget --help.');
+      throw new Error('Expected budget init or budget recommend. Use budget --help.');
     if (values.capture.length > 1 || !isMetric(values.metric) || !isScope(values.scope))
       throw new Error('Budget init requires at most one capture and valid metric and scope.');
     if (!/^\d+$/.test(values.headroom))

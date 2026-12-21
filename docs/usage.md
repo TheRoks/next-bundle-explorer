@@ -1077,3 +1077,11 @@ The output file must not already exist.
 and available importer paths. Use the suggested `pnpm why` command to
 investigate dependency ownership. Multiple versions can be intentional and
 their attributed sizes do not establish deduplication savings.
+
+### Recommend limits from history
+
+`budget recommend --limit 10 --headroom 10 --metric gzip` previews a JSON
+recommendation using the highest complete comparable value in recent captures.
+At least three comparable samples are required per page. Review the suggested
+rules before copying them into a budget file. The command never changes an
+existing budget. Use `--output` to create a new recommendation file.
