@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 const archive = resolve(process.argv[2] ?? '');
 const entries = execFileSync('tar', ['-tzf', archive], { encoding: 'utf8' }).trim().split('\n');
 const allowed =
-  /^(?:package\/(?:package\.json|README\.md|LICENSE|THIRD_PARTY_NOTICES\.md|CHANGELOG\.md|dist\/[\w./-]+))$/;
+  /^(?:package\/(?:package\.json|README\.md|LICENSE|THIRD_PARTY_NOTICES\.md|CHANGELOG\.md|apm\.yml|(?:dist|skills)\/[\w./-]+))$/;
 const unexpected = entries.filter(
   (entry) => !allowed.test(entry) || entry.split('/').includes('..'),
 );
@@ -18,6 +18,8 @@ for (const filename of [
   'LICENSE',
   'THIRD_PARTY_NOTICES.md',
   'CHANGELOG.md',
+  'apm.yml',
+  'skills/next-bundle-explorer/SKILL.md',
   'dist/bin/next-bundle-explorer.js',
   'dist/ui/index.html',
   'dist/ui/app.js',

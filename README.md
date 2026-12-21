@@ -88,3 +88,7 @@ Regenerate documentation screenshots from synthetic data with `pnpm docs:screens
 ## Contributing and license
 
 Issues and pull requests are welcome. Read the [contributing guide](CONTRIBUTING.md) before submitting changes and the [security policy](SECURITY.md) for vulnerability reporting. This project is released under the [MIT license](LICENSE).
+
+## AI agent skills
+
+Install the bundled skills with pnpm or APM. See the [agent skills guide](docs/agent-skills.md).

@@ -11,7 +11,9 @@
     "README.md",
     "LICENSE",
     "THIRD_PARTY_NOTICES.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "skills",
+    "apm.yml"
   ],
   "engines": {
     "node": ">=22.12.0"
@@ -36,7 +38,7 @@
     "docs:example-screenshots": "node scripts/capture-example.mjs",
     "release": "changeset",
     "release:status": "changeset status",
-    "release:version": "changeset version && prettier --write package.json CHANGELOG.md"
+    "release:version": "changeset version && node scripts/sync-apm-version.mjs && prettier --write package.json CHANGELOG.md"
   },
   "keywords": [
     "nextjs",
