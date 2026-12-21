@@ -95,7 +95,18 @@ try {
   );
   const captureId = captureOutput.match(/Saved capture: ([a-f0-9-]+)/)?.[1];
   assert.ok(captureId);
-  execFileSync(process.execPath, [cli, 'reference', 'set', '--project', app], { env });
+  const linkedOutput = execFileSync(
+    process.execPath,
+    [cli, 'analyze', '--project', app, '--build', '--require-matching-build', '--capture-only'],
+    { env, encoding: 'utf8' },
+  );
+  const linkedId = linkedOutput.match(/Saved capture: ([a-f0-9-]+)/)?.[1];
+  assert.ok(linkedId);
+  const { fileHistory: linkedHistory } = await import('../dist/src/infrastructure/node/history.js');
+  const linked = await linkedHistory(app).load(linkedId);
+  assert.equal(linked.metadata.buildOutput, 'same-command');
+  assert.ok(linked.build.routes.some((route) => route.chunks.some((chunk) => chunk.measured?.raw)));
+  execFileSync(process.execPath, [cli, 'reference', 'set', captureId, '--project', app], { env });
   await rm(join(app, '.next'), { recursive: true, force: true });
   const history = execFileSync(process.execPath, [cli, 'history', '--project', app], {
     env,

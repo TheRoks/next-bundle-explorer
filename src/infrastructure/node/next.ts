@@ -20,6 +20,7 @@ interface ExportOptions {
   distDir: string;
   snapshot: Snapshot;
   route?: string | undefined;
+  measureFiles?: boolean | undefined;
 }
 export function resolveNext(project: string): NextInstallation {
   const require = createRequire(join(project, 'package.json'));
@@ -91,6 +92,7 @@ export async function exportSnapshot({
   distDir,
   snapshot,
   route,
+  measureFiles = true,
 }: ExportOptions): Promise<Build> {
   const args = [next.cli, 'analyze', 'export', '--dist-dir', distDir, '--snapshot', snapshot.name];
   if (route) args.push('--route', route);
@@ -142,7 +144,7 @@ export async function exportSnapshot({
     // Only the latest snapshot may be matched against the app's local build output.
     const latest = (await snapshots(project, distDir).catch(() => []))[0];
     const measured =
-      latest?.name === snapshot.name
+      measureFiles && latest?.name === snapshot.name
         ? await measureEmittedFiles(build, resolve(project, distDir))
         : build;
     const stillLatest = (await snapshots(project, distDir).catch(() => []))[0];

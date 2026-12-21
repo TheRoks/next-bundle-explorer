@@ -73,6 +73,8 @@ Options:
   --dist-dir <dir>      Analyzer output directory relative to app (default: .next)
   --snapshot <name>     Select a snapshot; repeat for comparison, oldest first
   --capture <id>        Select a durable capture; repeat, oldest first
+  --require-matching-build Skip file-based sizes unless using --build
+  --build               Run next build --analyze to link sizes to the same production build
   --capture-only        Capture without opening or serving the dashboard (analyze only)
   --label <text>        Label and retain a new capture (analyze only)
   --route <path>        Export only this route, e.g. / or /insurance
@@ -115,6 +117,8 @@ async function main() {
       snapshot: { type: 'string', multiple: true, default: [] },
       capture: { type: 'string', multiple: true, default: [] },
       'capture-only': { type: 'boolean' },
+      build: { type: 'boolean' },
+      'require-matching-build': { type: 'boolean' },
       label: { type: 'string' },
       'compare-reference': { type: 'boolean' },
       route: { type: 'string' },
@@ -562,10 +566,19 @@ async function main() {
   if (command === 'analyze') {
     console.log('Capturing current application with Next.js analyze…');
     const result = await captureBuild(
-      nativeCapture(project, values['dist-dir']),
+      nativeCapture(
+        project,
+        values['dist-dir'],
+        values.build ?? false,
+        values['require-matching-build'] ?? false,
+      ),
       history,
       values.label,
     );
+    if (result.metadata.buildOutput === 'unverified')
+      console.error(
+        'Warning: local production output is not linked to this analysis. File-derived sizes may be stale. Use analyze --build --capture-only to build and analyze together.',
+      );
     const missingSizes = missingClientSizes(result.build);
     if (missingSizes)
       console.error(

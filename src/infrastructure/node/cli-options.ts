@@ -3,6 +3,8 @@ export const COMMAND_OPTIONS = {
     'project',
     'dist-dir',
     'capture-only',
+    'build',
+    'require-matching-build',
     'label',
     'compare-reference',
     'source-root',

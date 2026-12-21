@@ -76,3 +76,8 @@ report from the capture workflow's artifacts and review it locally.
 The baseline example expects the CLI to be installed in the application.
 The action may execute application build scripts. Keep secrets and write
 permissions out of capture jobs, including for same-repository PRs.
+
+For budgets that depend on emitted file sizes, run
+`analyze --build --require-matching-build --capture-only` in the application.
+This executes a production build and its configuration. Ordinary analysis may
+read stale local output and labels it unverified.

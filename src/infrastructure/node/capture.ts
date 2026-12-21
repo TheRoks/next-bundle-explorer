@@ -4,15 +4,21 @@ import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import type { CaptureSource } from '../../application/history.js';
 import { analyzerOutput } from './analyzer-output.js';
-import { resolveNext, exportSnapshot, type NextInstallation } from './next.js';
+import { resolveNext, exportSnapshot, snapshots, type NextInstallation } from './next.js';
 import { configurationCoverage } from './configuration.js';
 import { projectGit } from './project-git.js';
+import { inspectBuildOutput } from './build-diagnostics.js';
 import { record, parseJson, optionalString } from '../formats/json.js';
 
-export function nativeCapture(project: string, distDir: string): CaptureSource {
+export function nativeCapture(
+  project: string,
+  distDir: string,
+  build = false,
+  requireMatchingBuild = false,
+): CaptureSource {
   let installation: NextInstallation | undefined;
   const nextInstallation = () => (installation ??= resolveNext(project));
-  const analyzerOptions = ['--output'];
+  const analyzerOptions = build ? ['build', '--analyze'] : ['--output'];
   return {
     async metadata() {
       const next = nextInstallation();
@@ -29,6 +35,7 @@ export function nativeCapture(project: string, distDir: string): CaptureSource {
         [...analyzerOptions, distDir],
         next.version,
       );
+      const output = await inspectBuildOutput(project, distDir);
       return {
         id: randomUUID(),
         app: optionalString(manifest.name) ?? basename(project),
@@ -40,15 +47,25 @@ export function nativeCapture(project: string, distDir: string): CaptureSource {
         analyzerOptions,
         configurationFingerprint: coverage.fingerprint,
         configurationFiles: coverage.files,
+        buildOutput: build
+          ? 'same-command'
+          : output.buildId && output.staticFiles
+            ? 'unverified'
+            : 'missing',
       };
     },
     async capture(metadata) {
       const next = nextInstallation();
       const name = 'explorer-' + metadata.id;
+      const previous = build
+        ? new Set((await snapshots(project, distDir).catch(() => [])).map((s) => s.name))
+        : null;
       await new Promise<void>((resolve, reject) => {
         const child = spawn(
           process.execPath,
-          [next.cli, 'analyze', ...analyzerOptions, '--snapshot', name],
+          build
+            ? [next.cli, 'build', '--analyze']
+            : [next.cli, 'analyze', ...analyzerOptions, '--snapshot', name],
           {
             cwd: project,
             stdio: ['inherit', 'pipe', 'pipe'],
@@ -61,17 +78,49 @@ export function nativeCapture(project: string, distDir: string): CaptureSource {
         child.once('close', (code, signal) =>
           code === 0
             ? resolve()
-            : reject(new Error('Next.js analyze failed (' + (signal ?? code) + ').')),
+            : reject(
+                new Error(
+                  'Next.js ' +
+                    (build ? 'build --analyze' : 'analyze') +
+                    ' failed (' +
+                    (signal ?? code) +
+                    ').',
+                ),
+              ),
         );
       });
-      const build = await exportSnapshot({
+      const created = build
+        ? (await snapshots(project, distDir)).filter((item) => !previous?.has(item.name))
+        : [];
+      if (build && created.length !== 1)
+        throw new Error(
+          'Cannot identify the analyzed production build. Check --dist-dir and avoid concurrent builds.',
+        );
+      const snapshot = build ? created[0] : { name, nextVersion: next.version };
+      if (!snapshot)
+        throw new Error(
+          'The production build did not create a new analyzer snapshot in ' +
+            distDir +
+            '. Check --dist-dir.',
+        );
+      if (build) {
+        const output = await inspectBuildOutput(project, distDir);
+        if (!output.buildId || !output.staticFiles)
+          throw new Error(
+            'The analyzed build did not produce production output in ' +
+              distDir +
+              '. Check --dist-dir.',
+          );
+      }
+      const result = await exportSnapshot({
         next,
         project,
         distDir,
-        snapshot: { name, nextVersion: next.version },
+        snapshot,
+        measureFiles: build || !requireMatchingBuild,
       });
       return {
-        ...build,
+        ...result,
         name:
           new Date(metadata.createdAt).toISOString() +
           ' · ' +

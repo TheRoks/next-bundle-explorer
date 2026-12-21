@@ -10,6 +10,8 @@ export interface CaptureMetadata {
   readonly analyzerOptions: readonly string[];
   readonly configurationFingerprint: string;
   readonly configurationFiles?: readonly string[];
+  /** File measurements can be tied to the same Next build invocation or remain unverified. */
+  readonly buildOutput?: 'same-command' | 'unverified' | 'missing';
   readonly label?: string;
 }
 
