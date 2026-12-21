@@ -1,3 +1,4 @@
+import { renderPhaseCoverage } from './phase-coverage.js';
 import { $ } from '../dom.js';
 import {
   escape,
@@ -49,6 +50,7 @@ const stat = (
   '</small></article>';
 
 export function renderStats(current: Current, state: State) {
+  renderPhaseCoverage(current, state);
   const { ranked } = current;
   const {
     baseline: a,
