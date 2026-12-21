@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { runLab } from '../src/infrastructure/node/lab.js';
 import { recommendBudgets } from '../src/domain/budget-recommendations.js';
 import { htmlReport } from '../src/application/html-report.js';
 import { parseArgs } from 'node:util';
@@ -62,6 +63,7 @@ Usage:
   next-bundle-explorer capture export <id> --output <file>
   next-bundle-explorer capture import <file>
   next-bundle-explorer capture fetch --repo <owner/repo> [--run <id>] --commit <sha> --workflow <file>
+  next-bundle-explorer lab --url <local-url> [--runs <n>] [--output <file>]
   next-bundle-explorer trace run --capture <id> --scenario <name>
   next-bundle-explorer trace --url <local-url> [--output <file>] [--capture <id> --route <path>]
   next-bundle-explorer build run [--profile <label>] [--dist-dir <dir>]
@@ -180,6 +182,7 @@ async function main() {
       branch: { type: 'string', default: 'main' },
       artifact: { type: 'string', default: 'bundle-baseline' },
       wait: { type: 'string', default: '2000' },
+      runs: { type: 'string', default: '3' },
       click: { type: 'string' },
       scenario: { type: 'string' },
       'after-wait': { type: 'string' },
@@ -246,6 +249,21 @@ async function main() {
           file.name +
           (values['dry-run'] ? '\n' + file.content : ''),
       );
+    return;
+  }
+  if (command === 'lab') {
+    if (!values.url || !/^\d+$/.test(values.runs) || !/^\d+$/.test(values.wait))
+      throw new Error('Lab requires a loopback --url and numeric --runs and --wait.');
+    const result = await runLab(
+      localTraceUrl(values.url),
+      Number(values.runs),
+      Number(values.wait),
+      await resolveChromium(project),
+    );
+    const output = JSON.stringify(result, null, 2) + '\n';
+    if (values.output)
+      await writeFile(resolve(project, values.output), output, { flag: 'wx', mode: 0o600 });
+    else process.stdout.write(output);
     return;
   }
   if (command === 'doctor') {
