@@ -19,6 +19,7 @@ import {
   resolveChromium,
 } from '../src/infrastructure/node/trace.js';
 import { createSnapshotSource } from '../src/infrastructure/node/next.js';
+import { fetchBaseline } from '../src/infrastructure/node/baseline-artifact.js';
 import { exportCapture, importCapture } from '../src/infrastructure/node/portable-capture.js';
 import { loadAttachedTraces, saveAttachedTrace } from '../src/infrastructure/node/trace-store.js';
 import { matchesTraceRoute } from '../src/domain/trace.js';
@@ -44,6 +45,7 @@ Usage:
   next-bundle-explorer history [prune|label <id> <label>|unlabel <id>]
   next-bundle-explorer capture export <id> --output <file>
   next-bundle-explorer capture import <file>
+  next-bundle-explorer capture fetch --repo <owner/repo> --run <id> --commit <sha> --workflow <file>
   next-bundle-explorer trace --url <local-url> [--output <file>] [--capture <id> --route <path>]
   next-bundle-explorer budget init [--capture <id>] [--output <file>]
   next-bundle-explorer report --budget <file> [--capture <id>] [--baseline <id>]
@@ -118,6 +120,12 @@ async function main() {
       apply: { type: 'boolean' },
       url: { type: 'string' },
       output: { type: 'string' },
+      repo: { type: 'string' },
+      run: { type: 'string' },
+      commit: { type: 'string' },
+      workflow: { type: 'string' },
+      branch: { type: 'string', default: 'main' },
+      artifact: { type: 'string', default: 'bundle-baseline' },
       wait: { type: 'string', default: '2000' },
       click: { type: 'string' },
       'after-wait': { type: 'string' },
@@ -339,6 +347,20 @@ async function main() {
   }
   if (command === 'capture') {
     const [, action, argument] = positionals;
+    if (action === 'fetch' && positionals.length === 2) {
+      if (!values.repo || !values.run || !values.commit || !values.workflow || values.output)
+        throw new Error('Capture fetch requires --repo, --run, --commit and --workflow.');
+      const id = await fetchBaseline(history, {
+        repository: values.repo,
+        run: values.run,
+        commit: values.commit,
+        workflow: values.workflow,
+        branch: values.branch,
+        artifact: values.artifact,
+      });
+      console.log('Imported baseline capture: ' + id);
+      return;
+    }
     if (action === 'export' && argument && positionals.length === 3 && values.output) {
       await exportCapture(history, argument, resolve(project, values.output));
       console.log('Exported capture: ' + argument);
@@ -350,7 +372,7 @@ async function main() {
       );
       return;
     }
-    throw new Error('Expected capture export <id> --output <file> or capture import <file>.');
+    throw new Error('Expected capture export, import or fetch.');
   }
   if (command === 'history') {
     const [, action, id, label] = positionals;
