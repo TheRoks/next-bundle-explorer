@@ -630,3 +630,10 @@ the latest canary graph export and lazy-import evidence weekly and on relevant
 pull requests. Canary results provide early warning and do not establish
 production support. Run `pnpm test:canary` after `pnpm build` to reproduce
 the check in a temporary example app. It requires registry access.
+
+### Unsupported Next.js versions
+
+The CLI accepts stable 16.5.x releases. Prereleases and other minor versions
+require compatibility testing before support is widened. Run `doctor` to see
+the installed version and recovery guidance. Canary testing does not change
+the package's peer dependency contract.

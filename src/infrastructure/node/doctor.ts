@@ -58,7 +58,8 @@ export async function diagnose(project: string, distDir: string): Promise<Doctor
       stage: 'next',
       status: 'error',
       detail: errorMessage(error),
-      recovery: 'Install the app dependencies and use a stable Next.js 16.5.x version.',
+      recovery:
+        'Check the installed Next.js version against the compatibility guide, then run doctor again.',
     });
   }
   for (const [name, path] of [

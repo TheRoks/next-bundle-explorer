@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { resolve, dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { compatibilityMessage, nextCompatibility } from '../../domain/next-compatibility.js';
 import type { Build } from '../../domain/bundle.js';
 import type { Snapshot, SnapshotSource } from '../../application/snapshots.js';
 import { bytes, errorMessage, optionalString, parseJson, record } from '../formats/json.js';
@@ -33,12 +34,11 @@ export function resolveNext(project: string): NextInstallation {
   const data: unknown = require(manifest);
   const { version, bin } = record(data);
   const command = typeof bin === 'string' ? bin : record(bin).next;
-  if (typeof version !== 'string' || !/^16\.5\.\d+$/.test(version)) {
-    throw new Error('Expected stable Next.js 16.5.x in the selected app; found ' + version + '.');
-  }
+  const compatibility = nextCompatibility(version);
+  if (!compatibility.supported) throw new Error(compatibilityMessage(version));
   if (typeof command !== 'string')
     throw new Error('Next.js executable was not found in the installed package.');
-  return { version, cli: resolve(dirname(manifest), command) };
+  return { version: compatibility.version, cli: resolve(dirname(manifest), command) };
 }
 
 export async function snapshots(project: string, distDir: string): Promise<Snapshot[]> {
