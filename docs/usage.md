@@ -1043,6 +1043,8 @@ cannot be added. Known importers are taken from the supplied graph.
 
 ### Search the current build
 
+![Command palette searching for a gallery module](images/command-search.png)
+
 Press **Cmd+K** or **Ctrl+K**, or select **Search**. Search routes, packages,
 modules and chunks in the selected build. Use the arrow keys to navigate,
 Enter to open a result and Escape to close the dialog. Results retain route
@@ -1056,6 +1058,8 @@ loaded. Links may contain local route and module names. Use capture export/impor
 to transfer captures separately and review links before sharing.
 
 ### Inspect request timing
+
+![Synthetic script requests positioned on a navigation-relative timeline](images/timed-waterfall.png)
 
 Attach a local trace using `trace run` or `trace --url`, then open **Load
 waterfall** for the matching capture and route. Timed traces show script request
@@ -1073,6 +1077,8 @@ The output file must not already exist.
 
 ### Investigate duplicate dependencies
 
+![Two versions of an example dependency and their route evidence](images/duplicate-dependencies.png)
+
 **Versions** lists known installed versions, the routes where they overlap,
 and available importer paths. Use the suggested `pnpm why` command to
 investigate dependency ownership. Multiple versions can be intentional and
@@ -1087,6 +1093,8 @@ rules before copying them into a budget file. The command never changes an
 existing budget. Use `--output` to create a new recommendation file.
 
 ### Compare client boundaries
+
+![Client boundary changes between synthetic builds](images/boundary-comparison.png)
 
 In comparison mode, **Boundaries** shows added, removed and changed client
 references and their recorded importer changes. Missing graph coverage makes
@@ -1115,3 +1123,21 @@ available snapshot and does not guarantee that its build is current.
 When reopening a link, the explorer loads the referenced captures on demand
 from the current server's index. Captures absent from that index and temporary
 browser imports cannot be restored by a link.
+
+### Follow the next investigation
+
+![Suggested next action for a synthetic route](images/guided-investigation.png)
+
+The next-action panel links to the strongest available lead. Its evidence label
+distinguishes observed requests from build-based candidates. **Copy fix brief**
+copies a local investigation summary for a developer to review.
+
+Regenerate the investigation images from synthetic fixtures after installing
+Playwright Chromium.
+
+```sh
+pnpm exec playwright install chromium
+pnpm docs:roadmap-screenshots
+```
+
+Set `DOCS_SCREENSHOT_DIR` to write the images to a different directory.
