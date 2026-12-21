@@ -40,7 +40,10 @@ test('fetch imports only a verified clean baseline from the expected workflow', 
   };
   const build = normalize({ name: 'baseline', routes: [{ path: '/', chunks: [] }] });
   const gh = async (args) => {
-    if (args[0] === 'api') return JSON.stringify(run);
+    if (args[0] === 'api')
+      return args.includes('--slurp')
+        ? JSON.stringify([{ artifacts: [{ name: 'bundle-baseline', expired: false }] }])
+        : JSON.stringify(run);
     assert.deepEqual(args.slice(0, 7), [
       'run',
       'download',
@@ -82,4 +85,30 @@ test('rejects untrusted or mismatched runs before downloading', async () => {
     assert.equal(calls, 1);
   }
   await assert.rejects(fetchBaseline({}, { ...options, run: '../1' }), /Invalid/);
+});
+
+test('reports missing, expired, denied and mismatched baseline evidence', async () => {
+  for (const [artifacts, pattern] of [
+    [[], /missing.*Run the baseline/],
+    [[{ name: 'bundle-baseline', expired: true }], /expired.*Re-run/],
+  ]) {
+    await assert.rejects(
+      fetchBaseline({}, options, async (args) =>
+        args.includes('--slurp') ? JSON.stringify([{ artifacts }]) : JSON.stringify(run),
+      ),
+      pattern,
+    );
+  }
+  await assert.rejects(
+    fetchBaseline({}, options, async () => {
+      throw new Error('HTTP 403');
+    }),
+    /actions: read/,
+  );
+  await assert.rejects(
+    fetchBaseline({}, options, async () => {
+      throw new Error('HTTP 404');
+    }),
+    /not found or is inaccessible/,
+  );
 });

@@ -35,6 +35,7 @@ export const COMMAND_OPTIONS = {
     'project',
     'capture',
     'baseline',
+    'no-reference',
     'budget',
     'output',
     'metric',

@@ -53,22 +53,34 @@ export async function runAction(
   };
   let baseline;
   if (env.EXPLORER_BASELINE_RUN) {
-    const output = await checked([
-      'capture',
-      'fetch',
-      '--repo',
-      env.GITHUB_REPOSITORY,
-      '--run',
-      env.EXPLORER_BASELINE_RUN,
-      '--commit',
-      env.EXPLORER_BASELINE_COMMIT,
-      '--workflow',
-      env.EXPLORER_BASELINE_WORKFLOW || 'bundle-baseline.yml',
-      '--branch',
-      env.EXPLORER_BASELINE_BRANCH || 'main',
-    ]);
-    baseline = output.match(/Imported baseline capture: ([a-f0-9-]+)/)?.[1];
-    if (!baseline) throw new Error('Could not identify imported baseline.');
+    try {
+      const output = await checked([
+        'capture',
+        'fetch',
+        '--repo',
+        env.GITHUB_REPOSITORY,
+        '--run',
+        env.EXPLORER_BASELINE_RUN,
+        '--commit',
+        env.EXPLORER_BASELINE_COMMIT,
+        '--workflow',
+        env.EXPLORER_BASELINE_WORKFLOW || 'bundle-baseline.yml',
+        '--branch',
+        env.EXPLORER_BASELINE_BRANCH || 'main',
+      ]);
+      baseline = output.match(/Imported baseline capture: ([a-f0-9-]+)/)?.[1];
+      if (!baseline) throw new Error('Could not identify imported baseline.');
+    } catch (error) {
+      const message =
+        'Baseline unavailable. Absolute checks will still run. ' +
+        (error instanceof Error ? error.message : String(error));
+      console.warn(message);
+      if (env.GITHUB_STEP_SUMMARY)
+        await appendFile(
+          env.GITHUB_STEP_SUMMARY,
+          '### Baseline unavailable\n\n' + message.replace(/[\r\n]+/g, ' ') + '\n\n',
+        );
+    }
   }
   const output = await checked(['analyze', '--capture-only']);
   const capture = output.match(/Saved capture: ([a-f0-9-]+)/)?.[1];
@@ -78,7 +90,7 @@ export async function runAction(
     capture,
     '--budget',
     budget,
-    ...(baseline ? ['--baseline', baseline] : []),
+    ...(baseline ? ['--baseline', baseline] : ['--no-reference']),
   ];
   const result = await run(['report', ...common, '--json', '--project', project]);
   if (![0, 1, 2].includes(result.code)) throw new Error(result.stderr || 'Budget report failed.');
