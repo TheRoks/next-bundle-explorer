@@ -934,3 +934,18 @@ blocked external requests. Scenario definitions and selectors stay in the local
 configuration. Attachments store a name and a fingerprint, not the selector or
 concrete URL. A changed definition or observation policy requires a new
 comparable pair. Each capture and route keeps its most recent attachment.
+
+### Explain first-load coverage
+
+Expand **First-load measurement coverage** in Bundle composition to inspect each
+build's initial, render-dependent, async and unknown chunks. The table shows
+known bytes and missing size counts for the selected metric. Observed initial
+requests take precedence over a build phase. Unknown phases or incomplete group
+coverage make the initial estimate partial. An empty bucket is zero and a
+bucket with no known sizes is unavailable.
+
+All listed client JavaScript includes deferred chunks. It can grow while the
+initial candidate total falls. Neither value establishes actual browser transfer
+without a trace. Route diagnostics totals use their own basis. The CLI summary
+includes per-route coverage for initial-scope reports, with route names redacted
+by default.

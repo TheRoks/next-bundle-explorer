@@ -1,5 +1,7 @@
 import type { Build, Metric, Scope } from '../domain/bundle.js';
 import type { BudgetReport } from '../domain/budget.js';
+import { phaseCoverage } from '../domain/phase-coverage.js';
+import { routeKind } from '../domain/route-coverage.js';
 import { opportunities } from '../domain/opportunities.js';
 import { regressionInvestigation } from '../domain/shared-regressions.js';
 import { routeRegressions } from '../domain/route-regressions.js';
@@ -68,6 +70,52 @@ export function redactedReport(
   ];
   if (!options.includeRoutes)
     lines.push('Route identifiers are anonymized. Source names and paths are excluded.', '');
+  if (scope === 'initial') {
+    lines.push(
+      '## First-load coverage',
+      '',
+      'Counts and known bytes describe listed client chunks. Non-initial phases are excluded from initial candidates. Browser requests require a trace.',
+      '',
+    );
+    for (const [label, build] of [
+      ['Current', current],
+      ...(reference ? [['Reference', reference] as const] : []),
+    ] as const) {
+      const routes = build.routes
+        .filter((route) => routeKind(route.path) === 'page')
+        .toSorted((a, b) => a.path.localeCompare(b.path));
+      for (const route of routes.slice(0, 20)) {
+        const phases = phaseCoverage(route, metric);
+        const detail = phases.buckets
+          .map(
+            (bucket) =>
+              bucket.phase +
+              ' ' +
+              bucket.count +
+              ' (' +
+              bytes(bucket.knownBytes) +
+              ', ' +
+              bucket.missingSizes +
+              ' missing sizes)',
+          )
+          .join(' · ');
+        lines.push(
+          '- ' +
+            label +
+            ' ' +
+            name(route.path) +
+            ' · ' +
+            (phases.partial ? 'partial' : 'classified') +
+            ' · ' +
+            detail +
+            (phases.incompleteGroups ? ' · incomplete group coverage' : ''),
+        );
+      }
+      if (routes.length > 20)
+        lines.push('- Additional page routes omitted: ' + (routes.length - 20));
+    }
+    lines.push('');
+  }
   if (reference) {
     const comparison = routeRegressions(reference, current, metric, scope);
     const investigation = regressionInvestigation(reference, current, metric, scope);
