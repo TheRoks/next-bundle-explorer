@@ -104,6 +104,7 @@ async function main() {
       snapshot: { type: 'string', multiple: true, default: [] },
       capture: { type: 'string', multiple: true, default: [] },
       'capture-only': { type: 'boolean' },
+      'compare-reference': { type: 'boolean' },
       route: { type: 'string' },
       'default-route': { type: 'string' },
       'include-unconfirmed': { type: 'boolean' },
@@ -451,6 +452,13 @@ async function main() {
     }
     throw new Error('Expected reference set [id] or reference clear.');
   }
+  if (
+    values['compare-reference'] &&
+    (values['capture-only'] || values.snapshot.length || values.capture.length)
+  )
+    throw new Error(
+      '--compare-reference requires managed history and cannot be combined with explicit selections or --capture-only.',
+    );
   if (values.snapshot.length && values.capture.length)
     throw new Error('Select either native snapshots or saved captures, not both.');
   if (values['capture-only'] && command !== 'analyze')
@@ -524,7 +532,15 @@ async function main() {
   )
     throw new Error('Default route was not found in the selected builds.');
   const reference = !values.capture.length && saved.length ? await history.reference() : null;
+  if (
+    values['compare-reference'] &&
+    (!reference || builds.length < 2 || builds[0]?.capture?.id !== reference)
+  )
+    throw new Error(
+      'No distinct pinned reference and current capture. Run reference set, then analyze again.',
+    );
   const { server, url } = await startServer(builds, port, {
+    compareReference: values['compare-reference'] ?? false,
     reference,
     defaultRoute: values['default-route'] ?? null,
     sourceRoot: resolve(project, values['source-root'] ?? '.'),

@@ -19,6 +19,7 @@ export async function startServer(
   port: number,
   preferences: {
     readonly reference?: string | null;
+    readonly compareReference?: boolean;
     readonly sourceRoot?: string | null;
     readonly defaultRoute?: string | null;
     readonly attachedTraces?: readonly AttachedTrace[];

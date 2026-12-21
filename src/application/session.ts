@@ -11,7 +11,12 @@ export class ExplorerSession {
   readonly #evidence = new Map<string, RouteEvidence>();
   readonly #state: { -readonly [K in keyof State]: State[K] };
 
-  constructor(builds: readonly Build[], reference?: string | null, defaultRoute?: string | null) {
+  constructor(
+    builds: readonly Build[],
+    reference?: string | null,
+    defaultRoute?: string | null,
+    compareReference = false,
+  ) {
     this.#reference = reference ?? null;
     this.#defaultRoute = defaultRoute ?? null;
     this.#builds = builds.map((build, index) => ({ ...build, id: 'snapshot-' + index }));
@@ -34,6 +39,15 @@ export class ExplorerSession {
       sort: 'size',
       page: 0,
     };
+    if (compareReference) {
+      if (
+        !reference ||
+        !this.#builds.some((build) => build.capture?.id === reference) ||
+        this.#builds.at(-1)?.capture?.id === reference
+      )
+        throw new Error('A distinct pinned reference is required for comparison.');
+      this.setMode('compare');
+    }
   }
   get state(): State {
     return this.#state;
