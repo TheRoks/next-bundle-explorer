@@ -86,6 +86,10 @@ try {
     await page.locator('[data-data-view=heatmap]').click();
     await screenshot('diff-heatmap', page.locator('#heatmap-view'));
   }
+  if (await page.locator('[data-data-view=treemap]').count()) {
+    await page.locator('[data-data-view=treemap]').click();
+    await screenshot('treemap-exploration', page.locator('#treemap-view'));
+  }
   await page.locator('#show-suspects').click();
   await screenshot('suspect-filter', page.locator('#explorer'));
   await page

@@ -1,5 +1,5 @@
 import { aggregateModules, type AttributionGroup } from '../../src/domain/module-attribution.js';
-import { layoutTreemap } from '../../src/domain/treemap.js';
+import { layoutTreemap, treemapColor } from '../../src/domain/treemap.js';
 import type { Current, State } from '../../src/application/explorer.js';
 import { $ } from '../dom.js';
 import { escape, fmt } from '../presentation.js';
@@ -28,6 +28,7 @@ export function renderTreemap(
     (unknown ? ' · ' + unknown + ' zero or unavailable sizes omitted' : '') +
     (allGroups.length - unknown > maxTiles ? ' · showing largest ' + maxTiles : '');
   $('treemap-back').hidden = !selectedPackage;
+  $('treemap-path').textContent = selectedPackage ? 'Packages / ' + packageName : 'Packages';
   $('treemap').innerHTML =
     tiles
       .map((tile, index) => {
@@ -44,7 +45,7 @@ export function renderTreemap(
           '%';
         return (
           '<button class="tree-tile tree-color-' +
-          (index % 6) +
+          treemapColor(tile.group.package.key) +
           '" style="' +
           style +
           '" data-tree-index="' +
@@ -68,7 +69,7 @@ export function renderTreemap(
         '<button class="tree-key" data-tree-index="' +
         index +
         '"><i class="tree-color-' +
-        (index % 6) +
+        treemapColor(tile.group.package.key) +
         '"></i>' +
         escape(tile.group.name) +
         ' <small>' +
