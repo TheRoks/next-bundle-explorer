@@ -48,6 +48,7 @@ function chunkOf(input: unknown): Chunk | null {
   if (!file) return null;
   const phase: Phase = PHASES.find((candidate) => candidate === item.phase) ?? 'unknown';
   const sizes = record(item.sizes);
+  const measured = record(item.measured);
   return {
     file,
     key: string(item.key),
@@ -68,6 +69,14 @@ function chunkOf(input: unknown): Chunk | null {
     groups: strings(item.groups),
     coverage: string(item.coverage, 'Unspecified'),
     client: item.client !== false,
+    ...(measured.raw === 'emitted-file' || measured.gzip === 'emitted-file'
+      ? {
+          measured: {
+            ...(measured.raw === 'emitted-file' ? { raw: 'emitted-file' as const } : {}),
+            ...(measured.gzip === 'emitted-file' ? { gzip: 'emitted-file' as const } : {}),
+          },
+        }
+      : {}),
   };
 }
 

@@ -50,6 +50,9 @@ export function renderDetail(
     escape(metricLabels[state.metric]) +
     '</small>' +
     fmt(chunk.sizes[state.metric]) +
+    ((state.metric === 'raw' || state.metric === 'gzip') && chunk.measured?.[state.metric]
+      ? ' <small>Measured from emitted file</small>'
+      : '') +
     '</div>' +
     '<div><small>Comparison match</small>' +
     escape(current.baseline ? row.match || 'No matching chunk' : 'Not comparing') +

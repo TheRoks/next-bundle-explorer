@@ -546,6 +546,10 @@ pnpm exec next-bundle-explorer doctor --project . --json
 
 Doctor checks the application, installed Next.js version, output permissions and saved history. Playwright and Chromium are optional unless you record traces. Each warning or error includes a recovery action. The command exits with status 1 for required checks that fail.
 
+### Emitted file sizes
+
+When raw or gzip sizes are missing, the CLI measures JavaScript files from the latest native analyzer snapshot's emitted assets. The chunk inspector identifies values measured from files. Gzip uses Node's default gzip settings and represents local compression, not the actual HTTP transfer. Older snapshots are never measured against the latest snapshot's files. Missing or inaccessible files remain unknown. Managed captures retain the measurements made at capture time.
+
 ### Prepare a pull request summary
 
 ```bash
