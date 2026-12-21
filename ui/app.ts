@@ -873,7 +873,9 @@ function mount(
       const row = current.rows.find((item) => item.target?.file === lead.chunk);
       if (row) {
         openDetail(row.index, 'target', lead.module);
-        const chain = $('detail-modules').querySelector<HTMLDetailsElement>('.detail-module[open] .import-chain');
+        const chain = $('detail-modules').querySelector<HTMLDetailsElement>(
+          '.detail-module[open] .import-chain',
+        );
         if (chain) chain.open = true;
       }
     } else if (lead.kind === 'unverified') {
