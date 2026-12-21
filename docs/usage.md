@@ -598,7 +598,7 @@ The click is executed in a fresh local browser and can change application state.
 pnpm exec next-bundle-explorer doctor --project . --json
 ```
 
-Doctor checks the application, installed Next.js version, output permissions and saved history. Playwright and Chromium are optional unless you record traces. Each warning or error includes a recovery action. The command exits with status 1 for required checks that fail.
+Doctor checks the application, installed Next.js version, output permissions and saved history. Browser tracing is optional and appears as information by default. Run `doctor --tracing` to require Playwright and Chromium readiness. Install them with `pnpm add -D playwright` and `pnpm exec playwright install chromium`. The command exits with status 1 when a required check fails.
 
 ### Emitted file sizes
 
