@@ -137,6 +137,7 @@ function mount(
     }
     session.setView({ page: renderRows(current, state) });
   };
+  let treeReturnFocus: { index: string; legend: boolean } | null = null;
 
   const refresh = (reset = false) => {
     if (reset) {
@@ -466,13 +467,26 @@ function mount(
     if (button.id === 'treemap-back') {
       treePackage = null;
       renderActiveView();
+      const source = treeReturnFocus;
+      if (source) {
+        const container = source.legend ? '#treemap-legend' : '#treemap';
+        document
+          .querySelector<HTMLElement>(container + ' [data-tree-index="' + source.index + '"]')
+          ?.focus();
+      }
+      treeReturnFocus = null;
     }
     if (button.dataset.treeIndex !== undefined) {
       const group = treemapGroups(current, state, treePackage)[Number(button.dataset.treeIndex)];
       if (!group) return;
       if (!treePackage) {
+        treeReturnFocus = {
+          index: button.dataset.treeIndex,
+          legend: button.classList.contains('tree-key'),
+        };
         treePackage = group.package.key;
         renderActiveView();
+        $('treemap-back').focus();
       } else {
         const occurrence = group.occurrences.toSorted(
           (a, b) => (b.bytes ?? -1) - (a.bytes ?? -1),

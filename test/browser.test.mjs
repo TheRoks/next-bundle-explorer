@@ -324,3 +324,42 @@ test('client boundaries link to the matching chunk', async (t) => {
   await page.locator('[data-boundary]').click();
   assert.equal(await page.locator('#detail-dialog').isVisible(), true);
 });
+
+test('dashboard reflows at 320 CSS pixels and restores treemap keyboard focus', async (t) => {
+  const { server, url } = await startServer([createBuild('Narrow', 12000)], 0);
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args: ['--no-sandbox'],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 320, height: 900 } });
+  await page.goto(url);
+  await page.waitForFunction(() => document.querySelector('#target-route')?.options.length > 0);
+  const assertReflow = async () => {
+    const { width, scrollWidth } = await page.evaluate(() => ({
+      width: innerWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+    }));
+    assert.ok(scrollWidth <= width, `Page width ${scrollWidth} exceeds viewport ${width}`);
+  };
+  await assertReflow();
+  await page.locator('#compare-mode').click();
+  await assertReflow();
+  await page.locator('[data-data-view=treemap]').click();
+  const source = page.locator('#treemap-legend [data-tree-index]').first();
+  await source.focus();
+  await page.keyboard.press('Enter');
+  assert.equal(
+    await page.locator('#treemap-back').evaluate((e) => e === document.activeElement),
+    true,
+  );
+  await page.keyboard.press('Enter');
+  assert.equal(await source.evaluate((e) => e === document.activeElement), true);
+  await assertReflow();
+  await page.locator('[data-data-view=chunks]').click();
+  await assertReflow();
+});
