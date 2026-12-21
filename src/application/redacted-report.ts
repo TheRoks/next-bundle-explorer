@@ -136,7 +136,11 @@ export function redactedReport(
     .slice(0, 5);
   lines.push('## Investigation leads', '');
   if (!leads.length)
-    lines.push('No lazy-import leads were identified from the supplied build.', '');
+    lines.push(
+      'No lazy-import leads were identified from the supplied build. This does not establish that loading is optimal.',
+      'Graph imports alone cannot confirm browser requests or whether a component rendered. Inspect route evidence and record a cold navigation and render status.',
+      '',
+    );
   else {
     lines.push('| Lead | Evidence | Attributed bytes | Routes |', '| --- | --- | --- | --- |');
     for (const [index, lead] of leads.entries())

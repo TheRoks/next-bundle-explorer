@@ -83,3 +83,12 @@ test('PR reports identify budget failures and provide a stable comment marker', 
   assert.doesNotMatch(pr, /private|customer|Widget/);
   assert.match(pullRequestReport(summary), /No budget configured/);
 });
+
+test('empty lead summaries explain evidence gaps and next actions', () => {
+  const report = redactedReport(normalize({ routes: [{ path: '/', chunks: [] }] }), null, {
+    metric: 'raw',
+    scope: 'initial',
+  });
+  assert.match(report, /does not establish that loading is optimal/);
+  assert.match(report, /cold navigation/);
+});
