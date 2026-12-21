@@ -4,7 +4,7 @@
 
 A local, installable CLI for understanding the client JavaScript in your Next.js App Router application. Compare routes and builds using the official Turbopack analyzer snapshots, inspect chunk contents and import relationships, and investigate lazy components that may be loaded earlier than expected.
 
-[Usage guide](docs/usage.md) · [Design system](docs/design-system.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Release guide](docs/releasing.md) · [PR visual evidence](docs/pr-artifacts.md) · [CI integration](docs/ci.md) · [Roadmap](docs/roadmap.md)
+[Usage guide](docs/usage.md) · [Design system](docs/design-system.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Release guide](docs/releasing.md) · [PR visual evidence](docs/pr-artifacts.md) · [GitHub Action](docs/github-action.md) · [CI integration](docs/ci.md) · [Roadmap](docs/roadmap.md)
 
 [![Bundle Explorer dashboard comparing two builds and highlighting lazy-import suspects using synthetic data](https://raw.githubusercontent.com/TheRoks/next-bundle-explorer/main/docs/images/dashboard.png)](docs/usage.md)
 

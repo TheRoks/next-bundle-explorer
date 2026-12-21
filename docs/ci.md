@@ -1,5 +1,8 @@
 # GitHub Actions integration
 
+For a copy-ready workflow and action input reference, see the
+[GitHub Action guide](github-action.md).
+
 The composite action builds the CLI from the selected action revision, captures
 the application and generates a redacted Markdown report and JSON budget results.
 Pin the action to a reviewed commit SHA in production. Install Node 24, pnpm
