@@ -48,3 +48,35 @@ test('trace attachments validate scope and retain sanitized provenance', async (
   ]);
   assert.deepEqual(await loadAttachedTraces(project, ['00000000-0000-4000-8000-000000000002']), []);
 });
+
+test('timed trace attachments validate bounded, sanitized request evidence', () => {
+  const trace = {
+    schemaVersion: 1,
+    captureId: '00000000-0000-4000-8000-000000000001',
+    route: '/',
+    observationMs: 100,
+    blockedExternalRequests: 0,
+    policy: 'same-origin-only; service-workers blocked',
+    assets: ['static/chunks/a.js'],
+    requests: [
+      {
+        asset: '/_next/static/chunks/a.js',
+        phase: 'initial',
+        startMs: 4,
+        durationMs: null,
+        bodyBytes: null,
+        initiator: 'parser',
+      },
+    ],
+  };
+  assert.equal(decodeAttachedTrace(trace).requests[0].asset, 'static/chunks/a.js');
+  assert.throws(() =>
+    decodeAttachedTrace({
+      ...trace,
+      requests: [{ ...trace.requests[0], asset: 'a.js?token=secret' }],
+    }),
+  );
+  assert.throws(() =>
+    decodeAttachedTrace({ ...trace, requests: [{ ...trace.requests[0], startMs: -1 }] }),
+  );
+});

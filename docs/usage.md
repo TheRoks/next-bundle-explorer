@@ -1054,3 +1054,11 @@ context and are limited to 50. Search stays local.
 open module in a loopback URL. The receiving session must have the same captures
 loaded. Links may contain local route and module names. Use capture export/import
 to transfer captures separately and review links before sharing.
+
+### Inspect request timing
+
+Attach a local trace using `trace run` or `trace --url`, then open **Load
+waterfall** for the matching capture and route. Timed traces show script request
+start and duration from navigation, phase and encoded body size. Unknown
+durations remain unknown. Older traces and builds without timing show size
+lanes. Timing is local browser evidence and can vary between runs.
