@@ -1014,3 +1014,21 @@ import, review the route comparison, or add evidence as directed. **Copy fix
 brief** copies the selected finding and its local source paths for a developer
 or coding agent. Review the brief before sharing it. A brief is a starting
 point for verification and does not promise a byte saving.
+
+### Manage the production server for a trace
+
+For a clean, committed checkout, create and seal the production build, then
+capture its verified graph and run a configured scenario.
+
+```sh
+pnpm exec next-bundle-explorer build run --profile production
+pnpm exec next-bundle-explorer analyze --from-build --capture-only
+pnpm exec next-bundle-explorer trace run --capture <id> --scenario product-details
+```
+
+The command verifies the saved graph against the sealed output, starts Next.js
+on loopback, attaches the sanitized trace and stops the server. Playwright
+Chromium must be installed. The scenario path must match its route. External
+requests are blocked, and the scenario runs project code locally. Use the
+existing `trace --url` command for an already running server or an unsealed
+capture. Run from a trusted checkout.
