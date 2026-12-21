@@ -1085,3 +1085,10 @@ recommendation using the highest complete comparable value in recent captures.
 At least three comparable samples are required per page. Review the suggested
 rules before copying them into a budget file. The command never changes an
 existing budget. Use `--output` to create a new recommendation file.
+
+### Compare client boundaries
+
+In comparison mode, **Boundaries** shows added, removed and changed client
+references and their recorded importer changes. Missing graph coverage makes
+the comparison unavailable. A graph reference alone does not establish a
+browser request or rendering.
