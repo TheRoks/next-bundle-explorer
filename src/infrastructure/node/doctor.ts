@@ -4,10 +4,11 @@ import { dirname, resolve } from 'node:path';
 import { errorMessage } from '../formats/json.js';
 import { fileHistory } from './history.js';
 import { resolveNext } from './next.js';
+import { inspectBuildOutput } from './build-diagnostics.js';
 import { resolveChromium } from './trace.js';
 
 export interface DoctorCheck {
-  readonly stage: 'project' | 'next' | 'output' | 'history' | 'playwright';
+  readonly stage: 'project' | 'next' | 'output' | 'build' | 'history' | 'playwright';
   readonly status: 'ok' | 'info' | 'warning' | 'error';
   readonly detail: string;
   readonly recovery?: string;
@@ -81,6 +82,30 @@ export async function diagnose(
         recovery: 'Check directory permissions or choose a writable project/output directory.',
       });
     }
+  }
+  try {
+    const output = await inspectBuildOutput(project, distDir);
+    const ready = output.buildId && output.staticFiles;
+    checks.push({
+      stage: 'build',
+      status: ready ? 'ok' : 'warning',
+      detail: ready
+        ? 'Production build markers and static output are present. Verify they match the source being analyzed.'
+        : 'No complete production build output found. Missing analyzer sizes may remain unavailable.',
+      ...(!ready
+        ? {
+            recovery:
+              'Run pnpm exec next build in the selected app, then analyze the same source. Set --dist-dir for a custom output directory.',
+          }
+        : {}),
+    });
+  } catch (error) {
+    checks.push({
+      stage: 'build',
+      status: 'warning',
+      detail: 'Cannot inspect production build output: ' + errorMessage(error),
+      recovery: 'Check the output directory and its permissions.',
+    });
   }
   try {
     const history = fileHistory(project);

@@ -52,3 +52,35 @@ test('measures emitted client files once and preserves supplied sizes and unknow
   ])
     assert.equal(emittedAssetPath(root, unsafe), null);
 });
+
+test('diagnoses missing production output and counts unique unmeasured client scripts', async (t) => {
+  const { inspectBuildOutput, missingClientSizes } =
+    await import('../dist/src/infrastructure/node/build-diagnostics.js');
+  const root = await mkdtemp(join(tmpdir(), 'explorer-build-check-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  assert.deepEqual(await inspectBuildOutput(root, '.next-custom'), {
+    buildId: false,
+    staticFiles: false,
+  });
+  await mkdir(join(root, '.next-custom', 'static'), { recursive: true });
+  assert.deepEqual(await inspectBuildOutput(root, '.next-custom'), {
+    buildId: false,
+    staticFiles: true,
+  });
+  await writeFile(join(root, '.next-custom', 'BUILD_ID'), 'build');
+  assert.deepEqual(await inspectBuildOutput(root, '.next-custom'), {
+    buildId: true,
+    staticFiles: true,
+  });
+  const build = normalize({
+    name: 'test',
+    routes: [
+      {
+        path: '/',
+        chunks: [{ file: 'static/a.js' }, { file: 'static/b.js', sizes: { raw: 1, gzip: 1 } }],
+      },
+      { path: '/other', chunks: [{ file: 'static/a.js' }] },
+    ],
+  });
+  assert.equal(missingClientSizes(build), 1);
+});

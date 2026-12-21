@@ -17,6 +17,7 @@ import { loadProjectConfig } from '../src/infrastructure/node/config.js';
 import { COMMAND_OPTIONS } from '../src/infrastructure/node/cli-options.js';
 import { discoverApps } from '../src/infrastructure/node/workspace.js';
 import { diagnose } from '../src/infrastructure/node/doctor.js';
+import { missingClientSizes } from '../src/infrastructure/node/build-diagnostics.js';
 import { readFile, writeFile } from 'node:fs/promises';
 import {
   captureNetwork,
@@ -560,6 +561,15 @@ async function main() {
       history,
       values.label,
     );
+    const missingSizes = missingClientSizes(result.build);
+    if (missingSizes)
+      console.error(
+        'Warning: ' +
+          missingSizes +
+          ' distinct client chunks lack raw or gzip sizes. ' +
+          'Run pnpm exec next build in the selected app, then analyze the same source. ' +
+          'Check --dist-dir if using a custom output directory.',
+      );
     console.log('Saved capture: ' + result.metadata.id);
     if (values['capture-only']) return;
   }
