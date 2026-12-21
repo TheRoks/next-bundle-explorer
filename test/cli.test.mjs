@@ -163,3 +163,23 @@ test('doctor checks optional tracing only when requested', async () => {
   const requested = await diagnose(process.cwd(), '.next', true);
   assert.notEqual(requested.find((check) => check.stage === 'playwright').status, 'info');
 });
+
+test('serves a small build index and individual graphs on demand', async (t) => {
+  const builds = [
+    { name: 'Before', routes: [{ path: '/', chunks: [] }] },
+    { name: 'After', routes: [{ path: '/', chunks: [] }] },
+  ];
+  const { server, url } = await startServer(builds, 0);
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const index = await (await fetch(url + 'api/build-index')).json();
+  assert.deepEqual(index, [
+    { id: 'snapshot-0', name: 'Before' },
+    { id: 'snapshot-1', name: 'After' },
+  ]);
+  assert.deepEqual(await (await fetch(url + 'api/builds/snapshot-1')).json(), builds[1]);
+  assert.equal((await fetch(url + 'api/builds/snapshot-2')).status, 404);
+  assert.equal((await fetch(url + 'api/builds/snapshot-01')).status, 404);
+});

@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import type { Build } from '../../domain/bundle.js';
+import { buildIndex } from '../../application/build-index.js';
 import type { AttachedTrace } from '../../domain/trace.js';
 
 const assets = new Map<string, [string, string]>([
@@ -39,8 +40,8 @@ export async function startServer(
       ),
     ),
   );
-  content.set('/api/builds', {
-    body: Buffer.from(JSON.stringify(builds)),
+  content.set('/api/build-index', {
+    body: Buffer.from(JSON.stringify(buildIndex(builds))),
     type: 'application/json; charset=utf-8',
   });
   content.set('/api/preferences', {
@@ -68,6 +69,19 @@ export async function startServer(
     }
     if (!['GET', 'HEAD'].includes(request.method ?? '')) {
       response.writeHead(405, { Allow: 'GET, HEAD' }).end();
+      return;
+    }
+    // Serialize graphs only when requested. Preserve the aggregate local API.
+    const path = request.url ?? '';
+    const match = /^\/api\/builds\/snapshot-(0|[1-9]\d*)$/.exec(path);
+    const requestedBuild = match ? builds[Number(match[1])] : undefined;
+    if (path === '/api/builds' || requestedBuild) {
+      const body = Buffer.from(JSON.stringify(requestedBuild ?? builds));
+      response.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Length': body.length,
+      });
+      response.end(request.method === 'HEAD' ? undefined : body);
       return;
     }
     const asset = content.get(request.url ?? '');

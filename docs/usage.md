@@ -716,3 +716,13 @@ Place `next-bundle-explorer.config.json` in the application directory, or pass
 Defaults apply only to commands supporting the corresponding option. Explicit
 CLI options take precedence. Unknown keys and invalid values fail with a
 configuration error. The file contains settings only and is never executed.
+
+### Dashboard loading
+
+The dashboard initially loads the current build and its reference. Selecting
+another build fetches its graph on demand. A status message announces loading
+or errors. The local aggregate endpoint remains available for local clients.
+
+To compare serialized payload sizes on a synthetic 20-build fixture, run
+`pnpm build && node scripts/benchmark-build-index.mjs` from the source
+repository. Results depend on graph size and do not measure browser rendering.
