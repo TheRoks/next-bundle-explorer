@@ -57,7 +57,17 @@ export const COMMAND_OPTIONS = {
     'include-routes',
     'format',
   ],
-  trace: ['project', 'url', 'output', 'wait', 'capture', 'route', 'click', 'after-wait'],
+  trace: [
+    'project',
+    'url',
+    'output',
+    'wait',
+    'capture',
+    'route',
+    'click',
+    'after-wait',
+    'scenario',
+  ],
   budget: [
     'project',
     'capture',

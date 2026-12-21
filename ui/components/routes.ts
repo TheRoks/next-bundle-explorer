@@ -1,11 +1,19 @@
 import { routeOverview } from '../../src/domain/route-overview.js';
+import type { AttachedTrace } from '../../src/domain/trace.js';
+import { renderTraceComparison } from './trace-comparison.js';
 import { regressionInvestigation } from '../../src/domain/shared-regressions.js';
 import { routeRegressions } from '../../src/domain/route-regressions.js';
 import type { Current, State } from '../../src/application/explorer.js';
 import { $ } from '../dom.js';
 import { escape, fmt, metricLabels, signed, signClass } from '../presentation.js';
 
-export function renderRoutes(current: Current, state: State, query: string): void {
+export function renderRoutes(
+  current: Current,
+  state: State,
+  query: string,
+  traces: readonly AttachedTrace[] = [],
+): void {
+  renderTraceComparison(current, traces);
   const match = (path: string) => path.toLowerCase().includes(query.trim().toLowerCase());
   const head = $('routes-head');
   if (current.baseline) {

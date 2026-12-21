@@ -31,6 +31,7 @@ import { createSnapshotSource } from '../src/infrastructure/node/next.js';
 import { fetchBaseline, resolveBaselineRun } from '../src/infrastructure/node/baseline-artifact.js';
 import { exportCapture, importCapture } from '../src/infrastructure/node/portable-capture.js';
 import { loadAttachedTraces, saveAttachedTrace } from '../src/infrastructure/node/trace-store.js';
+import { scenarioFingerprint } from '../src/infrastructure/node/trace-scenario.js';
 import { matchesTraceRoute } from '../src/domain/trace.js';
 import { networkAssets } from '../src/infrastructure/formats/har.js';
 import { fileHistory } from '../src/infrastructure/node/history.js';
@@ -106,6 +107,7 @@ Options:
   --wait <ms>           Observe after DOMContentLoaded (default: 2000, max: 30000)
   --click <selector>    Click a Playwright selector after the initial window
   --after-wait <ms>     Observe after the click (default: 2000, max: 30000)
+  --scenario <name>     Run a configured trace scenario with --url and --capture
   --source-root <dir>   Source root for editor links (default: project)
   --port <number>       Loopback HTTP port (default: 0, choose a free port)
   --no-open             Print the URL without opening a browser
@@ -167,6 +169,7 @@ async function main() {
       artifact: { type: 'string', default: 'bundle-baseline' },
       wait: { type: 'string', default: '2000' },
       click: { type: 'string' },
+      scenario: { type: 'string' },
       'after-wait': { type: 'string' },
       'source-root': { type: 'string' },
       port: { type: 'string', default: '0' },
@@ -267,6 +270,29 @@ async function main() {
     return;
   }
   if (command === 'trace') {
+    const scenario = values.scenario ? config.scenarios?.[values.scenario] : undefined;
+    if (values.scenario) {
+      if (!scenario) throw new Error('Unknown trace scenario. Check the project configuration.');
+      if (
+        ['route', 'click', 'wait', 'after-wait'].some((key) =>
+          (provided as ReadonlySet<string>).has(key),
+        )
+      )
+        throw new Error('--scenario cannot be combined with route or interaction options.');
+      if (!values.url || values.capture.length !== 1)
+        throw new Error('--scenario requires --url with a loopback origin and one --capture.');
+      const origin = localTraceUrl(values.url);
+      if (origin.pathname !== '/' || origin.search || origin.hash)
+        throw new Error('--scenario requires a loopback origin without a path or query.');
+      values.url = new URL(scenario.path, origin).href;
+      values.route = scenario.route;
+      values.wait = String(scenario.wait ?? 2000);
+      if (scenario.click) {
+        values.click = scenario.click;
+        values['after-wait'] = String(scenario.afterWait ?? 2000);
+      }
+    }
+
     if (!values.url || !/^\d+$/.test(values.wait) || (!values.output && !values.capture.length))
       throw new Error(
         'Trace requires --url, a numeric --wait, and --output or --capture with --route.',
@@ -297,6 +323,11 @@ async function main() {
         ? { click: values.click, waitMs: Number(values['after-wait'] ?? 2000) }
         : undefined,
     );
+    if (scenario && values.scenario)
+      trace.provenance = {
+        ...trace.provenance,
+        scenario: { name: values.scenario, fingerprint: scenarioFingerprint(scenario) },
+      };
     const assets = networkAssets(JSON.stringify(trace));
     if (captureId && values.route) {
       trace.provenance = { ...trace.provenance, captureId, route: values.route };

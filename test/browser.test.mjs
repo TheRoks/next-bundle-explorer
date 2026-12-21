@@ -737,3 +737,63 @@ test('landscape controls rotate and reset an available scene', async (t) => {
   await page.locator('[data-data-view=routes]').click();
   assert.equal(await page.locator('#landscape-canvas canvas').count(), 0);
 });
+
+test('compares attached scenario observations separately from build estimates', async (t) => {
+  const first = createBuild('Before', 12000);
+  const second = createBuild('After', 24000);
+  const metadata = {
+    app: 'web',
+    nextVersion: '16.5.3',
+    createdAt: '2026-01-01T00:00:00Z',
+    configurationFingerprint: 'a'.repeat(64),
+  };
+  first.capture = { ...metadata, id: '00000000-0000-4000-8000-000000000001' };
+  second.capture = { ...metadata, id: '00000000-0000-4000-8000-000000000002' };
+  const common = {
+    schemaVersion: 1,
+    route: '/',
+    observationMs: 2000,
+    blockedExternalRequests: 0,
+    policy: 'same-origin-only; service-workers blocked',
+    scenario: { name: 'home', fingerprint: 'b'.repeat(64) },
+    assets: ['static/chunks/app.js'],
+    prefetchAssets: [],
+    interaction: { action: 'click', observationMs: 1000 },
+  };
+  const { server, url } = await startServer([first, second], 0, {
+    attachedTraces: [
+      {
+        ...common,
+        captureId: first.capture.id,
+        interactionAssets: [],
+        scriptBodyBytes: { initial: 100, prefetch: 0, interaction: 0 },
+      },
+      {
+        ...common,
+        captureId: second.capture.id,
+        interactionAssets: ['static/chunks/lazy.js'],
+        scriptBodyBytes: { initial: 120, prefetch: 0, interaction: 30 },
+      },
+    ],
+  });
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args: ['--no-sandbox'],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(url);
+  await page.locator('#compare-mode').click();
+  assert.match(
+    await page.locator('#trace-comparison').innerText(),
+    /encoded script response bodies only/,
+  );
+  const interaction = page.locator('#trace-comparison details').filter({ hasText: 'interaction' });
+  await interaction.locator('summary').click();
+  assert.match(await interaction.innerText(), /lazy.js/);
+  assert.match(await page.locator('#trace-comparison').innerText(), /Build estimates/);
+});

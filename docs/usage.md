@@ -896,3 +896,41 @@ profiles block regression checks. A profile recorded on only one side produces
 a warning. Configuration and dependency changes remain reviewable unless
 strict provenance is enabled. Environment values and transitive configuration
 are not collected.
+
+### Repeat browser observations across captures
+
+Add a reusable scenario to `next-bundle-explorer.config.json` in the app.
+Use a non-secret local path and selector. The route may contain Next.js
+dynamic segments.
+
+```json
+{
+  "scenarios": {
+    "product-details": {
+      "route": "/products/[id]",
+      "path": "/products/123",
+      "wait": 2000,
+      "click": "[data-testid=details]",
+      "afterWait": 2000
+    }
+  }
+}
+```
+
+With the corresponding production app running on loopback, run the same
+scenario for each capture:
+
+```bash
+pnpm exec next-bundle-explorer trace --scenario product-details \\
+  --url http://127.0.0.1:3000 --capture <capture-id>
+```
+
+Open the two captures in comparison mode and select the route in **Routes**.
+Browser observations show added and removed scripts and encoded response-body
+bytes for initial, prefetch and interaction windows separately. They exclude
+headers and non-script requests. Missing sizes remain unavailable. Browser
+observations are separate from build estimates and can vary with caching and
+blocked external requests. Scenario definitions and selectors stay in the local
+configuration. Attachments store a name and a fingerprint, not the selector or
+concrete URL. A changed definition or observation policy requires a new
+comparable pair. Each capture and route keeps its most recent attachment.

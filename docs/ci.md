@@ -221,3 +221,7 @@ record a non-secret profile in the receipt. For a native capture use
 `analyze --profile production-ci`. Different declared profiles make regression
 checks unavailable. A missing profile on one side is a warning. Profiles
 describe the intended build environment and do not attest its values.
+
+For repeatable browser evidence, see the [trace scenario guide](usage.md#repeat-browser-observations-across-captures).
+Browser measurements describe observed script response bodies and remain separate
+from build-based budget measurements.

@@ -25,6 +25,29 @@ function validInteraction(value: unknown): value is AttachedTrace['interaction']
   );
 }
 
+function validSizes(value: unknown): value is AttachedTrace['scriptBodyBytes'] {
+  if (value === undefined) return true;
+  const sizes = record(value);
+  return ['initial', 'prefetch', 'interaction'].every(
+    (key) =>
+      sizes[key] === null ||
+      (typeof sizes[key] === 'number' &&
+        Number.isSafeInteger(sizes[key]) &&
+        Number(sizes[key]) >= 0),
+  );
+}
+
+function validScenario(value: unknown): value is AttachedTrace['scenario'] {
+  if (value === undefined) return true;
+  const scenario = record(value);
+  return (
+    typeof scenario.name === 'string' &&
+    /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(scenario.name) &&
+    typeof scenario.fingerprint === 'string' &&
+    /^[0-9a-f]{64}$/.test(scenario.fingerprint)
+  );
+}
+
 /** Accept only the sanitized attachment format used by the local dashboard. */
 export function decodeAttachedTrace(input: unknown): AttachedTrace {
   const value = record(input);
@@ -46,6 +69,8 @@ export function decodeAttachedTrace(input: unknown): AttachedTrace {
     !validOptionalAssets(value.prefetchAssets) ||
     !validOptionalAssets(value.interactionAssets) ||
     !validInteraction(value.interaction) ||
+    !validSizes(value.scriptBodyBytes) ||
+    !validScenario(value.scenario) ||
     !Array.isArray(value.assets) ||
     !value.assets.every(
       (asset): asset is string =>
@@ -60,6 +85,20 @@ export function decodeAttachedTrace(input: unknown): AttachedTrace {
     observationMs: value.observationMs,
     blockedExternalRequests: value.blockedExternalRequests,
     policy: value.policy,
+    ...(validSizes(value.scriptBodyBytes) && value.scriptBodyBytes
+      ? {
+          scriptBodyBytes: {
+            initial: value.scriptBodyBytes.initial,
+            prefetch: value.scriptBodyBytes.prefetch,
+            interaction: value.scriptBodyBytes.interaction,
+          },
+        }
+      : {}),
+    ...(validScenario(value.scenario) && value.scenario
+      ? {
+          scenario: { name: value.scenario.name, fingerprint: value.scenario.fingerprint },
+        }
+      : {}),
     assets: [...new Set(value.assets.map(assetKey))],
     ...(validInteraction(value.interaction) && value.interaction
       ? {
