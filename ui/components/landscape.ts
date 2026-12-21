@@ -6,6 +6,7 @@ import { escape, fmt } from '../presentation.js';
 
 let scene: LandscapeScene | undefined;
 let generation = 0;
+let listeners: AbortController | undefined;
 let selectBlock: ((index: number) => void) | undefined;
 $('landscape-list').addEventListener('click', (event) => {
   const target =
@@ -14,11 +15,15 @@ $('landscape-list').addEventListener('click', (event) => {
       : null;
   if (target) selectBlock?.(Number(target.dataset.landscapeIndex));
 });
-$('landscape-rotate').addEventListener('click', () => scene?.rotate());
+$('landscape-rotate').addEventListener('click', () => scene?.rotate(1));
+$('landscape-left').addEventListener('click', () => scene?.rotate(-1));
+$('landscape-reset').addEventListener('click', () => scene?.reset());
 
 /** Dispose GPU resources as soon as the optional view is left. */
 export function closeLandscape(): void {
   generation++;
+  listeners?.abort();
+  listeners = undefined;
   scene?.dispose();
   scene = undefined;
   selectBlock = undefined;
@@ -54,15 +59,26 @@ export async function renderLandscape(
   $('landscape-status').textContent = blocks.length
     ? 'Loading 3D view…'
     : 'No attributed packages to display.';
-  $('landscape-rotate').hidden = true;
+  $('landscape-controls').hidden = true;
+  $('landscape-preview').textContent = '';
   if (!blocks.length) return;
   try {
     const { createLandscape } = await import('../landscape-scene.js');
     if (request !== generation) return;
     scene = createLandscape(host, blocks, select);
-    $('landscape-rotate').hidden = false;
+    $('landscape-controls').hidden = false;
+    listeners = new AbortController();
+    host.addEventListener(
+      'landscape-preview',
+      (event) => {
+        const key: unknown = (event as CustomEvent<unknown>).detail;
+        const block = blocks.find((item) => item.key === key);
+        $('landscape-preview').textContent = block ? block.name + ' · ' + fmt(block.bytes) : '';
+      },
+      { signal: listeners.signal },
+    );
     $('landscape-status').textContent =
-      'Height represents reported module attribution. Select a block or use the package list.';
+      'Height represents reported module attribution. Drag to rotate, select a block, or use the package list.';
   } catch {
     if (request === generation) {
       host.replaceChildren();

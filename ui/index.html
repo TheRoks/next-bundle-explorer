@@ -199,10 +199,17 @@
             <h2 id="landscape-title">Package landscape</h2>
             <p>Optional spatial view of reported package attribution.</p>
           </div>
-          <button class="button" id="landscape-rotate" hidden>Rotate view</button>
+          <div class="landscape-controls" id="landscape-controls" hidden>
+            <button class="button" id="landscape-left" aria-label="Rotate landscape left">←</button>
+            <button class="button" id="landscape-rotate" aria-label="Rotate landscape right">
+              →
+            </button>
+            <button class="button" id="landscape-reset">Reset view</button>
+          </div>
         </div>
         <p id="landscape-status" class="attribution-note" role="status"></p>
         <div id="landscape-canvas" aria-hidden="true"></div>
+        <p id="landscape-preview" class="landscape-preview" aria-live="off"></p>
         <details open>
           <summary>Package list</summary>
           <div id="landscape-list"></div>

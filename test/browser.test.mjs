@@ -714,3 +714,26 @@ test('3D landscape loads on demand and keeps a keyboard-accessible fallback', as
   );
   assert.equal(await page.locator('#landscape-view').isVisible(), false);
 });
+
+test('landscape controls rotate and reset an available scene', async (t) => {
+  const { server, url } = await startServer([createBuild('Landscape', 12000)], 0);
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args: ['--no-sandbox', '--enable-unsafe-swiftshader'],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(url);
+  await page.locator('[data-data-view=landscape]').click();
+  await page.locator('#landscape-controls').waitFor();
+  await page.getByRole('button', { name: 'Rotate landscape left' }).click();
+  await page.getByRole('button', { name: 'Rotate landscape right' }).click();
+  await page.getByRole('button', { name: 'Reset view' }).click();
+  assert.equal(await page.locator('#landscape-canvas canvas').count(), 1);
+  await page.locator('[data-data-view=routes]').click();
+  assert.equal(await page.locator('#landscape-canvas canvas').count(), 0);
+});
