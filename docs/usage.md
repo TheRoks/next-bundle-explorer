@@ -1062,3 +1062,11 @@ waterfall** for the matching capture and route. Timed traces show script request
 start and duration from navigation, phase and encoded body size. Unknown
 durations remain unknown. Older traces and builds without timing show size
 lanes. Timing is local browser evidence and can vary between runs.
+
+### Publish an interactive CI artifact
+
+`summary --capture <id> --baseline <id> --format html --output bundle-report.html`
+creates a self-contained, script-free report with expandable route and budget
+details. Upload the file with the GitHub Actions artifact action. Routes are
+anonymized by default. Use `--include-routes` only when disclosure is appropriate.
+The output file must not already exist.

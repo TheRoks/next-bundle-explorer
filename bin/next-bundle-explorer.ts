@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { htmlReport } from '../src/application/html-report.js';
 import { parseArgs } from 'node:util';
 import {
   cliErrorMessage,
@@ -491,8 +492,8 @@ async function main() {
           config.routePairs,
         )
       : undefined;
-    if (!['markdown', 'pr'].includes(values.format))
-      throw new Error('--format must be markdown or pr.');
+    if (!['markdown', 'pr', 'html'].includes(values.format))
+      throw new Error('--format must be markdown, pr or html.');
     const summary = redactedReport(target, baseline, {
       metric: values.metric,
       scope: values.scope,
@@ -500,7 +501,18 @@ async function main() {
       ...(config.routePairs ? { routePairs: config.routePairs } : {}),
       ...(budgets ? { budgets } : {}),
     });
-    const markdown = values.format === 'pr' ? pullRequestReport(summary, budgets) : summary;
+    const markdown =
+      values.format === 'html'
+        ? htmlReport(target, baseline, {
+            metric: values.metric,
+            scope: values.scope,
+            includeRoutes: values['include-routes'] ?? false,
+            ...(config.routePairs ? { routePairs: config.routePairs } : {}),
+            ...(budgets ? { budgets } : {}),
+          })
+        : values.format === 'pr'
+          ? pullRequestReport(summary, budgets)
+          : summary;
     if (values.output)
       await writeFile(resolve(project, values.output), markdown, { flag: 'wx', mode: 0o600 });
     else console.log(markdown);
