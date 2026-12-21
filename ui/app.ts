@@ -414,6 +414,7 @@ function mount(
   });
   $('compare-mode').addEventListener('click', () => {
     session.setMode('compare');
+    dataView = 'routes';
     refresh(true);
   });
   $('swap').addEventListener('click', () => {
@@ -593,8 +594,17 @@ function mount(
       }
     }
     if (button.dataset.route !== undefined) {
-      session.selectRoute('target', button.dataset.route);
-      dataView = 'packages';
+      const path = button.dataset.route;
+      if (button.dataset.routeSide === 'baseline' && current.baseline) {
+        session.selectRoute('baseline', path);
+        session.swap();
+        session.setMode('inspect');
+      }
+      session.selectRoute('target', path);
+      if (current.baseline?.build.routes.some((route) => route.path === path))
+        session.selectRoute('baseline', path);
+      else if (current.baseline) session.setMode('inspect');
+      dataView = 'modules';
       refresh(true);
     }
     const filter = choice(FILTERS, button.dataset.filter);
