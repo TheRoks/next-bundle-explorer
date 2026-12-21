@@ -81,3 +81,24 @@ For budgets that depend on emitted file sizes, run
 `analyze --build --require-matching-build --capture-only` in the application.
 This executes a production build and its configuration. Ordinary analysis may
 read stale local output and labels it unverified.
+
+## Independent budget policies
+
+`fail-on-exceeded` and `fail-on-unavailable` each override the legacy
+`fail-on-budget` default. For example, fail confirmed regressions while
+surfacing missing baselines as advisory checks.
+
+```yaml
+with:
+  project: apps/web
+  budget: bundle-budgets.json
+  fail-on-exceeded: 'true'
+  fail-on-unavailable: 'false'
+```
+
+The action reports counts in the job summary and exposes `passed-count`,
+`exceeded-count`, and `unavailable-count`. A run with both exceeded and
+unavailable checks has status `mixed`. No checks is reported as unavailable.
+The CLI report exits 1 for any confirmed breach, 2 for unavailable checks
+without a breach, and 0 when all checks pass. The action evaluates the
+individual checks independently of that exit code.

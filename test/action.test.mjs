@@ -19,7 +19,14 @@ test('action produces reports before enforcing failed budgets', async (t) => {
     async (args) => {
       calls.push(args);
       if (args[0] === 'analyze') return { code: 0, stdout: 'Saved capture: abc-def' };
-      if (args[0] === 'report') return { code: 1, stdout: JSON.stringify({ passed: false }) };
+      if (args[0] === 'report')
+        return {
+          code: 1,
+          stdout: JSON.stringify({
+            passed: false,
+            results: [{ checks: [{ status: 'exceeded' }] }],
+          }),
+        };
       return { code: 0, stdout: '## Next.js bundle analysis' };
     },
   );
@@ -62,5 +69,59 @@ test('trusted comment rendering ignores untrusted route names and rejects invali
   assert.throws(
     () => commentFromBudget({ results: [{ checks: [{ kind: '<script>' }] }] }, ''),
     /Invalid/,
+  );
+});
+
+test('independent policies preserve mixed results and never pass empty checks', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'explorer-policy-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  for (const exceeded of ['true', 'false'])
+    for (const unavailable of ['true', 'false']) {
+      const env = {
+        EXPLORER_BUDGET: 'budget.json',
+        RUNNER_TEMP: dir,
+        GITHUB_OUTPUT: join(dir, 'out'),
+        GITHUB_STEP_SUMMARY: join(dir, 'summary'),
+        EXPLORER_FAIL_ON_EXCEEDED: exceeded,
+        EXPLORER_FAIL_ON_UNAVAILABLE: unavailable,
+      };
+      const result = await runAction(env, async (args) =>
+        args[0] === 'analyze'
+          ? { code: 0, stdout: 'Saved capture: abc-def' }
+          : args[0] === 'report'
+            ? {
+                code: 1,
+                stdout: JSON.stringify({
+                  results: [
+                    {
+                      checks: [
+                        { status: 'pass' },
+                        { status: 'exceeded' },
+                        { status: 'unavailable' },
+                      ],
+                    },
+                  ],
+                }),
+              }
+            : { code: 0, stdout: 'Summary' },
+      );
+      assert.deepEqual(result, {
+        status: 'mixed',
+        failed: exceeded === 'true' || unavailable === 'true',
+      });
+    }
+  const empty = await runAction(
+    { EXPLORER_BUDGET: 'budget', RUNNER_TEMP: dir, GITHUB_OUTPUT: join(dir, 'out') },
+    async (args) =>
+      args[0] === 'analyze'
+        ? { code: 0, stdout: 'Saved capture: abc-def' }
+        : args[0] === 'report'
+          ? { code: 2, stdout: '{"results":[]}' }
+          : { code: 0, stdout: '' },
+  );
+  assert.deepEqual(empty, { status: 'unavailable', failed: true });
+  assert.match(
+    await readFile(join(dir, 'summary'), 'utf8'),
+    /Passed: 1 · Exceeded: 1 · Unavailable: 1/,
   );
 });
