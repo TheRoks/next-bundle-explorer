@@ -1,4 +1,5 @@
 export const COMMAND_OPTIONS = {
+  ci: ['project', 'app', 'budget', 'revision', 'dry-run'],
   analyze: [
     'project',
     'dist-dir',
@@ -72,6 +73,7 @@ export function validateCommandOptions(command: Command, supplied: readonly stri
 }
 
 const EXAMPLES: Record<Command, string> = {
+  ci: 'ci init --project . --app apps/web --budget bundle-budgets.json --revision <sha> --dry-run',
   analyze: 'analyze --project apps/web --capture-only',
   serve: 'serve --capture <id> --no-open',
   list: 'list --json',
@@ -89,6 +91,7 @@ const EXAMPLES: Record<Command, string> = {
 
 export function commandHelp(command: Command): string {
   const subcommands: Partial<Record<Command, string>> = {
+    ci: ' init',
     reference: ' [set [id]|clear]',
     history: ' [prune|label <id> <label>|unlabel <id>]',
     budget: ' init',

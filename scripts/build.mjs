@@ -45,4 +45,12 @@ for (const name of ['index.html', 'styles.css', 'icon.svg'])
     new URL('../ui/' + name, import.meta.url),
     new URL('../dist/ui/' + name, import.meta.url),
   );
+for (const name of ['bundle-baseline.yml', 'bundle-pr.yml', 'bundle-comment.yml']) {
+  const { mkdir } = await import('node:fs/promises');
+  await mkdir(new URL('../dist/examples/github-actions/', import.meta.url), { recursive: true });
+  await copyFile(
+    new URL('../examples/github-actions/' + name, import.meta.url),
+    new URL('../dist/examples/github-actions/' + name, import.meta.url),
+  );
+}
 await chmod(new URL('../dist/bin/next-bundle-explorer.js', import.meta.url), 0o755);
