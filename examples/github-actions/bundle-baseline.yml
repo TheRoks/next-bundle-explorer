@@ -1,0 +1,28 @@
+name: Bundle baseline
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Capture main
+        run: pnpm exec next-bundle-explorer analyze --capture-only
+      - name: Export clean capture
+        run: |
+          ID=$(pnpm exec next-bundle-explorer history --json | jq -r '.captures[0].id')
+          pnpm exec next-bundle-explorer capture export "$ID" --output "$RUNNER_TEMP/baseline.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bundle-baseline
+          path: ${{ runner.temp }}/baseline.json
+          retention-days: 7

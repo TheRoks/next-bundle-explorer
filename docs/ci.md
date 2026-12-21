@@ -1,0 +1,78 @@
+# GitHub Actions integration
+
+The composite action builds the CLI from the selected action revision, captures
+the application and generates a redacted Markdown report and JSON budget results.
+Pin the action to a reviewed commit SHA in production. Install Node 24, pnpm
+and the application's dependencies before invoking it.
+
+```yaml
+- uses: TheRoks/next-bundle-explorer@<reviewed-commit-sha>
+  id: bundle
+  with:
+    project: apps/web
+    budget: bundle-budgets.json
+    fail-on-budget: 'true'
+```
+
+Generate the budget with `budget init` first. The action fails on exceeded or
+unavailable checks by default. Set `fail-on-budget: 'false'` for advisory
+reports. Outputs are `report-path`, `budget-path` and `status`.
+
+## Compare with main
+
+On a trusted push to main, install dependencies, capture and export the clean
+commit. Upload the archive with `actions/upload-artifact` under the name
+`bundle-baseline`. The workflow filename in this example is
+`bundle-baseline.yml`.
+
+```yaml
+- run: pnpm exec next-bundle-explorer analyze --project apps/web --capture-only
+- run: |
+    ID=$(pnpm exec next-bundle-explorer history --project apps/web --json | jq -r '.captures[0].id')
+    pnpm exec next-bundle-explorer capture export "$ID" --project apps/web --output "$RUNNER_TEMP/baseline.json"
+- uses: actions/upload-artifact@v4
+  with:
+    name: bundle-baseline
+    path: ${{ runner.temp }}/baseline.json
+```
+
+Resolve the successful main push run for the PR's exact base SHA using the
+GitHub Actions API. Pass `baseline-run` and `baseline-commit` to the action.
+Set `baseline-workflow` if the filename differs. The job needs `actions: read`
+to download the artifact. The baseline must exist and match the requested clean
+commit. Configuration or Next.js version differences can make regression
+checks unavailable.
+
+## PR comments and security
+
+Upload the report with `if: always()` when a budget can fail. The Markdown
+contains a stable `<!-- next-bundle-explorer:report -->` marker for updating
+one comment. Use a separate trusted publisher with `pull-requests: write`.
+Run application installation and analysis in a read-only job without secrets.
+Never execute PR-controlled code or scripts in a job with write credentials.
+For forks, use a trusted `workflow_run` publisher that validates the originating
+run, PR head and artifact before posting. Treat downloaded reports as untrusted
+content, sanitize them and impose size limits. See GitHub's
+[security guidance](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target).
+
+Full capture archives can contain proprietary module paths. Restrict access to
+baseline artifacts and choose a suitable retention period. The default Markdown
+report anonymizes routes and omits source paths.
+
+### Publish a sticky comment
+
+Use the [read-only capture and trusted publisher examples](../examples/github-actions/).
+Copy both workflows into `.github/workflows/` in the consuming repository and
+replace the explorer revision with a reviewed full SHA. Name the capture
+workflow `bundle-pr.yml` and the publisher `bundle-comment.yml`. The publisher
+uses a trusted copy of the explorer script, validates the originating run and
+current PR head, and renders only numeric budget fields. Configure
+`EXPLORER_REVISION` as a repository variable containing the reviewed full SHA.
+The capture job has read-only permissions. The publisher alone receives
+`pull-requests: write`. Fork runs without an unambiguous PR association are
+rejected. For full route and lead details, download the redacted Markdown
+report from the capture workflow's artifacts and review it locally.
+
+The baseline example expects the CLI to be installed in the application.
+The action may execute application build scripts. Keep secrets and write
+permissions out of capture jobs, including for same-repository PRs.
