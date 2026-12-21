@@ -792,3 +792,10 @@ when the renderer cannot start. The Three.js bundle loads only when this view
 is opened and is disposed when you leave it.
 
 ![Optional package landscape](images/package-landscape.png)
+
+### Symlinked project directories
+
+Capture fingerprints use canonical filesystem paths when locating the app,
+workspace and Git root. A project reached through a symlink now has the same
+fingerprint as its physical path. Captures created with older versions through
+symlinks may need to be recreated before comparing regression budgets.

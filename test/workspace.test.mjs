@@ -80,3 +80,32 @@ test('fingerprints nested package-manager workspaces and records only file cover
     before.fingerprint,
   );
 });
+
+test('fingerprints canonical paths consistently through symlinks', async (t) => {
+  const { configurationCoverage, workspaceRoot } =
+    await import('../dist/src/infrastructure/node/configuration.js');
+  const root = await mkdtemp(join(tmpdir(), 'explorer-realpath-'));
+  const alias = root + '-alias';
+  t.after(() =>
+    Promise.all([rm(alias, { force: true }), rm(root, { recursive: true, force: true })]),
+  );
+  const app = join(root, 'apps', 'web');
+  await mkdir(app, { recursive: true });
+  await writeFile(join(root, 'pnpm-workspace.yaml'), 'packages:\n  - apps/*\n');
+  await writeFile(join(root, 'pnpm-lock.yaml'), 'lockfileVersion: 9');
+  await writeFile(join(root, 'nx.json'), '{}');
+  await writeFile(join(app, 'package.json'), '{"name":"web"}');
+  await symlink(root, alias, 'dir');
+  const canonical = await configurationCoverage(app, root, ['--output'], '16.5.3');
+  const linked = await configurationCoverage(join(alias, 'apps/web'), root, ['--output'], '16.5.3');
+  assert.deepEqual(linked, canonical);
+  assert.equal(await workspaceRoot(join(alias, 'apps/web'), root), root);
+  assert.ok(linked.files.includes('workspace/pnpm-lock.yaml'));
+  await writeFile(join(root, 'pnpm-lock.yaml'), 'lockfileVersion: 10');
+  assert.notEqual(
+    (await configurationCoverage(join(alias, 'apps/web'), root, ['--output'], '16.5.3'))
+      .fingerprint,
+    canonical.fingerprint,
+  );
+  await assert.rejects(workspaceRoot(tmpdir(), root), /outside the Git checkout/);
+});
