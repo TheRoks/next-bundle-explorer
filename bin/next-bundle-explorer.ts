@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import {
+  cliErrorMessage,
   commandHelp,
   isCommand,
   validateCommandOptions,
@@ -542,6 +543,6 @@ async function main() {
 }
 
 main().catch((error: unknown) => {
-  console.error('Bundle Explorer: ' + errorMessage(error));
+  console.error('Bundle Explorer: ' + cliErrorMessage(error, process.argv.slice(2)));
   process.exitCode = 1;
 });

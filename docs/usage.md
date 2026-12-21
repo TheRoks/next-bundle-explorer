@@ -649,3 +649,6 @@ No non-page route is assumed to have a measured size of zero.
 
 Run `next-bundle-explorer <command> --help` for the options and a working
 example for that command, such as `next-bundle-explorer budget --help`.
+
+Mistyped flags are checked against the selected command. When a close match
+exists, the CLI suggests it and points to command-specific help.

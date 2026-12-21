@@ -139,3 +139,18 @@ test('doctor reports actionable failures as JSON without modifying the project',
   );
   assert.deepEqual(await readdir(project), []);
 });
+
+test('unknown flags suggest command options without positional advice', async () => {
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+  const run = promisify(execFile);
+  await assert.rejects(
+    run(process.execPath, ['dist/bin/next-bundle-explorer.js', 'analyze', '--capture-onyl']),
+    (error) => {
+      assert.match(error.stderr, /Did you mean --capture-only/);
+      assert.match(error.stderr, /analyze --help/);
+      assert.doesNotMatch(error.stderr, /positional argument/);
+      return true;
+    },
+  );
+});
