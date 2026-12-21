@@ -697,3 +697,22 @@ samples comparable to the newest complete measurement are plotted. The command
 reads at most 100 captures and skips damaged entries with a warning on stderr.
 The output file must not already exist. Keep the report local if route names or
 commit IDs are sensitive.
+
+### Share project defaults
+
+Place `next-bundle-explorer.config.json` in the application directory, or pass
+`--config <file>` relative to `--project`. All fields are optional.
+
+```json
+{
+  "metric": "gzip",
+  "scope": "initial",
+  "keep": 20,
+  "defaultRoute": "/",
+  "budget": "bundle-budgets.json"
+}
+```
+
+Defaults apply only to commands supporting the corresponding option. Explicit
+CLI options take precedence. Unknown keys and invalid values fail with a
+configuration error. The file contains settings only and is never executed.

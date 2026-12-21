@@ -13,6 +13,8 @@ import { trendHtml } from '../src/infrastructure/node/trend-report.js';
 import { initializeBudgets } from '../src/domain/budget-initialization.js';
 import { decodeBudgets } from '../src/infrastructure/formats/budget.js';
 import { resolve } from 'node:path';
+import { loadProjectConfig } from '../src/infrastructure/node/config.js';
+import { COMMAND_OPTIONS } from '../src/infrastructure/node/cli-options.js';
 import { discoverApps } from '../src/infrastructure/node/workspace.js';
 import { diagnose } from '../src/infrastructure/node/doctor.js';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -65,6 +67,7 @@ Usage:
 
 Options:
   --project <dir>       Next.js application directory (default: cwd)
+  --config <file>       Project JSON configuration (default: next-bundle-explorer.config.json)
   --dist-dir <dir>      Analyzer output directory relative to app (default: .next)
   --snapshot <name>     Select a snapshot; repeat for comparison, oldest first
   --capture <id>        Select a durable capture; repeat, oldest first
@@ -104,6 +107,7 @@ async function main() {
     tokens: true,
     options: {
       project: { type: 'string', default: '.' },
+      config: { type: 'string' },
       'dist-dir': { type: 'string', default: '.next' },
       snapshot: { type: 'string', multiple: true, default: [] },
       capture: { type: 'string', multiple: true, default: [] },
@@ -157,6 +161,20 @@ async function main() {
   if (values.help) return console.log(positionals.length ? commandHelp(command) : help);
   if (values.version) return console.log(version);
   const project = resolve(values.project);
+  const config = await loadProjectConfig(project, values.config);
+  const supported: readonly string[] = COMMAND_OPTIONS[command];
+  const provided = new Set(supplied);
+  if (config.metric && supported.includes('metric') && !provided.has('metric'))
+    values.metric = config.metric;
+  if (config.scope && supported.includes('scope') && !provided.has('scope'))
+    values.scope = config.scope;
+  if (config.keep && supported.includes('keep') && !provided.has('keep'))
+    values.keep = String(config.keep);
+  if (config.defaultRoute && supported.includes('default-route') && !provided.has('default-route'))
+    values['default-route'] = config.defaultRoute;
+  if (config.budget && supported.includes('budget') && !provided.has('budget'))
+    values.budget = config.budget;
+
   if (command === 'doctor') {
     const checks = await diagnose(project, values['dist-dir'], values.tracing ?? false);
     if (values.json) console.log(JSON.stringify({ checks }, null, 2));
