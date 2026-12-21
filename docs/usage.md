@@ -423,6 +423,25 @@ measurement basis and status for each check. An unavailable baseline never hides
 absolute breach. Exit code `0` means all checks passed, `1` means at least one confirmed
 breach, and `2` means invalid input or unavailable checks without a confirmed breach.
 
+### Retrieve a CI baseline
+
+Install and authenticate GitHub CLI (`gh`) and download from a successful push
+workflow that uploaded an artifact containing `baseline.json` at its root.
+Export that file with `capture export <id> --output baseline.json`. Use the
+exact base commit and workflow filename when importing.
+
+```sh
+pnpm exec next-bundle-explorer capture fetch --repo owner/repo --run 123456 \
+  --commit FULL_BASE_SHA --workflow bundle-baseline.yml
+```
+
+The command verifies the run's push event, success, branch (default `main`),
+workflow and commit, then checks the archive's clean commit. It imports the
+capture without pinning it. Select the printed ID with `--baseline` or pin it
+explicitly. Override `--branch` and `--artifact` when needed. GitHub access
+requires permission to read Actions artifacts. Captures contain full graph
+data and should only be stored in trusted repositories.
+
 ## Dependency versions
 
 The Versions tab lists packages with multiple identified versions in the selected build and scope. Inspect a version to open the package list for one affected route. Version identification depends on analyzer paths such as pnpm's version-qualified store. Unversioned paths are listed separately where a conflict is known. Multiple versions may be intentional, and the reported attribution does not establish duplicate bytes.

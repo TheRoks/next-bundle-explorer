@@ -22,7 +22,7 @@ export const COMMAND_OPTIONS = {
   ],
   list: ['project', 'dist-dir', 'json'],
   history: ['project', 'json', 'keep', 'apply'],
-  capture: ['project', 'output'],
+  capture: ['project', 'output', 'repo', 'run', 'commit', 'workflow', 'branch', 'artifact'],
   apps: ['project', 'json', 'include-unconfirmed'],
   reference: ['project'],
   doctor: ['project', 'dist-dir', 'json'],
