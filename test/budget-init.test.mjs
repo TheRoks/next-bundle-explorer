@@ -109,3 +109,25 @@ test('budget init validates and writes the optional growth cap through the CLI',
   const output = JSON.parse(await readFile(join(project, 'bundle-budgets.json'), 'utf8'));
   assert.equal(output.rules[0].maxIncrease, 20000);
 });
+
+test('supports explicit units and baseline-derived growth limits', async () => {
+  const { parseByteSize } = await import('../dist/src/infrastructure/node/byte-size.js');
+  assert.equal(parseByteSize('10kb'), 10000);
+  assert.equal(parseByteSize('10KiB'), 10240);
+  assert.equal(parseByteSize('1.5 MB'), 1500000);
+  for (const invalid of ['-2', '1.1b', '1e9', '999999999999999999999'])
+    assert.throws(() => parseByteSize(invalid));
+  const capture = { app: 'app', nextVersion: '16.5.3', configurationFingerprint: 'a'.repeat(64) };
+  const target = { ...build, capture };
+  const baseline = { ...target, routes: [build.routes[0]] };
+  const draft = initializeBudgets(target, 'raw', 'initial', 0, undefined, baseline, 10);
+  assert.equal(draft.configuration.rules[0].maxIncrease, 11);
+  assert.throws(
+    () => initializeBudgets(target, 'raw', 'initial', 0, 1, baseline, 10),
+    /cannot be combined/,
+  );
+  assert.throws(
+    () => initializeBudgets(build, 'raw', 'initial', 0, undefined, undefined, 10),
+    /baseline/,
+  );
+});

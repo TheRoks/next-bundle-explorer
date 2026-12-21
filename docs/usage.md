@@ -854,3 +854,19 @@ with `--build` to collect linked file sizes. Analyzer-provided values remain
 available either way. Missing sizes remain unknown and can make budgets
 unavailable. The linkage covers the build invocation, not the equivalence of
 external services or environment values.
+
+## Growth limits when initializing budgets
+
+Use a fixed allowance such as `budget init --max-increase 10kb`. Units are
+case-insensitive. `kb` means 1,000 bytes and `KiB` means 1,024 bytes.
+Bare integers remain bytes. Fractional values must resolve to whole bytes.
+
+To derive per-route growth allowances from a saved baseline, use
+
+```sh
+pnpm exec next-bundle-explorer budget init --baseline <capture-id> --increase-percent 10
+```
+
+The allowance is rounded up from the baseline size. Routes without a complete,
+comparable baseline are skipped. Fixed and percentage allowances cannot be
+combined. Review generated limits before committing them.
