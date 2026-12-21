@@ -88,3 +88,40 @@ export function commandHelp(command: Command): string {
     EXAMPLES[command]
   );
 }
+
+function distance(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 0; i < a.length; i++) {
+    const next = [i + 1];
+    for (let j = 0; j < b.length; j++)
+      next.push(
+        Math.min(
+          (next[j] ?? 0) + 1,
+          (row[j + 1] ?? 0) + 1,
+          (row[j] ?? 0) + (a[i] === b[j] ? 0 : 1),
+        ),
+      );
+    row = next;
+  }
+  return row[b.length] ?? Infinity;
+}
+
+/** Replace Node's positional-argument advice for misspelled options. */
+export function cliErrorMessage(error: unknown, args: readonly string[]): string {
+  if (
+    !(error instanceof Error) ||
+    !('code' in error) ||
+    error.code !== 'ERR_PARSE_ARGS_UNKNOWN_OPTION'
+  )
+    return error instanceof Error ? error.message : String(error);
+  const option = /Unknown option '([^']+)'/.exec(error.message)?.[1];
+  if (!option) return 'Unknown option. Use --help.';
+  const command = args[0] && isCommand(args[0]) ? args[0] : 'serve';
+  const name = option.replace(/^-+/, '');
+  const candidates = [...COMMAND_OPTIONS[command], 'help', 'version']
+    .map((candidate) => ({ candidate, distance: distance(name, candidate) }))
+    .toSorted((a, b) => a.distance - b.distance);
+  const best = candidates[0];
+  const suggestion = best && best.distance <= 3 ? ' Did you mean --' + best.candidate + '?' : '';
+  return 'Unknown option ' + option + '.' + suggestion + ' Use ' + command + ' --help.';
+}
