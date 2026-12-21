@@ -105,6 +105,7 @@ try {
   if (await chain.count()) await chain.locator('summary').first().click();
   assert.match(await page.locator('#detail').innerText(), /src\/components\/registry.ts/);
   await screenshot('chunk-inspector', page.locator('#detail-dialog'));
+  await screenshot('persistent-inspector', page.locator('#detail-dialog'));
   await page.locator('#detail-dialog [data-close]').click();
   await page.locator('[data-filter=interaction]').click();
   assert.match(await page.locator('#rows').innerText(), /After interaction/);
