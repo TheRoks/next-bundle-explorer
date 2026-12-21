@@ -1,0 +1,28 @@
+name: Next.js canary compatibility
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'scripts/smoke-canary.mjs'
+      - 'examples/smoke-app/**'
+      - '.github/workflows/next-canary.yml'
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  canary:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test:canary

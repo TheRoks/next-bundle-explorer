@@ -622,3 +622,11 @@ pnpm exec next-bundle-explorer summary --capture <id> --baseline <id> \
 The Markdown includes route changes, measurement coverage, optional budget checks and up to five lazy-import leads. Route identifiers are anonymized by default. Source names, capture names and filesystem paths are excluded. Use `--include-routes` to disclose sanitized route paths after reviewing them. Omit `--output` to print the report. The output command refuses to overwrite an existing file.
 
 The selected metric and scope default to `raw` and `initial`. Set `--metric gzip` or `--scope all` to change them. A report without a pinned reference or `--baseline` contains current coverage and leads only.
+
+## Next.js compatibility testing
+
+Stable support remains Next.js 16.5.x. A non-blocking GitHub Actions job tests
+the latest canary graph export and lazy-import evidence weekly and on relevant
+pull requests. Canary results provide early warning and do not establish
+production support. Run `pnpm test:canary` after `pnpm build` to reproduce
+the check in a temporary example app. It requires registry access.
