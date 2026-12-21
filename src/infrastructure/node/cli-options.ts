@@ -21,7 +21,7 @@ export const COMMAND_OPTIONS = {
     'no-open',
   ],
   list: ['project', 'dist-dir', 'json'],
-  history: ['project', 'json'],
+  history: ['project', 'json', 'keep', 'apply'],
   capture: ['project', 'output'],
   apps: ['project', 'json', 'include-unconfirmed'],
   reference: ['project'],
@@ -49,9 +49,11 @@ export function commandHelp(command: Command): string {
     command +
     (command === 'reference'
       ? ' [set [id]|clear]'
-      : command === 'capture'
-        ? ' <export <id>|import <file>>'
-        : '') +
+      : command === 'history'
+        ? ' [prune|label <id> <label>|unlabel <id>]'
+        : command === 'capture'
+          ? ' <export <id>|import <file>>'
+          : '') +
     ' [options]\nOptions: ' +
     [...COMMAND_OPTIONS[command], 'help', 'version'].map((name) => '--' + name).join(', ')
   );

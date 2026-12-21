@@ -13,6 +13,9 @@ export interface HistoryStore {
   save(capture: CapturedBuild): Promise<void>;
   reference(): Promise<string | null>;
   setReference(id: string | null): Promise<void>;
+  issues(): Promise<readonly { id: string; reason: string }[]>;
+  setLabel(id: string, label: string | null): Promise<void>;
+  remove(id: string): Promise<void>;
 }
 
 export interface CaptureSource {

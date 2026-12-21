@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CapturedBuild, HistoryStore } from '../../application/history.js';
+import type { CaptureMetadata } from '../../domain/capture.js';
 import { decodeCapture, validCaptureId } from '../formats/capture.js';
 import { normalize } from '../formats/explorer.js';
 import { parseJson, record } from '../formats/json.js';
@@ -32,26 +33,76 @@ export function fileHistory(project: string): HistoryStore {
         throw error;
     });
   }
-  const loadMetadata = async (id: string) => {
+  const loadMetadata = async (id: string): Promise<CaptureMetadata> => {
     const metadata = decodeCapture(
       parseJson(await readFile(join(directory(id), 'metadata.json'), 'utf8')),
     );
     if (metadata.id !== id) throw new Error('Capture ID mismatch: ' + id);
-    return metadata;
+    try {
+      const label = parseJson(await readFile(join(directory(id), 'label.json'), 'utf8'));
+      if (label === null) {
+        const { label: _label, ...unlabelled } = metadata;
+        return unlabelled;
+      }
+      if (typeof label !== 'string' || !label.trim() || label.length > 120)
+        throw new Error('Invalid capture label: ' + id);
+      return { ...metadata, label };
+    } catch (error) {
+      if (missing(error)) return metadata;
+      throw error;
+    }
+  };
+  const scan = async () => {
+    let names: string[];
+    try {
+      names = await readdir(captures);
+    } catch (error) {
+      if (missing(error)) return { entries: [], issues: [] };
+      throw error;
+    }
+    const entries = [];
+    const issues: { id: string; reason: string }[] = [];
+    for (const id of names.filter(validCaptureId)) {
+      try {
+        entries.push(await loadMetadata(id));
+      } catch (error) {
+        issues.push({ id, reason: error instanceof Error ? error.message : String(error) });
+      }
+    }
+    return {
+      entries: entries.toSorted(
+        (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.id.localeCompare(a.id),
+      ),
+      issues,
+    };
   };
   return {
     async list() {
-      let names: string[];
+      return (await scan()).entries;
+    },
+    async issues() {
+      return (await scan()).issues;
+    },
+    async setLabel(id, label) {
+      await loadMetadata(id);
+      if (label !== null && (!label.trim() || label.length > 120))
+        throw new Error('Label must contain 1 to 120 characters.');
+      const file = join(directory(id), 'label.json');
+      const temporary = join(directory(id), '.label-' + randomUUID());
       try {
-        names = await readdir(captures);
-      } catch (error) {
-        if (missing(error)) return [];
-        throw error;
+        await writeFile(temporary, JSON.stringify(label?.trim() ?? null), {
+          flag: 'wx',
+          mode: 0o600,
+        });
+        await rename(temporary, file);
+      } finally {
+        await rm(temporary, { force: true });
       }
-      const entries = await Promise.all(names.filter(validCaptureId).map(loadMetadata));
-      return entries.toSorted(
-        (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.id.localeCompare(a.id),
-      );
+    },
+    async remove(id) {
+      if ((await this.reference()) === id) throw new Error('Cannot remove the pinned reference.');
+      if ((await loadMetadata(id)).label) throw new Error('Cannot remove a labelled capture.');
+      await rm(directory(id), { recursive: true });
     },
     async load(id) {
       try {
