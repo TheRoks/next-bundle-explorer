@@ -13,6 +13,7 @@ import { initialBuildIds, type BuildIndexEntry } from '../src/application/build-
 import { availableMetrics, compareSelections } from '../src/application/read-model.js';
 import { locateModule } from '../src/domain/import-chain.js';
 import { explainAssetMatches, type EvidenceMatchReport } from '../src/domain/evidence.js';
+import { decodeRoutePairs, referenceRoute, type RoutePair } from '../src/domain/route-pairs.js';
 import type { AttachedTrace } from '../src/domain/trace.js';
 import { decodeAttachedTrace } from '../src/infrastructure/formats/trace.js';
 import { unique } from '../src/domain/collections.js';
@@ -92,6 +93,7 @@ function mount(
   buildEntries: readonly BuildIndexEntry[] = [],
   initialIds: readonly string[] = [],
   trendsAvailable = false,
+  routePairs: readonly RoutePair[] = [],
 ): void {
   const session = new ExplorerSession(
     builds,
@@ -101,6 +103,21 @@ function mount(
     initialIds,
   );
   const state = session.state;
+  // Orient mappings to the selected builds, including after a swap.
+  function activePairs(): readonly RoutePair[] {
+    const selection = session.select();
+    if (!selection.baseline) return [];
+    const before = new Set(selection.baseline.build.routes.map((route) => route.path));
+    const after = new Set(selection.target.build.routes.map((route) => route.path));
+    return routePairs.flatMap((pair) =>
+      before.has(pair.reference) && after.has(pair.current)
+        ? [pair]
+        : before.has(pair.current) && after.has(pair.reference)
+          ? [{ reference: pair.current, current: pair.reference }]
+          : [pair],
+    );
+  }
+
   const preferences = loadPreferences();
   let theme = preferences.theme ?? 'system';
   if (preferences.view) session.setView(preferences.view);
@@ -228,7 +245,7 @@ function mount(
     if (dataView === 'treemap') renderTreemap(current, state, treePackage);
     $('routes-view').hidden = dataView !== 'routes';
     if (dataView === 'routes')
-      renderRoutes(current, state, $('routes-search').value, attachedTraces);
+      renderRoutes(current, state, $('routes-search').value, attachedTraces, activePairs());
     $('explorer').hidden = dataView !== 'chunks';
     for (const button of document.querySelectorAll<HTMLElement>('[data-data-view]')) {
       const active = button.dataset.dataView === dataView;
@@ -758,6 +775,12 @@ function mount(
     });
     $(`${side}-route`).addEventListener('change', () => {
       session.selectRoute(side, $(`${side}-route`).value);
+      if (side === 'target' && state.mode === 'compare') {
+        const path = referenceRoute(state.targetRoute, activePairs());
+        const baseline = session.select().baseline;
+        if (baseline?.build.routes.some((route) => route.path === path))
+          session.selectRoute('baseline', path);
+      }
       refresh(true);
     });
   }
@@ -767,6 +790,9 @@ function mount(
   });
   $('compare-mode').addEventListener('click', () => {
     session.setMode('compare');
+    const path = referenceRoute(state.targetRoute, activePairs());
+    if (session.select().baseline?.build.routes.some((route) => route.path === path))
+      session.selectRoute('baseline', path);
     dataView = 'routes';
     refresh(true);
   });
@@ -806,7 +832,7 @@ function mount(
   });
   $('routes-search').addEventListener('input', () => {
     persist();
-    renderRoutes(current, state, $('routes-search').value, attachedTraces);
+    renderRoutes(current, state, $('routes-search').value, attachedTraces, activePairs());
   });
   $('attribution-search').addEventListener('input', () => {
     persist();
@@ -958,8 +984,9 @@ function mount(
         session.setMode('inspect');
       }
       session.selectRoute('target', path);
-      if (current.baseline?.build.routes.some((route) => route.path === path))
-        session.selectRoute('baseline', path);
+      const baselinePath = referenceRoute(path, activePairs());
+      if (current.baseline?.build.routes.some((route) => route.path === baselinePath))
+        session.selectRoute('baseline', baselinePath);
       else if (current.baseline) session.setMode('inspect');
       dataView = 'modules';
       refresh(true);
@@ -1080,6 +1107,7 @@ try {
     index,
     ids,
     settings.trendsAvailable === true,
+    settings.routePairs === undefined ? [] : decodeRoutePairs(settings.routePairs),
   );
 } catch (error) {
   $('context').textContent = 'Unable to start the explorer: ' + errorMessage(error);

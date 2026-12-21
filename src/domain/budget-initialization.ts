@@ -2,6 +2,7 @@ import type { Build, Metric, Scope } from './bundle.js';
 import type { BudgetRule } from './budget.js';
 import { routeKind } from './route-coverage.js';
 import { comparableTotals, routeTotals } from './totals.js';
+import { referenceRoute, type RoutePair } from './route-pairs.js';
 import { baselineCompatibility } from './baseline-compatibility.js';
 
 export interface BudgetInitialization {
@@ -26,6 +27,7 @@ export function initializeBudgets(
   maxIncrease?: number,
   baseline?: Build,
   increasePercent?: number,
+  pairs: readonly RoutePair[] = [],
 ): BudgetDraft {
   if (!Number.isSafeInteger(headroom) || headroom < 0 || headroom > 1000)
     throw new Error('Headroom must be an integer from 0 to 1000 percent.');
@@ -66,7 +68,7 @@ export function initializeBudgets(
     let increase = maxIncrease;
     if (increasePercent !== undefined && baseline) {
       const previous = routeTotals(
-        baseline.routes.find((item) => item.path === route.path),
+        baseline.routes.find((item) => item.path === referenceRoute(route.path, pairs)),
         metric,
         scope,
       );

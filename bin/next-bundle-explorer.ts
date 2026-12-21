@@ -410,6 +410,7 @@ async function main() {
       values['max-increase'] === undefined ? undefined : parseByteSize(values['max-increase']),
       values.baseline ? (await history.load(values.baseline)).build : undefined,
       values['increase-percent'] === undefined ? undefined : Number(values['increase-percent']),
+      config.routePairs,
     );
     for (const skipped of draft.skipped)
       console.error('Skipped ' + skipped.route + ': ' + skipped.reason);
@@ -440,6 +441,9 @@ async function main() {
           decodeBudgets(parseJson(await readFile(resolve(project, values.budget), 'utf8'))),
           target,
           baseline,
+          false,
+          false,
+          config.routePairs,
         )
       : undefined;
     if (!['markdown', 'pr'].includes(values.format))
@@ -448,6 +452,7 @@ async function main() {
       metric: values.metric,
       scope: values.scope,
       includeRoutes: values['include-routes'] ?? false,
+      ...(config.routePairs ? { routePairs: config.routePairs } : {}),
       ...(budgets ? { budgets } : {}),
     });
     const markdown = values.format === 'pr' ? pullRequestReport(summary, budgets) : summary;
@@ -478,6 +483,7 @@ async function main() {
         baseline,
         values['allow-incompatible-baseline'] ?? false,
         values['strict-provenance'] ?? false,
+        config.routePairs,
       );
       if (values.json) console.log(JSON.stringify(report, null, 2));
       else {
@@ -748,6 +754,7 @@ async function main() {
     );
   const { server, url } = await startServer(builds, port, {
     compareReference: values['compare-reference'] ?? false,
+    routePairs: config.routePairs ?? [],
     loadTrend: (route, metric, scope) => historyTrend(history, route, metric, scope),
     reference,
     defaultRoute: values['default-route'] ?? null,

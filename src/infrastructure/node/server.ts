@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { METRICS, SCOPES, type Build, type Metric, type Scope } from '../../domain/bundle.js';
 import type { RouteTrend } from '../../domain/route-trend.js';
 import { buildIndex } from '../../application/build-index.js';
+import type { RoutePair } from '../../domain/route-pairs.js';
 import type { AttachedTrace } from '../../domain/trace.js';
 
 const assets = new Map<string, [string, string]>([
@@ -25,6 +26,7 @@ export async function startServer(
     readonly compareReference?: boolean;
     readonly sourceRoot?: string | null;
     readonly defaultRoute?: string | null;
+    readonly routePairs?: readonly RoutePair[];
     readonly attachedTraces?: readonly AttachedTrace[];
     readonly loadTrend?: (route: string, metric: Metric, scope: Scope) => Promise<RouteTrend>;
   } = {},
