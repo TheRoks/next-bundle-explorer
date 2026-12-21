@@ -33,6 +33,9 @@
             <option value="dark">Dark theme</option>
           </select>
         </label>
+        <button class="button" id="open-command" aria-keyshortcuts="Control+K Meta+K">
+          Search <kbd>⌘/Ctrl K</kbd>
+        </button>
         <button class="button primary" id="open-import">
           <span data-icon="upload"></span> Import data
         </button>
@@ -629,6 +632,24 @@
     </dialog>
     <dialog id="detail-dialog" class="drawer" aria-label="Chunk inspector">
       <div id="detail"></div>
+    </dialog>
+    <dialog id="command-dialog" aria-labelledby="command-title">
+      <div class="dialog-head">
+        <h2 id="command-title">Search bundle</h2>
+        <button class="button" data-close>Close</button>
+      </div>
+      <label class="field"
+        >Routes, packages, modules or chunks
+        <input
+          id="command-query"
+          role="combobox"
+          aria-controls="command-results"
+          aria-expanded="true"
+          autocomplete="off"
+        />
+      </label>
+      <ul id="command-results" role="listbox" aria-label="Search results"></ul>
+      <p id="command-status" role="status"></p>
     </dialog>
   </body>
 </html>

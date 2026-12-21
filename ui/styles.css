@@ -2021,3 +2021,26 @@ body {
   color: var(--muted);
   font-size: 0.85rem;
 }
+
+#command-dialog {
+  width: min(42rem, calc(100vw - 2rem));
+}
+#command-results {
+  list-style: none;
+  padding: 0;
+  max-height: 45vh;
+  overflow: auto;
+}
+#command-results [role='option'] {
+  padding: 0.65rem;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+#command-results [aria-selected='true'] {
+  background: var(--purple-soft);
+  outline: 1px solid var(--purple);
+}
+kbd {
+  font: 0.75em var(--mono);
+  color: var(--muted);
+}
