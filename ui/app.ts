@@ -26,6 +26,7 @@ import { initializeHelp } from './components/help.js';
 import { renderStats, renderChart } from './components/summary.js';
 import { renderAttribution, type AttributionMode } from './components/attribution.js';
 import { opportunities } from '../src/domain/opportunities.js';
+import { captureDifferences, captureInvocation } from '../src/domain/capture-details.js';
 import { dependencyVersions } from '../src/domain/dependency-versions.js';
 import { renderBoundaries } from './components/boundaries.js';
 import { renderVersions } from './components/versions.js';
@@ -150,6 +151,7 @@ function mount(
     const names: [string, string][] = session.builds.map((build) => [
       build.id,
       build.name +
+        (build.capture ? ' · ' + build.capture.app : '') +
         (build.capture?.id === reference ? ' · Pinned reference' : '') +
         (build.nextVersion ? ' · Next ' + build.nextVersion : ''),
     ]);
@@ -200,19 +202,87 @@ function mount(
         ? count + ' recorded initial requests matched'
         : 'Browser request evidence can be added per route') +
       '</span>';
-    if (
-      selected.baseline &&
-      selected.baseline.build.capture &&
-      selected.target.build.capture &&
-      selected.baseline.build.capture.configurationFingerprint !==
-        selected.target.build.capture.configurationFingerprint
-    ) {
+    const details = $('capture-details');
+    const selectedBuilds = [selected.baseline?.build, selected.target.build].filter(
+      (build): build is NonNullable<typeof build> => Boolean(build),
+    );
+    details.hidden = !selectedBuilds.some((build) => build.capture);
+    const content = $('capture-details-content');
+    content.replaceChildren();
+    for (const build of selectedBuilds) {
+      const capture = build.capture;
+      if (!capture) continue;
+      const line = document.createElement('p');
+      line.textContent = [
+        capture.app,
+        capture.branch ?? 'Unknown branch',
+        capture.commit?.slice(0, 12) ?? 'Unknown commit',
+        capture.dirty === null
+          ? 'Unknown working tree state'
+          : capture.dirty
+            ? 'Working tree changed'
+            : 'Clean',
+        'Next.js ' + capture.nextVersion,
+        capture.createdAt,
+        capture.id === reference ? 'Pinned reference' : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      content.append(line);
+      const fileCoverage = document.createElement('p');
+      fileCoverage.textContent =
+        'Fingerprint coverage: ' + (capture.configurationFiles?.join(', ') || 'Not recorded');
+      content.append(fileCoverage);
+    }
+    const differences = selected.baseline
+      ? captureDifferences(selected.baseline.build, selected.target.build)
+      : [];
+    if (differences.length) {
+      const warning = document.createElement('p');
+      warning.className = 'measurement-warning';
+      warning.textContent = differences.join(' · ');
+      content.append(warning);
       $('context').append(
         Object.assign(document.createElement('span'), {
           className: 'badge sus',
-          textContent: 'Build configuration differs; review comparison',
+          textContent: 'Review capture differences',
         }),
       );
+    }
+    const invocation = captureInvocation(
+      selected.target.build,
+      selected.baseline?.build ?? null,
+      selected.target.route.path,
+    );
+    if (invocation) {
+      const label = document.createElement('p');
+      label.textContent =
+        'Run from the application directory to reopen these captures on the current route.';
+      const command = document.createElement('input');
+      command.readOnly = true;
+      command.value = invocation;
+      command.setAttribute('aria-label', 'Reopen captures command');
+      command.className = 'capture-command';
+      command.addEventListener('focus', () => command.select());
+      const copy = document.createElement('button');
+      copy.className = 'button';
+      copy.textContent = 'Copy command';
+      copy.addEventListener('click', () => {
+        void navigator.clipboard?.writeText(invocation).then(
+          () => {
+            copy.textContent = 'Copied';
+          },
+          () => {
+            command.focus();
+            command.select();
+          },
+        );
+        if (!navigator.clipboard) {
+          command.focus();
+          command.select();
+        }
+      });
+      content.append(label, command, copy);
     }
     current = compareSelections(selected, state.metric);
     renderStats(current, state);

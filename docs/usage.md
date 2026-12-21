@@ -474,3 +474,7 @@ pnpm exec next-bundle-explorer apps --project . --include-unconfirmed --json
 ```
 
 Dependency-only packages appear as unconfirmed when requested. An unavailable installed version may mean dependencies have not been installed or are not resolvable from that package.
+
+### Inspect capture identity
+
+Expand **Capture details and comparison settings** to see the application, branch, commit, working-tree state, Next.js version, capture time, pinned status and fingerprint coverage. Comparisons explain recorded configuration differences. The copyable command reopens the selected managed captures and current route from the application directory. Select **Compare builds or routes** to view the reference again.
