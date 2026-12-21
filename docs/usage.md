@@ -771,3 +771,13 @@ the close button or Escape. Keyboard focus returns to the original control
 when that control remains in the workspace.
 
 ![Persistent chunk inspector](images/persistent-inspector.png)
+
+### Historical size charts
+
+Choose **Size history** to chart the selected route across the latest 20
+managed captures. Change the metric or scope to update the chart. The table
+shows commits and changes between consecutive comparable samples. Missing
+routes, incomplete measurements and differing provenance leave gaps. Native
+snapshots without managed history cannot show this view.
+
+![Route size history](images/size-history.png)

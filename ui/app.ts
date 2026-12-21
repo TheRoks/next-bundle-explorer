@@ -34,6 +34,8 @@ import { dependencyVersions } from '../src/domain/dependency-versions.js';
 import { renderBoundaries } from './components/boundaries.js';
 import { renderVersions } from './components/versions.js';
 import { renderOpportunities } from './components/opportunities.js';
+import { renderTrend } from './components/trend.js';
+import type { RouteTrend } from '../src/domain/route-trend.js';
 import { renderHeatmap } from './components/heatmap.js';
 import { renderWaterfall } from './components/waterfall.js';
 import { renderTreemap, treemapGroups } from './components/treemap.js';
@@ -86,6 +88,7 @@ function mount(
   compareReference = false,
   buildEntries: readonly BuildIndexEntry[] = [],
   initialIds: readonly string[] = [],
+  trendsAvailable = false,
 ): void {
   const session = new ExplorerSession(
     builds,
@@ -138,15 +141,50 @@ function mount(
     | 'chunks'
     | 'waterfall'
     | 'heatmap'
+    | 'trend'
     | 'routes'
     | 'treemap'
     | 'opportunities'
     | 'versions'
     | 'boundaries' = 'routes';
   let attributionPage = 0;
+  let trendRequest = 0;
+  let trendKey = '';
+  const trendCache = new Map<string, RouteTrend>();
+  const loadTrend = async () => {
+    const route = current.target.route.path;
+    const key = JSON.stringify([route, state.metric, state.scope]);
+    if (trendKey === key) return;
+    trendKey = key;
+    const request = ++trendRequest;
+    if (!trendsAvailable) {
+      $('trend-content').textContent = 'Local capture history is unavailable in this session.';
+      return;
+    }
+    const cached = trendCache.get(key);
+    if (cached) {
+      renderTrend(cached);
+      return;
+    }
+    $('trend-content').textContent = 'Loading capture history…';
+    try {
+      const query = new URLSearchParams({ route, metric: state.metric, scope: state.scope });
+      const response = await fetch('/api/trend?' + query, { cache: 'no-store' });
+      if (!response.ok) throw new Error('Unable to load capture history.');
+      const trend = (await response.json()) as RouteTrend;
+      trendCache.set(key, trend);
+      if (request === trendRequest) renderTrend(trend);
+    } catch (error) {
+      if (request === trendRequest) {
+        trendKey = '';
+        $('trend-content').textContent = errorMessage(error);
+      }
+    }
+  };
   let treePackage: string | null = null;
   const renderActiveView = () => {
     $('attribution').hidden =
+      dataView === 'trend' ||
       dataView === 'heatmap' ||
       dataView === 'waterfall' ||
       dataView === 'chunks' ||
@@ -155,6 +193,8 @@ function mount(
       dataView === 'opportunities' ||
       dataView === 'versions' ||
       dataView === 'boundaries';
+    $('trend-view').hidden = dataView !== 'trend';
+    if (dataView === 'trend') void loadTrend();
     $('heatmap-view').hidden = dataView !== 'heatmap';
     if (dataView === 'heatmap') renderHeatmap(current, state);
     $('waterfall-view').hidden = dataView !== 'waterfall';
@@ -177,6 +217,7 @@ function mount(
       button.setAttribute('aria-pressed', String(active));
     }
     if (
+      dataView !== 'trend' &&
       dataView !== 'heatmap' &&
       dataView !== 'waterfall' &&
       dataView !== 'chunks' &&
@@ -763,6 +804,7 @@ function mount(
     if (button.hasAttribute('data-close')) button.closest('dialog')?.close();
     const view = choice(
       [
+        'trend',
         'heatmap',
         'waterfall',
         'boundaries',
@@ -980,6 +1022,7 @@ try {
     settings.compareReference === true,
     index,
     ids,
+    settings.trendsAvailable === true,
   );
 } catch (error) {
   $('context').textContent = 'Unable to start the explorer: ' + errorMessage(error);

@@ -4,6 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { resolve as resolvePath, sep } from 'node:path';
 import { chromium } from 'playwright';
 import { parse } from '../dist/src/infrastructure/formats/parse.js';
+import { routeTrend } from '../dist/src/domain/route-trend.js';
 import { startServer } from '../dist/src/infrastructure/node/server.js';
 
 const root = new URL('../', import.meta.url);
@@ -17,7 +18,24 @@ const builds = await Promise.all(
   ),
 );
 const captures = new Map();
-const { server, url } = await startServer(builds, 0);
+const history = Array.from({ length: 6 }, (_value, index) => {
+  const build = structuredClone(builds[index % builds.length]);
+  build.capture = {
+    id: 'example-' + index,
+    app: 'example',
+    createdAt: '2026-01-0' + (index + 1) + 'T12:00:00Z',
+    nextVersion: '16.5.3',
+    branch: 'main',
+    commit: 'abc123' + index,
+    dirty: false,
+    analyzerOptions: [],
+    configurationFingerprint: 'a'.repeat(64),
+  };
+  return build;
+});
+const { server, url } = await startServer(builds, 0, {
+  loadTrend: async (route, metric, scope) => routeTrend(history, route, metric, scope),
+});
 let browser;
 try {
   browser = await chromium.launch({
@@ -89,6 +107,11 @@ try {
   if (await page.locator('[data-data-view=treemap]').count()) {
     await page.locator('[data-data-view=treemap]').click();
     await screenshot('treemap-exploration', page.locator('#treemap-view'));
+  }
+  if (await page.locator('[data-data-view=trend]').count()) {
+    await page.locator('[data-data-view=trend]').click();
+    await page.locator('.trend-chart').waitFor();
+    await screenshot('size-history', page.locator('#trend-view'));
   }
   await page.locator('#show-suspects').click();
   await screenshot('suspect-filter', page.locator('#explorer'));

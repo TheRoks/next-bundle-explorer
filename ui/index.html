@@ -158,6 +158,7 @@
           <button data-data-view="chunks" aria-pressed="false">Chunks</button>
           <button data-data-view="waterfall" aria-pressed="false">Load waterfall</button>
           <button data-data-view="heatmap" aria-pressed="false">Diff heatmap</button>
+          <button data-data-view="trend" aria-pressed="false">Size history</button>
         </div>
         <div class="tabs diagnostic-views" role="group" aria-label="Additional diagnostics">
           <span>Diagnostics</span>
@@ -184,6 +185,19 @@
           Sizes are reported attribution for investigation. Actual savings require a new capture
           and, where relevant, a network trace.
         </p>
+      </section>
+      <section class="panel explorer" id="trend-view" hidden aria-labelledby="trend-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="trend-title">Route size history</h2>
+            <p id="trend-caption"></p>
+          </div>
+        </div>
+        <p class="attribution-note">
+          The last 20 local captures are compared in capture order. Gaps indicate missing or
+          incompatible measurements.
+        </p>
+        <div id="trend-content" role="status"></div>
       </section>
       <section class="panel explorer" id="heatmap-view" hidden aria-labelledby="heatmap-title">
         <div class="panel-head">

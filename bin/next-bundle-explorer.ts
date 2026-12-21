@@ -32,6 +32,7 @@ import { networkAssets } from '../src/infrastructure/formats/har.js';
 import { fileHistory } from '../src/infrastructure/node/history.js';
 import { nativeCapture } from '../src/infrastructure/node/capture.js';
 import { pruneHistory } from '../src/application/history-retention.js';
+import { historyTrend } from '../src/application/history-trend.js';
 import { captureBuild, loadHistory, pinReference } from '../src/application/history.js';
 import { loadBuilds } from '../src/application/snapshots.js';
 import { startServer } from '../src/infrastructure/node/server.js';
@@ -604,6 +605,7 @@ async function main() {
     );
   const { server, url } = await startServer(builds, port, {
     compareReference: values['compare-reference'] ?? false,
+    loadTrend: (route, metric, scope) => historyTrend(history, route, metric, scope),
     reference,
     defaultRoute: values['default-route'] ?? null,
     sourceRoot: resolve(project, values['source-root'] ?? '.'),
