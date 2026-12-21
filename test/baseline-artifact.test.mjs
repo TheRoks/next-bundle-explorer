@@ -112,3 +112,51 @@ test('reports missing, expired, denied and mismatched baseline evidence', async 
     /not found or is inaccessible/,
   );
 });
+
+test('resolves only the exact successful base commit within the wait bound', async () => {
+  const { resolveBaselineRun } =
+    await import('../dist/src/infrastructure/node/baseline-artifact.js');
+  let now = 0,
+    calls = 0;
+  const clock = {
+    now: () => now,
+    sleep: async (ms) => {
+      now += ms;
+    },
+  };
+  const lookup = {
+    repository: 'owner/repo',
+    commit,
+    workflow: 'baseline.yml',
+    branch: 'main',
+    waitSeconds: 8,
+  };
+  const found = await resolveBaselineRun(
+    lookup,
+    async (args) => {
+      assert(args.includes('head_sha=' + commit));
+      calls++;
+      return JSON.stringify({
+        workflow_runs: [
+          { ...run, id: 8, head_sha: 'b'.repeat(40) },
+          { ...run, id: 9, conclusion: calls === 1 ? null : 'success' },
+        ],
+      });
+    },
+    clock,
+  );
+  assert.equal(found, '9');
+  assert.equal(now, 5000);
+  await assert.rejects(
+    resolveBaselineRun(
+      { ...lookup, waitSeconds: 1 },
+      async () => JSON.stringify({ workflow_runs: [] }),
+      clock,
+    ),
+    /No successful baseline/,
+  );
+  await assert.rejects(
+    resolveBaselineRun({ ...lookup, waitSeconds: 301 }, async () => ''),
+    /Invalid/,
+  );
+});

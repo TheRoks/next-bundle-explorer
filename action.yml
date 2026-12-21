@@ -17,6 +17,9 @@ inputs:
   baseline-commit:
     description: Full base commit SHA for the baseline run
     required: false
+  baseline-wait:
+    description: Maximum seconds to wait for an exact baseline workflow (0 to 300)
+    default: '0'
   baseline-workflow:
     description: Baseline workflow filename
     default: bundle-baseline.yml
@@ -72,6 +75,7 @@ runs:
         EXPLORER_PROJECT: ${{ inputs.project }}
         EXPLORER_BUDGET: ${{ inputs.budget }}
         EXPLORER_BASELINE_RUN: ${{ inputs.baseline-run }}
+        EXPLORER_BASELINE_WAIT: ${{ inputs.baseline-wait }}
         EXPLORER_BASELINE_COMMIT: ${{ inputs.baseline-commit }}
         EXPLORER_BASELINE_WORKFLOW: ${{ inputs.baseline-workflow }}
         EXPLORER_BASELINE_BRANCH: ${{ inputs.baseline-branch }}

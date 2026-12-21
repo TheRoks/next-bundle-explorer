@@ -56,7 +56,7 @@ test('action rejects incomplete baseline inputs before running commands', async 
         throw new Error('Unexpected command');
       },
     ),
-    /both baseline/,
+    /baseline-commit with baseline-run/,
   );
 });
 
@@ -238,4 +238,33 @@ test('a missing baseline does not hide absolute checks', async (t) => {
   assert.equal(result.status, 'unavailable');
   assert.ok(calls.find((args) => args[0] === 'report').includes('--no-reference'));
   assert.match(await readFile(join(dir, 'summary'), 'utf8'), /Baseline unavailable/);
+});
+
+test('action resolves only the requested base commit when no run is supplied', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'explorer-resolve-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const calls = [];
+  await runAction(
+    {
+      EXPLORER_BUDGET: 'budget',
+      RUNNER_TEMP: dir,
+      GITHUB_OUTPUT: join(dir, 'out'),
+      GITHUB_REPOSITORY: 'owner/repo',
+      EXPLORER_BASELINE_COMMIT: 'a'.repeat(40),
+      EXPLORER_BASELINE_WAIT: '30',
+    },
+    async (args) => {
+      calls.push(args);
+      if (args[0] === 'capture') return { code: 0, stdout: 'Imported baseline capture: abc-def' };
+      if (args[0] === 'analyze') return { code: 0, stdout: 'Saved capture: fed-cba' };
+      if (args[0] === 'report') return { code: 0, stdout: '{"schemaVersion":1,"results":[]}' };
+      return { code: 0, stdout: 'Summary' };
+    },
+  );
+  const fetch = calls.find((args) => args[0] === 'capture');
+  assert(fetch.includes('--baseline-wait'));
+  assert.equal(fetch[fetch.indexOf('--baseline-wait') + 1], '30');
+  assert.equal(fetch[fetch.indexOf('--commit') + 1], 'a'.repeat(40));
+  assert(!fetch.includes('--run'));
+  assert(calls.find((args) => args[0] === 'report').includes('abc-def'));
 });

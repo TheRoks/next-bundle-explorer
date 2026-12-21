@@ -39,8 +39,7 @@ commit. Upload the archive with `actions/upload-artifact` under the name
     path: ${{ runner.temp }}/baseline.json
 ```
 
-Resolve the successful main push run for the PR's exact base SHA using the
-GitHub Actions API. Pass `baseline-run` and `baseline-commit` to the action.
+Pass the PR's exact base SHA as `baseline-commit`. The action resolves the successful push run automatically. Optionally supply `baseline-run` to select a run explicitly.
 Set `baseline-workflow` if the filename differs. The job needs `actions: read`
 to download the artifact. The baseline must exist and match the requested clean
 commit. Configuration or Next.js version differences can make regression
@@ -201,3 +200,16 @@ export. Missing, changed or newer output is rejected. This local receipt detects
 accidental staleness and mutation. It is not a signed attestation and cannot
 prove equivalence of unrecorded environment inputs. Do not copy it between
 untrusted jobs. Use the same build environment for comparable runs.
+
+## Automatic baseline resolution
+
+Set `baseline-commit` to `${{ github.event.pull_request.base.sha }}` and
+`baseline-wait` to a number of seconds from 0 to 300. The default is 0.
+The action queries the configured workflow and branch for a successful push
+with that exact SHA. It verifies the artifact identity before importing it.
+The job requires `actions: read`. No other commit is substituted.
+
+If the run or artifact is unavailable, absolute checks still run and growth
+checks become unavailable. Rerun the PR workflow after the base workflow
+finishes. Use `fail-on-unavailable` to choose whether the missing evidence
+fails the job. The generated PR workflow uses this lookup automatically.
