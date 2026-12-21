@@ -1,24 +1,13 @@
-import { execFile, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
-import { promisify } from 'node:util';
 import type { CaptureSource } from '../../application/history.js';
 import { analyzerOutput } from './analyzer-output.js';
 import { resolveNext, exportSnapshot, type NextInstallation } from './next.js';
 import { configurationCoverage } from './configuration.js';
+import { projectGit } from './project-git.js';
 import { record, parseJson, optionalString } from '../formats/json.js';
-
-const exec = promisify(execFile);
-async function git(project: string, args: string[]): Promise<string | null> {
-  try {
-    return (
-      await exec('git', args, { cwd: project, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 })
-    ).stdout.trim();
-  } catch {
-    return null;
-  }
-}
 
 export function nativeCapture(project: string, distDir: string): CaptureSource {
   let installation: NextInstallation | undefined;
@@ -29,10 +18,10 @@ export function nativeCapture(project: string, distDir: string): CaptureSource {
       const next = nextInstallation();
       const manifest = record(parseJson(await readFile(join(project, 'package.json'), 'utf8')));
       const [branch, commit, status, root] = await Promise.all([
-        git(project, ['rev-parse', '--abbrev-ref', 'HEAD']),
-        git(project, ['rev-parse', 'HEAD']),
-        git(project, ['status', '--porcelain', '--untracked-files=normal']),
-        git(project, ['rev-parse', '--show-toplevel']),
+        projectGit(project, ['rev-parse', '--abbrev-ref', 'HEAD']),
+        projectGit(project, ['rev-parse', 'HEAD']),
+        projectGit(project, ['status', '--porcelain', '--untracked-files=normal']),
+        projectGit(project, ['rev-parse', '--show-toplevel']),
       ]);
       const coverage = await configurationCoverage(
         project,

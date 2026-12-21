@@ -799,3 +799,11 @@ Capture fingerprints use canonical filesystem paths when locating the app,
 workspace and Git root. A project reached through a symlink now has the same
 fingerprint as its physical path. Captures created with older versions through
 symlinks may need to be recreated before comparing regression budgets.
+
+### Git context with `--project`
+
+Git metadata is read from the selected application, even when the CLI is launched
+from another checkout or a Git hook. Repository-specific Git environment
+variables are cleared for these read-only commands so they cannot redirect the
+capture to the caller's repository. If the selected project is outside Git,
+commit and branch metadata remain unavailable.
