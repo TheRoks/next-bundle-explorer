@@ -7,6 +7,13 @@ import { fileURLToPath } from 'node:url';
 const exec = promisify(execFile);
 const cli = fileURLToPath(new URL('../dist/bin/next-bundle-explorer.js', import.meta.url));
 
+const policy = (value, fallback) => {
+  const selected = value || fallback;
+  if (!['true', 'false'].includes(selected))
+    throw new Error('Budget policy must be true or false.');
+  return selected === 'true';
+};
+
 /** Run the CLI without shell interpolation. The report is written even when a budget fails. */
 export async function runAction(
   env,
@@ -31,9 +38,11 @@ export async function runAction(
 ) {
   const project = resolve(env.EXPLORER_PROJECT || '.');
   const budget = env.EXPLORER_BUDGET;
-  const fail = env.EXPLORER_FAIL_ON_BUDGET ?? 'true';
-  if (!budget || !['true', 'false'].includes(fail) || !env.RUNNER_TEMP || !env.GITHUB_OUTPUT)
-    throw new Error('A budget, runner environment and valid fail-on-budget are required.');
+  const defaultFail = env.EXPLORER_FAIL_ON_BUDGET || 'true';
+  const failExceeded = policy(env.EXPLORER_FAIL_ON_EXCEEDED, defaultFail);
+  const failUnavailable = policy(env.EXPLORER_FAIL_ON_UNAVAILABLE, defaultFail);
+  if (!budget || !env.RUNNER_TEMP || !env.GITHUB_OUTPUT)
+    throw new Error('A budget and runner environment are required.');
   if (Boolean(env.EXPLORER_BASELINE_RUN) !== Boolean(env.EXPLORER_BASELINE_COMMIT))
     throw new Error('Provide both baseline-run and baseline-commit.');
   const checked = async (args) => {
@@ -79,7 +88,26 @@ export async function runAction(
   } catch {
     throw new Error(result.stderr || 'Invalid budget report.');
   }
-  const status = result.code === 0 ? 'passed' : result.code === 1 ? 'exceeded' : 'unavailable';
+  const counts = { passed: 0, exceeded: 0, unavailable: 0 };
+  if (!Array.isArray(report.results)) throw new Error('Invalid budget results.');
+  for (const entry of report.results) {
+    if (!Array.isArray(entry.checks)) throw new Error('Invalid budget checks.');
+    for (const check of entry.checks) {
+      if (!['pass', 'exceeded', 'unavailable'].includes(check.status))
+        throw new Error('Invalid budget check status.');
+      counts[check.status === 'pass' ? 'passed' : check.status]++;
+    }
+  }
+  if (!counts.passed && !counts.exceeded && !counts.unavailable) counts.unavailable++;
+  const status =
+    counts.exceeded && counts.unavailable
+      ? 'mixed'
+      : counts.exceeded
+        ? 'exceeded'
+        : counts.unavailable
+          ? 'unavailable'
+          : 'passed';
+
   const reportPath = join(env.RUNNER_TEMP, 'bundle-report.md');
   const budgetPath = join(env.RUNNER_TEMP, 'bundle-budget-results.json');
   const summary = await checked(['summary', ...common, '--format', 'pr']);
@@ -87,9 +115,36 @@ export async function runAction(
   await writeFile(budgetPath, JSON.stringify(report), { mode: 0o600 });
   await appendFile(
     env.GITHUB_OUTPUT,
-    'report-path=' + reportPath + '\nbudget-path=' + budgetPath + '\nstatus=' + status + '\n',
+    'report-path=' +
+      reportPath +
+      '\nbudget-path=' +
+      budgetPath +
+      '\nstatus=' +
+      status +
+      '\npassed-count=' +
+      counts.passed +
+      '\nexceeded-count=' +
+      counts.exceeded +
+      '\nunavailable-count=' +
+      counts.unavailable +
+      '\n',
   );
-  return { status, failed: fail === 'true' && result.code !== 0 };
+  if (env.GITHUB_STEP_SUMMARY)
+    await appendFile(
+      env.GITHUB_STEP_SUMMARY,
+      '### Bundle budget checks\n\n' +
+        'Passed: ' +
+        counts.passed +
+        ' · Exceeded: ' +
+        counts.exceeded +
+        ' · Unavailable: ' +
+        counts.unavailable +
+        '\n\n',
+    );
+  return {
+    status,
+    failed: Boolean((failExceeded && counts.exceeded) || (failUnavailable && counts.unavailable)),
+  };
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {

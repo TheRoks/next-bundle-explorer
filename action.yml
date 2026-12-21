@@ -22,6 +22,12 @@ inputs:
   fail-on-budget:
     description: Fail the action for exceeded or unavailable checks
     default: 'true'
+  fail-on-exceeded:
+    description: Fail on exceeded checks, overriding fail-on-budget
+    required: false
+  fail-on-unavailable:
+    description: Fail on unavailable checks, overriding fail-on-budget
+    required: false
 outputs:
   report-path:
     description: Redacted Markdown report
@@ -29,8 +35,17 @@ outputs:
   budget-path:
     description: Machine-readable budget results
     value: ${{ steps.run.outputs.budget-path }}
+  passed-count:
+    description: Number of passed checks
+    value: ${{ steps.run.outputs.passed-count }}
+  exceeded-count:
+    description: Number of exceeded checks
+    value: ${{ steps.run.outputs.exceeded-count }}
+  unavailable-count:
+    description: Number of unavailable checks
+    value: ${{ steps.run.outputs.unavailable-count }}
   status:
-    description: passed, exceeded or unavailable
+    description: passed, exceeded, unavailable or mixed
     value: ${{ steps.run.outputs.status }}
 runs:
   using: composite
@@ -50,6 +65,8 @@ runs:
         EXPLORER_BASELINE_COMMIT: ${{ inputs.baseline-commit }}
         EXPLORER_BASELINE_WORKFLOW: ${{ inputs.baseline-workflow }}
         EXPLORER_BASELINE_BRANCH: ${{ inputs.baseline-branch }}
+        EXPLORER_FAIL_ON_EXCEEDED: ${{ inputs.fail-on-exceeded }}
+        EXPLORER_FAIL_ON_UNAVAILABLE: ${{ inputs.fail-on-unavailable }}
         EXPLORER_FAIL_ON_BUDGET: ${{ inputs.fail-on-budget }}
         GH_TOKEN: ${{ github.token }}
       run: node "$GITHUB_ACTION_PATH/scripts/run-action.mjs"
