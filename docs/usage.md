@@ -726,3 +726,11 @@ or errors. The local aggregate endpoint remains available for local clients.
 To compare serialized payload sizes on a synthetic 20-build fixture, run
 `pnpm build && node scripts/benchmark-build-index.mjs` from the source
 repository. Results depend on graph size and do not measure browser rendering.
+
+### Investigation overview
+
+The overview names the selected route and summarizes the available browser
+evidence. The next investigation links to the strongest lead. An absence of
+recorded browser evidence leaves loading unverified.
+
+![Investigation overview with route and evidence status](images/investigation-overview.png)

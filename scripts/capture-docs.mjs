@@ -74,6 +74,7 @@ try {
   await page.locator('[data-filter=all]').click();
   await page.evaluate(() => window.scrollTo(0, 0));
   await screenshot('dashboard');
+  await screenshot('investigation-overview', page.locator('.overview'));
 
   await page.locator('#show-suspects').click();
   await screenshot('suspect-filter', page.locator('#explorer'));

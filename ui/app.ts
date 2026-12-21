@@ -352,14 +352,23 @@ function mount(
       content.append(label, command, copy);
     }
     current = compareSelections(selected, state.metric);
+    $('overview-title').textContent = selected.target.route.path;
+    const observed = current.ranked.filter((hit) => hit.strength === 3).length;
+    $('overview-evidence').textContent = observed
+      ? observed + ' observed eager ' + (observed === 1 ? 'import' : 'imports')
+      : selected.target.saved.observed.length
+        ? 'No observed eager imports in recorded requests'
+        : 'Browser evidence not recorded';
     renderStats(current, state);
     renderChart(current, state);
     renderSuspects(current);
     const top = current.ranked[0];
     $('next-action-description').textContent = top
       ? top.strength === 3
-        ? 'Observed · Review the highest-ranked eager import and its importers.'
-        : 'Unverified · Check the initial requests and rendered components for the top candidate.'
+        ? 'Observed · Review ' + (top.module.component || top.module.path) + ' and its importers.'
+        : 'Unverified · Check initial requests and rendered components for ' +
+          (top.module.component || top.module.path) +
+          '.'
       : 'Inferred · Review the largest package contributors for this route.';
     $('next-action').textContent = top
       ? top.strength === 3
