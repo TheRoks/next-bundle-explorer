@@ -644,3 +644,8 @@ The summary counts page measurements separately from API, internal and metadata
 routes. Unrecognized file-like routes are listed as unclassified. Classification
 uses route paths, so review custom route handlers when interpreting coverage.
 No non-page route is assumed to have a measured size of zero.
+
+### Command help
+
+Run `next-bundle-explorer <command> --help` for the options and a working
+example for that command, such as `next-bundle-explorer budget --help`.
