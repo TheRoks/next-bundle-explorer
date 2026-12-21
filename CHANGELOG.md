@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.8.0
+
+### Minor Changes
+
+- 8c6e4eb: Resolve exact PR baseline commits automatically with a bounded wait and actionable recovery guidance.
+- b1beb07: Add reusable local browser trace scenarios and compare observed script response bodies across initial, prefetch and interaction windows.
+- e4e4a00: Version and validate CI budget artifacts, including producer compatibility in the trusted comment publisher.
+- 5beb072: Add a branch comparison command that builds a detached Git worktree and the current app, saves both captures and opens the dashboard in comparison mode.
+- b6f8c24: Explain first-load coverage by chunk phase and size availability in the dashboard and redacted summaries.
+- d4a2a57: Record per-file provenance hashes and non-secret build profiles, and explain comparison differences and unchecked inputs.
+- 33f914a: Reuse a verified analyzed production build through a local build receipt and the action's from-build input.
+- c07d646: Support explicit route pairs for renamed routes in dashboard comparisons, summaries and growth budgets.
+- 8be7d21: Highlight the largest comparable page regression and shared matched output increases in the dashboard and redacted reports.
+
+### Patch Changes
+
+- df4ef1c: Add GitHub Marketplace action branding and a dedicated workflow usage guide.
+
 ## 0.7.0
 
 ### Minor Changes
