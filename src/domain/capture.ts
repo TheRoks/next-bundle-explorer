@@ -9,4 +9,5 @@ export interface CaptureMetadata {
   readonly dirty: boolean | null;
   readonly analyzerOptions: readonly string[];
   readonly configurationFingerprint: string;
+  readonly configurationFiles?: readonly string[];
 }

@@ -29,5 +29,8 @@ export function decodeCapture(input: unknown): CaptureMetadata {
     dirty: boolean(value.dirty),
     analyzerOptions: strings(value.analyzerOptions),
     configurationFingerprint,
+    ...(Array.isArray(value.configurationFiles)
+      ? { configurationFiles: strings(value.configurationFiles) }
+      : {}),
   };
 }
