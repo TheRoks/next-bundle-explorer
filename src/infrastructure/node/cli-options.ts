@@ -82,6 +82,7 @@ export const COMMAND_OPTIONS = {
     'scenario',
   ],
   budget: [
+    'limit',
     'project',
     'capture',
     'output',
