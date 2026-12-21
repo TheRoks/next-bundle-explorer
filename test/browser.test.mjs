@@ -801,7 +801,17 @@ test('compares attached scenario observations separately from build estimates', 
 test('local links load captures outside the initial pair', async (t) => {
   const builds = ['first', 'second', 'third'].map((name, index) => ({
     ...createBuild(name, 1000 + index),
-    capture: { id: '00000000-0000-4000-8000-00000000000' + (index + 1) },
+    capture: {
+      id: '00000000-0000-4000-8000-00000000000' + (index + 1),
+      app: 'test',
+      createdAt: '2026-01-01T00:00:00Z',
+      nextVersion: '16.5.3',
+      branch: null,
+      commit: null,
+      dirty: false,
+      analyzerOptions: [],
+      configurationFingerprint: 'a'.repeat(64),
+    },
   }));
   const { server, url } = await startServer(builds, 0);
   t.after(() => {
