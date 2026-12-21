@@ -1,7 +1,8 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import type { Build } from '../../domain/bundle.js';
+import { METRICS, SCOPES, type Build, type Metric, type Scope } from '../../domain/bundle.js';
+import type { RouteTrend } from '../../domain/route-trend.js';
 import { buildIndex } from '../../application/build-index.js';
 import type { AttachedTrace } from '../../domain/trace.js';
 
@@ -24,6 +25,7 @@ export async function startServer(
     readonly sourceRoot?: string | null;
     readonly defaultRoute?: string | null;
     readonly attachedTraces?: readonly AttachedTrace[];
+    readonly loadTrend?: (route: string, metric: Metric, scope: Scope) => Promise<RouteTrend>;
   } = {},
 ) {
   const content = new Map(
@@ -44,8 +46,11 @@ export async function startServer(
     body: Buffer.from(JSON.stringify(buildIndex(builds))),
     type: 'application/json; charset=utf-8',
   });
+  const { loadTrend, ...publicPreferences } = preferences;
   content.set('/api/preferences', {
-    body: Buffer.from(JSON.stringify(preferences)),
+    body: Buffer.from(
+      JSON.stringify({ ...publicPreferences, trendsAvailable: Boolean(loadTrend) }),
+    ),
     type: 'application/json; charset=utf-8',
   });
   const server = createServer((request, response) => {
@@ -69,6 +74,26 @@ export async function startServer(
     }
     if (!['GET', 'HEAD'].includes(request.method ?? '')) {
       response.writeHead(405, { Allow: 'GET, HEAD' }).end();
+      return;
+    }
+    const endpoint = new URL(request.url ?? '/', 'http://127.0.0.1');
+    if (endpoint.pathname === '/api/trend') {
+      const route = endpoint.searchParams.get('route');
+      const metric = METRICS.find((item) => item === endpoint.searchParams.get('metric'));
+      const scope = SCOPES.find((item) => item === endpoint.searchParams.get('scope'));
+      if (!loadTrend || !route?.startsWith('/') || route.length > 2048 || !metric || !scope) {
+        response.writeHead(400).end('Invalid trend request');
+        return;
+      }
+      void loadTrend(route, metric, scope).then(
+        (trend) => {
+          response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+          response.end(request.method === 'HEAD' ? undefined : JSON.stringify(trend));
+        },
+        () => {
+          response.writeHead(500).end('Unable to load capture history');
+        },
+      );
       return;
     }
     // Serialize graphs only when requested. Preserve the aggregate local API.

@@ -183,3 +183,18 @@ test('serves a small build index and individual graphs on demand', async (t) => 
   assert.equal((await fetch(url + 'api/builds/snapshot-2')).status, 404);
   assert.equal((await fetch(url + 'api/builds/snapshot-01')).status, 404);
 });
+
+test('validates local history chart requests', async (t) => {
+  const builds = [{ name: 'Example', routes: [{ path: '/', chunks: [] }] }];
+  const { server, url } = await startServer(builds, 0, {
+    loadTrend: async (route, metric, scope) => ({ route, metric, scope, points: [] }),
+  });
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  assert.equal((await fetch(url + 'api/trend?route=/&metric=raw&scope=initial')).status, 200);
+  assert.equal((await fetch(url + 'api/trend?route=/&metric=invalid&scope=initial')).status, 400);
+  const settings = await (await fetch(url + 'api/preferences')).json();
+  assert.equal(settings.trendsAvailable, true);
+});
