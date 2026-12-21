@@ -32,7 +32,9 @@ try {
   });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  const requested = process.env.DOCS_SCREENSHOT_ONLY?.split(',');
   const screenshot = async (name, locator) => {
+    if (requested && !requested.includes(name)) return;
     await page.evaluate(() => document.fonts.ready);
     const options = { animations: 'disabled' };
     captures.set(
@@ -75,6 +77,10 @@ try {
   await page.evaluate(() => window.scrollTo(0, 0));
   await screenshot('dashboard');
   await screenshot('investigation-overview', page.locator('.overview'));
+  if (await page.locator('[data-data-view=waterfall]').count()) {
+    await page.locator('[data-data-view=waterfall]').click();
+    await screenshot('load-waterfall', page.locator('#waterfall-view'));
+  }
 
   await page.locator('#show-suspects').click();
   await screenshot('suspect-filter', page.locator('#explorer'));

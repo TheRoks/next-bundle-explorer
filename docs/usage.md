@@ -734,3 +734,12 @@ evidence. The next investigation links to the strongest lead. An absence of
 recorded browser evidence leaves loading unverified.
 
 ![Investigation overview with route and evidence status](images/investigation-overview.png)
+
+### Chunk load waterfall
+
+Choose **Load waterfall** to group current-route chunks by observed requests,
+build phases, background prefetch and interaction evidence. Select a row to
+inspect its chunk. Bar lengths encode the selected size metric on a common
+scale. The lane order is conceptual and does not establish request timing.
+
+![Load waterfall with evidence lanes](images/load-waterfall.png)

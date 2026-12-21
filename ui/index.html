@@ -156,6 +156,7 @@
           <button data-data-view="packages" aria-pressed="false">Packages</button>
           <button data-data-view="modules" aria-pressed="false">Modules</button>
           <button data-data-view="chunks" aria-pressed="false">Chunks</button>
+          <button data-data-view="waterfall" aria-pressed="false">Load waterfall</button>
         </div>
         <div class="tabs diagnostic-views" role="group" aria-label="Additional diagnostics">
           <span>Diagnostics</span>
@@ -182,6 +183,19 @@
           Sizes are reported attribution for investigation. Actual savings require a new capture
           and, where relevant, a network trace.
         </p>
+      </section>
+      <section class="panel explorer" id="waterfall-view" hidden aria-labelledby="waterfall-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="waterfall-title">Chunk load waterfall</h2>
+            <p id="waterfall-caption"></p>
+          </div>
+        </div>
+        <p class="attribution-note">
+          Lanes describe evidence and build groups. Bar lengths show size, and lane order does not
+          represent elapsed time. Select a chunk to inspect it.
+        </p>
+        <div id="waterfall-lanes"></div>
       </section>
       <section class="panel explorer" id="treemap-view" hidden aria-labelledby="treemap-title">
         <div class="panel-head">
