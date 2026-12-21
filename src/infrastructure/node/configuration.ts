@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { readFile, realpath } from 'node:fs/promises';
+import { dirname, isAbsolute, join, relative, sep } from 'node:path';
 import { isRecord, parseJson } from '../formats/json.js';
 
 const files = [
@@ -35,8 +35,13 @@ async function readOptional(path: string): Promise<Buffer | null> {
 
 /** Find the nearest package-manager workspace, bounded by the Git checkout when available. */
 export async function workspaceRoot(project: string, gitRoot: string | null): Promise<string> {
-  const start = resolve(project);
-  const boundary = gitRoot ? resolve(gitRoot) : null;
+  const start = await realpath(project);
+  const boundary = gitRoot ? await realpath(gitRoot) : null;
+  if (boundary) {
+    const path = relative(boundary, start);
+    if (path === '..' || path.startsWith('..' + sep) || isAbsolute(path))
+      throw new Error('Project is outside the Git checkout.');
+  }
   let lockRoot: string | null = null;
   let current = start;
   for (;;) {
@@ -74,12 +79,13 @@ export async function configurationCoverage(
   options: readonly string[],
   version: string,
 ): Promise<ConfigurationCoverage> {
-  const app = resolve(project);
-  const workspace = await workspaceRoot(app, gitRoot);
+  const app = await realpath(project);
+  const git = gitRoot ? await realpath(gitRoot) : null;
+  const workspace = await workspaceRoot(app, git);
   const locations = [
     ['app', app],
     ['workspace', workspace],
-    ...(gitRoot ? [['git', resolve(gitRoot)]] : []),
+    ...(git ? [['git', git]] : []),
   ] as const;
   const seen = new Set<string>();
   const covered: string[] = [];
