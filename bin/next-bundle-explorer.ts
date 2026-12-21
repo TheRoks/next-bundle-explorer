@@ -19,6 +19,7 @@ import { createSnapshotSource } from '../src/infrastructure/node/next.js';
 import { exportCapture, importCapture } from '../src/infrastructure/node/portable-capture.js';
 import { fileHistory } from '../src/infrastructure/node/history.js';
 import { nativeCapture } from '../src/infrastructure/node/capture.js';
+import { pruneHistory } from '../src/application/history-retention.js';
 import { captureBuild, loadHistory, pinReference } from '../src/application/history.js';
 import { loadBuilds } from '../src/application/snapshots.js';
 import { startServer } from '../src/infrastructure/node/server.js';
@@ -34,6 +35,7 @@ const help = `Next.js Bundle Explorer ${version}
 Usage:
   next-bundle-explorer [analyze|serve|list|history|apps] [options]
   next-bundle-explorer reference [set [id]|clear] [options]
+  next-bundle-explorer history [prune|label <id> <label>|unlabel <id>]
   next-bundle-explorer capture export <id> --output <file>
   next-bundle-explorer capture import <file>
   next-bundle-explorer trace --url <local-url> --output <file> [--wait <ms>]
@@ -58,6 +60,8 @@ Options:
   --budget <file>       Budget configuration for report
   --baseline <id>       Saved baseline capture for increase limits
   --allow-incompatible-baseline  Override provenance checks for regression budgets
+  --keep <number>       Keep newest captures when pruning (default: 10)
+  --apply               Apply the history prune plan (default: dry run)
   --json                Write JSON for report, history, list or apps
   --url <url>           Loopback page to trace with Playwright Chromium
   --output <file>       New trace file, relative to the project
@@ -89,6 +93,8 @@ async function main() {
       baseline: { type: 'string' },
       'allow-incompatible-baseline': { type: 'boolean' },
       json: { type: 'boolean' },
+      keep: { type: 'string', default: '10' },
+      apply: { type: 'boolean' },
       url: { type: 'string' },
       output: { type: 'string' },
       wait: { type: 'string', default: '2000' },
@@ -103,7 +109,7 @@ async function main() {
   const command = positionals[0] ?? 'serve';
   if (
     !isCommand(command) ||
-    (!['reference', 'capture'].includes(command) && positionals.length > 1)
+    (!['reference', 'capture', 'history'].includes(command) && positionals.length > 1)
   )
     throw new Error('Unknown command or extra argument. Use --help.');
   const supplied = tokens.flatMap((token) => (token.kind === 'option' ? [token.name] : []));
@@ -208,9 +214,42 @@ async function main() {
     throw new Error('Expected capture export <id> --output <file> or capture import <file>.');
   }
   if (command === 'history') {
+    const [, action, id, label] = positionals;
+    if (action === 'prune' && positionals.length === 2) {
+      if (!/^\d+$/.test(values.keep)) throw new Error('--keep must be a positive integer.');
+      const plan = await pruneHistory(history, Number(values.keep), values.apply ?? false);
+      if (values.json)
+        console.log(JSON.stringify({ applied: values.apply ?? false, ...plan }, null, 2));
+      else
+        console.log(
+          (values.apply ? 'Removed: ' : 'Dry run, would remove: ') +
+            (plan.remove.join(', ') || 'none'),
+        );
+      return;
+    }
+    if (action === 'label' && id && label && positionals.length === 4) {
+      await history.setLabel(id, label);
+      console.log('Label saved: ' + id);
+      return;
+    }
+    if (action === 'unlabel' && id && positionals.length === 3) {
+      await history.setLabel(id, null);
+      console.log('Label removed: ' + id);
+      return;
+    }
+    if (action) throw new Error('Expected history prune, label <id> <label> or unlabel <id>.');
+    const issues = await history.issues();
     const reference = await history.reference();
     const entries = await history.list();
-    if (values.json) return console.log(JSON.stringify({ reference, captures: entries }, null, 2));
+    if (values.json)
+      return console.log(
+        JSON.stringify(
+          { reference, captures: entries, ...(issues.length ? { issues } : {}) },
+          null,
+          2,
+        ),
+      );
+    for (const issue of issues) console.error('Damaged capture ' + issue.id + ': ' + issue.reason);
     if (!entries.length)
       console.error('No saved captures. Run next-bundle-explorer analyze --capture-only first.');
     for (const [index, item] of entries.entries()) {
@@ -219,6 +258,7 @@ async function main() {
           item.id,
           item.createdAt,
           item.app,
+          item.label ?? '',
           item.branch ?? 'local',
           item.commit?.slice(0, 8) ?? '',
           item.dirty === true ? 'working tree' : item.dirty === false ? 'clean' : 'unknown',

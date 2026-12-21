@@ -29,6 +29,7 @@ export function decodeCapture(input: unknown): CaptureMetadata {
     dirty: boolean(value.dirty),
     analyzerOptions: strings(value.analyzerOptions),
     configurationFingerprint,
+    ...(typeof value.label === 'string' && value.label.length <= 120 ? { label: value.label } : {}),
     ...(Array.isArray(value.configurationFiles)
       ? { configurationFiles: strings(value.configurationFiles) }
       : {}),

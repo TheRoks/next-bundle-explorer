@@ -504,3 +504,14 @@ pnpm exec next-bundle-explorer reference set <id>
 ```
 
 Run these commands from the application directory, or pass `--project`. Archives contain the full graph and may include proprietary module paths. Store and transfer them securely. Imports validate the schema and capture ID, reject duplicates, and leave the pinned reference unchanged. Export refuses to overwrite an existing file.
+
+### Manage capture retention
+
+```bash
+pnpm exec next-bundle-explorer history label <id> "approved baseline"
+pnpm exec next-bundle-explorer history prune --keep 10 --json
+pnpm exec next-bundle-explorer history prune --keep 10 --apply
+pnpm exec next-bundle-explorer history unlabel <id>
+```
+
+Pruning defaults to a dry run. The newest retained captures, labelled captures and pinned reference are protected. Damaged metadata is reported in history output and skipped during pruning. Inspect and repair damaged entries manually.
