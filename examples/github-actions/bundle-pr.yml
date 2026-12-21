@@ -15,28 +15,14 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Find exact base baseline
-        id: baseline
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
-        run: |
-          RUN=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/bundle-baseline.yml/runs" -f event=push -f status=success -f head_sha="$BASE_SHA" --jq '.workflow_runs[0].id // empty')
-          if [ -n "$RUN" ]; then
-            echo "run=$RUN" >> "$GITHUB_OUTPUT"
-            echo "commit=$BASE_SHA" >> "$GITHUB_OUTPUT"
-          else
-            echo "No successful baseline for $BASE_BRANCH at $BASE_SHA. Run the baseline workflow on the base commit." >> "$GITHUB_STEP_SUMMARY"
-          fi
       - uses: TheRoks/next-bundle-explorer@main # Replace with a reviewed full SHA
         id: bundle
         with:
           build: 'true'
           project: .
           budget: bundle-budgets.json
-          baseline-run: ${{ steps.baseline.outputs.run }}
-          baseline-commit: ${{ steps.baseline.outputs.commit }}
+          baseline-commit: ${{ github.event.pull_request.base.sha }}
+          baseline-wait: '120'
           baseline-branch: ${{ github.event.pull_request.base.ref }}
       - uses: actions/upload-artifact@v4
         if: always() && steps.bundle.outputs.budget-path != ''

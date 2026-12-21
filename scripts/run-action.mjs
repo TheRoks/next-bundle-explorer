@@ -44,8 +44,13 @@ export async function runAction(
   const failUnavailable = policy(env.EXPLORER_FAIL_ON_UNAVAILABLE, defaultFail);
   if (!budget || !env.RUNNER_TEMP || !env.GITHUB_OUTPUT)
     throw new Error('A budget and runner environment are required.');
-  if (Boolean(env.EXPLORER_BASELINE_RUN) !== Boolean(env.EXPLORER_BASELINE_COMMIT))
-    throw new Error('Provide both baseline-run and baseline-commit.');
+  if (env.EXPLORER_BASELINE_RUN && !env.EXPLORER_BASELINE_COMMIT)
+    throw new Error('Provide baseline-commit with baseline-run.');
+  if (
+    !/^\d+$/.test(env.EXPLORER_BASELINE_WAIT || '0') ||
+    Number(env.EXPLORER_BASELINE_WAIT || 0) > 300
+  )
+    throw new Error('baseline-wait must be between 0 and 300 seconds.');
   const checked = async (args) => {
     const result = await run([...args, '--project', project]);
     if (result.code !== 0)
@@ -53,15 +58,16 @@ export async function runAction(
     return result.stdout;
   };
   let baseline;
-  if (env.EXPLORER_BASELINE_RUN) {
+  if (env.EXPLORER_BASELINE_COMMIT) {
     try {
       const output = await checked([
         'capture',
         'fetch',
         '--repo',
         env.GITHUB_REPOSITORY,
-        '--run',
-        env.EXPLORER_BASELINE_RUN,
+        ...(env.EXPLORER_BASELINE_RUN
+          ? ['--run', env.EXPLORER_BASELINE_RUN]
+          : ['--baseline-wait', env.EXPLORER_BASELINE_WAIT || '0']),
         '--commit',
         env.EXPLORER_BASELINE_COMMIT,
         '--workflow',
@@ -73,7 +79,7 @@ export async function runAction(
       if (!baseline) throw new Error('Could not identify imported baseline.');
     } catch (error) {
       const message =
-        'Baseline unavailable. Absolute checks will still run. ' +
+        'Baseline unavailable. Absolute checks will still run. Rerun this PR workflow after the exact base baseline completes. ' +
         (error instanceof Error ? error.message : String(error));
       console.warn(message);
       if (env.GITHUB_STEP_SUMMARY)

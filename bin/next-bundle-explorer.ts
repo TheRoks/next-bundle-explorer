@@ -28,7 +28,7 @@ import {
 } from '../src/infrastructure/node/trace.js';
 import { runVerifiedBuild, verifiedCapture } from '../src/infrastructure/node/build-receipt.js';
 import { createSnapshotSource } from '../src/infrastructure/node/next.js';
-import { fetchBaseline } from '../src/infrastructure/node/baseline-artifact.js';
+import { fetchBaseline, resolveBaselineRun } from '../src/infrastructure/node/baseline-artifact.js';
 import { exportCapture, importCapture } from '../src/infrastructure/node/portable-capture.js';
 import { loadAttachedTraces, saveAttachedTrace } from '../src/infrastructure/node/trace-store.js';
 import { matchesTraceRoute } from '../src/domain/trace.js';
@@ -55,7 +55,7 @@ Usage:
   next-bundle-explorer history [prune|label <id> <label>|unlabel <id>]
   next-bundle-explorer capture export <id> --output <file>
   next-bundle-explorer capture import <file>
-  next-bundle-explorer capture fetch --repo <owner/repo> --run <id> --commit <sha> --workflow <file>
+  next-bundle-explorer capture fetch --repo <owner/repo> [--run <id>] --commit <sha> --workflow <file>
   next-bundle-explorer trace --url <local-url> [--output <file>] [--capture <id> --route <path>]
   next-bundle-explorer build run [--profile <label>] [--dist-dir <dir>]
   next-bundle-explorer ci init --app <path> --budget <file> --revision <sha> [--dry-run]
@@ -159,6 +159,7 @@ async function main() {
       output: { type: 'string' },
       repo: { type: 'string' },
       run: { type: 'string' },
+      'baseline-wait': { type: 'string', default: '0' },
       commit: { type: 'string' },
       workflow: { type: 'string' },
       branch: { type: 'string', default: 'main' },
@@ -483,11 +484,24 @@ async function main() {
   if (command === 'capture') {
     const [, action, argument] = positionals;
     if (action === 'fetch' && positionals.length === 2) {
-      if (!values.repo || !values.run || !values.commit || !values.workflow || values.output)
-        throw new Error('Capture fetch requires --repo, --run, --commit and --workflow.');
+      if (!values.repo || !values.commit || !values.workflow || values.output)
+        throw new Error(
+          'Capture fetch requires --repo, --commit and --workflow. Optionally supply --run.',
+        );
+      if (!/^\d+$/.test(values['baseline-wait']))
+        throw new Error('--baseline-wait must be 0 to 300 seconds.');
+      const run =
+        values.run ??
+        (await resolveBaselineRun({
+          repository: values.repo,
+          commit: values.commit,
+          workflow: values.workflow,
+          branch: values.branch,
+          waitSeconds: Number(values['baseline-wait']),
+        }));
       const id = await fetchBaseline(history, {
         repository: values.repo,
-        run: values.run,
+        run,
         commit: values.commit,
         workflow: values.workflow,
         branch: values.branch,

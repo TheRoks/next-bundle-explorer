@@ -142,3 +142,81 @@ export async function fetchBaseline(
     await rm(directory, { recursive: true, force: true });
   }
 }
+
+export interface BaselineLookup {
+  readonly repository: string;
+  readonly commit: string;
+  readonly workflow: string;
+  readonly branch: string;
+  readonly waitSeconds: number;
+}
+
+/** Find a successful push for the exact base SHA, waiting only within the given bound. */
+export async function resolveBaselineRun(
+  options: BaselineLookup,
+  gh: GhRunner = runGh,
+  clock = {
+    now: Date.now,
+    sleep: (ms: number) => new Promise<void>((done) => setTimeout(done, ms)),
+  },
+): Promise<string> {
+  const { repository, commit, workflow, branch, waitSeconds } = options;
+  if (
+    !/^[\w.-]+\/[\w.-]+$/.test(repository) ||
+    !/^[a-f0-9]{40}$/.test(commit) ||
+    !/^[\w.-]+\.ya?ml$/.test(workflow) ||
+    !branch ||
+    !Number.isSafeInteger(waitSeconds) ||
+    waitSeconds < 0 ||
+    waitSeconds > 300
+  )
+    throw new Error('Invalid baseline lookup. Wait must be between 0 and 300 seconds.');
+  const deadline = clock.now() + waitSeconds * 1000;
+  for (;;) {
+    let response: Record<string, unknown>;
+    try {
+      response = record(
+        parseJson(
+          await gh([
+            'api',
+            '--method',
+            'GET',
+            'repos/' + repository + '/actions/workflows/' + workflow + '/runs',
+            '-f',
+            'event=push',
+            '-f',
+            'head_sha=' + commit,
+            '-f',
+            'per_page=100',
+          ]),
+        ),
+      );
+    } catch (error) {
+      throw apiFailure(error, 'workflow lookup');
+    }
+    const runs = Array.isArray(response.workflow_runs) ? response.workflow_runs.map(record) : [];
+    const matching = runs.filter(
+      (run) =>
+        run.event === 'push' &&
+        run.head_sha === commit &&
+        run.head_branch === branch &&
+        run.path === '.github/workflows/' + workflow,
+    );
+    const success = matching.find(
+      (run) => run.conclusion === 'success' && Number.isSafeInteger(run.id) && Number(run.id) > 0,
+    );
+    if (success) return String(success.id);
+    const remaining = deadline - clock.now();
+    if (remaining <= 0)
+      throw new Error(
+        'No successful baseline for ' +
+          workflow +
+          ' on ' +
+          branch +
+          ' at ' +
+          commit +
+          '. Wait for its push workflow, then rerun the PR workflow.',
+      );
+    await clock.sleep(Math.min(5000, remaining));
+  }
+}
