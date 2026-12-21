@@ -457,3 +457,5 @@ pnpm exec next-bundle-explorer serve --default-route '/products/[id]'
 ```
 
 The same option works with `analyze`. The route must exist in at least one selected build.
+
+The composition chart also offers a **Ranked chunk list** for keyboard navigation. Each entry identifies its load phase and whether it is flagged. Open an entry to inspect the chunk.

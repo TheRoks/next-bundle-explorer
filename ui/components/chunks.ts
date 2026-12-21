@@ -61,16 +61,12 @@ export function renderRows(current: Current, state: State) {
                     : 'Removed') +
                 '</td>'
               : '') +
-            '<td><button data-row="' +
-            row.index +
-            '" class="text-button chevron" aria-label="Inspect ' +
-            escape(filename(chunk.file)) +
-            '">›</button></td></tr>'
+            '</tr>'
           );
         })
         .join('')
     : '<tr><td colspan="' +
-      (current.baseline ? 6 : 4) +
+      (current.baseline ? 5 : 3) +
       '" class="table-empty">No chunks match these filters.</td></tr>';
   $('pagination').innerHTML =
     pages > 1

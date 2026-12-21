@@ -1,6 +1,15 @@
 import { $ } from '../dom.js';
-import { escape, fmt, icon, iconPaths, signed, signClass, metricLabels } from '../presentation.js';
-import { firstLoad, filename } from '../../src/domain/assets.js';
+import {
+  escape,
+  fmt,
+  icon,
+  iconPaths,
+  signed,
+  signClass,
+  metricLabels,
+  phaseLabels,
+} from '../presentation.js';
+import { firstLoad, filename, phaseOf } from '../../src/domain/assets.js';
 import { SIDES as sides, type Current, type State } from '../../src/application/explorer.js';
 import { comparableTotals, routeTotals } from '../../src/domain/totals.js';
 import { summarize } from '../../src/application/read-model.js';
@@ -127,6 +136,7 @@ export function renderChart(current: Current, state: State) {
     return;
   }
   const max = Math.max(1, totals.baseline?.size ?? 0, totals.target.size ?? 0);
+  const rankedLists: string[] = [];
   const chartRows = sides.flatMap((side) => {
     const total = totals[side];
     if (!total) return [];
@@ -146,15 +156,30 @@ export function renderChart(current: Current, state: State) {
       0,
       (total.size ?? 0) - shown.reduce((n, segment) => n + segment.size, 0),
     );
+    const accessibleItems: string[] = [];
     const pieces = shown.map(({ row, chunk, size }) => {
       const tone = (side === 'baseline' ? row.baselineHits : row.hits).length
         ? 'suspect'
         : side === 'baseline'
           ? 'baseline'
           : 'normal';
-      const label = filename(chunk.file) + ' · ' + fmt(chunk.sizes[metric]);
+      const label = [
+        filename(chunk.file),
+        fmt(chunk.sizes[metric]),
+        phaseLabels[phaseOf(chunk)],
+        tone === 'suspect' ? 'Flagged' : 'Not flagged',
+      ].join(' · ');
+      accessibleItems.push(
+        '<li><button class="text-button" data-row="' +
+          row.index +
+          '" data-side="' +
+          side +
+          '">' +
+          escape(label) +
+          '</button></li>',
+      );
       return (
-        '<button class="bar-piece tone-' +
+        '<span class="bar-piece tone-' +
         tone +
         '" style="width:' +
         (size / max) * 100 +
@@ -162,13 +187,21 @@ export function renderChart(current: Current, state: State) {
         row.index +
         '" data-side="' +
         side +
-        '" title="' +
+        '" aria-hidden="true" title="' +
         escape(label) +
         '" aria-label="' +
         escape(label) +
-        '"></button>'
+        '"></span>'
       );
     });
+    if (accessibleItems.length)
+      rankedLists.push(
+        '<h3>' +
+          (side === 'target' ? 'Current' : 'Reference') +
+          ' chunks by size</h3><ol>' +
+          accessibleItems.join('') +
+          '</ol>',
+      );
     if (remaining)
       pieces.push(
         '<span class="bar-piece tone-other" style="width:' +
@@ -195,5 +228,11 @@ export function renderChart(current: Current, state: State) {
     chartRows.join('') +
     '<div class="legend">' +
     (totals.baseline ? '<span><i class="tone-baseline"></i> Reference chunks</span>' : '') +
-    '<span><i class="tone-normal"></i> Current chunks</span><span><i class="tone-suspect"></i> Flagged chunks</span><span><i class="tone-other"></i> Remaining size</span></div></div>';
+    '<span><i class="tone-normal"></i> Current chunks</span><span><i class="tone-suspect"></i> Flagged chunks</span><span><i class="tone-other"></i> Remaining size</span></div>' +
+    (rankedLists.length
+      ? '<details class="chart-list"><summary>Ranked chunk list</summary>' +
+        rankedLists.join('') +
+        '</details>'
+      : '') +
+    '</div>';
 }

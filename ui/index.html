@@ -203,7 +203,7 @@
         <div class="panel-head">
           <div>
             <h2 id="routes-title">Route overview</h2>
-            <p id="routes-caption"></p>
+            <p id="routes-caption" role="status"></p>
           </div>
         </div>
         <div class="filters">
@@ -220,7 +220,6 @@
                 <th class="num">CLIENT SIZE</th>
                 <th class="num">SHARED SIZE</th>
                 <th class="num">SHARED CHUNKS</th>
-                <th><span class="sr">Inspect</span></th>
               </tr>
             </thead>
             <tbody id="routes-rows"></tbody>
@@ -235,7 +234,7 @@
         <div class="panel-head">
           <div>
             <h2 id="attribution-title">Packages</h2>
-            <p id="attribution-caption"></p>
+            <p id="attribution-caption" role="status"></p>
           </div>
         </div>
         <div class="filters">
@@ -276,7 +275,7 @@
           Module attribution is not emitted file size or network transfer. Workspace categories are
           path-based; unknown versions remain unknown.
         </p>
-        <div id="attribution-pagination"></div>
+        <div id="attribution-pagination" aria-live="polite"></div>
         <div id="attribution-removed"></div>
       </section>
       <section class="panel explorer" id="explorer" hidden aria-labelledby="explorer-title">
@@ -318,13 +317,12 @@
                 <th class="num compare-column" hidden>REFERENCE</th>
                 <th class="num">CURRENT SIZE</th>
                 <th class="num compare-column" hidden>CHANGE</th>
-                <th><span class="sr">Inspect</span></th>
               </tr>
             </thead>
             <tbody id="rows"></tbody>
           </table>
         </div>
-        <div id="pagination"></div>
+        <div id="pagination" aria-live="polite"></div>
       </section>
       <footer>
         <span>Snapshots are served locally. Browser imports and annotations stay in this tab.</span

@@ -395,3 +395,28 @@ test('opens the configured route and groups internal and API routes', async (t) 
     ['Pages', 'Dynamic pages', 'API routes', 'Internal routes'],
   );
 });
+
+test('chart has a ranked keyboard list with phase and flag status', async (t) => {
+  const { server, url } = await startServer([createBuild('Chart', 12000)], 0);
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args: ['--no-sandbox'],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(url);
+  await page.locator('.chart-list summary').click();
+  const item = page.locator('.chart-list li button').first();
+  assert.match(await item.innerText(), /Render-dependent.*Flagged/);
+  await item.focus();
+  await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#detail-dialog').isVisible(), true);
+  await page.keyboard.press('Escape');
+  assert.equal(await item.evaluate((element) => element === document.activeElement), true);
+  await page.locator('[data-data-view=chunks]').click();
+  assert.equal(await page.locator('#rows tr').first().locator('button').count(), 1);
+});
