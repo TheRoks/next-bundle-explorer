@@ -28,6 +28,7 @@
     "format:check": "prettier --check .",
     "prepack": "pnpm build",
     "test:browser": "pnpm build && node --test test/browser.test.mjs test/trace-browser.test.mjs",
+    "test:canary": "node scripts/smoke-canary.mjs",
     "test:integration": "node scripts/smoke.mjs",
     "lint": "oxlint src bin ui test scripts",
     "docs:screenshots": "pnpm build && node scripts/capture-docs.mjs",
