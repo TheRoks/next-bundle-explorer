@@ -752,3 +752,13 @@ uncertain matches. Select a cell to inspect it. Changes use the selected size
 metric and describe whole chunks.
 
 ![Chunk change heatmap](images/diff-heatmap.png)
+
+### Treemap exploration
+
+The treemap uses a squarified layout and stable package colors. Select a
+package to see its modules, then select a module to inspect its chunk. The
+location label and Back button return to packages. The ranked legend provides
+a keyboard-friendly alternative for small tiles. Areas represent reported
+module attribution and cannot establish transfer size or potential savings.
+
+![Package treemap and ranked legend](images/treemap-exploration.png)
