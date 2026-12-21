@@ -45,6 +45,16 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install chromium
       - run: pnpm test:browser
+      - name: Capture synthetic documentation visuals
+        run: |
+          pnpm build
+          DOCS_SCREENSHOT_DIR="$RUNNER_TEMP/roadmap-visuals" node scripts/capture-roadmap-docs.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: roadmap-visuals-${{ github.sha }}
+          path: ${{ runner.temp }}/roadmap-visuals/*.png
+          if-no-files-found: error
+          retention-days: 7
   compatibility:
     runs-on: ubuntu-latest
     strategy:
