@@ -1,25 +1,35 @@
 :root {
   font-family:
-    Inter,
-    Geist,
+    ui-sans-serif,
     system-ui,
     -apple-system,
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-  color: #20202d;
-  background: #f7f7fa;
+  color: #242737;
+  background: #f5f6f9;
   font-synthesis: none;
-  --ink: #20202d;
-  --muted: #666577;
-  --line: #e6e5ed;
-  --purple: #6040ce;
-  --purple-dark: #4f2cb9;
-  --purple-soft: #f0ebfd;
-  --orange: #a34b0b;
-  --orange-soft: #fff1df;
-  --green: #167355;
+  text-rendering: optimizeLegibility;
+  --ink: #242737;
+  --muted: #585e73;
+  --line: #dfe3ed;
+  --purple: #5842c7;
+  --purple-dark: #4933a7;
+  --purple-soft: #eeebfc;
+  --orange: #91440a;
+  --orange-soft: #fff0dd;
+  --green: #136c55;
   --radius: 12px;
+  --surface: #fff;
+  --surface-muted: #f1f3f8;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --mono: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --surface-shadow: 0 1px 2px rgb(26 33 65 / 5%);
 }
 * {
   box-sizing: border-box;
@@ -1438,4 +1448,115 @@ pre {
   padding: 16px;
   color: var(--ink);
   overflow-wrap: anywhere;
+}
+
+/* Workspace design system: quiet surfaces, consistent rhythm and clear focus. */
+.top {
+  background: var(--surface);
+}
+.top-inner {
+  height: 60px;
+}
+.brand {
+  letter-spacing: -0.035em;
+  font-size: 16px;
+}
+.mark {
+  border-radius: 9px;
+}
+main {
+  padding-top: var(--space-6);
+}
+.workspace-heading {
+  margin-bottom: var(--space-5);
+}
+.workspace-heading h1 {
+  font-size: clamp(24px, 2.4vw, 34px);
+  font-weight: 720;
+  letter-spacing: -0.045em;
+}
+:is(.panel, .stat, .comparison, .next-action, .capture-details) {
+  box-shadow: var(--surface-shadow);
+}
+:is(.button, select, input, textarea) {
+  border-radius: 7px;
+}
+.button {
+  font-size: 13px;
+  font-weight: 650;
+}
+:is(.panel-head, .stat-title) {
+  color: var(--ink);
+}
+.panel-head {
+  padding: var(--space-5) var(--space-5) var(--space-3);
+}
+h2 {
+  font-size: 19px;
+  font-weight: 700;
+}
+.panel-head p,
+.stat small,
+.context,
+.attribution-note {
+  color: var(--muted);
+}
+.stat {
+  padding: var(--space-4) var(--space-5);
+}
+.stat-title {
+  font-size: 12px;
+  font-weight: 650;
+}
+.stat-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 730;
+}
+.stat small {
+  font-size: 12px;
+  line-height: 1.45;
+}
+.stats,
+.panels {
+  gap: var(--space-4);
+}
+.comparison {
+  padding: var(--space-4) var(--space-5);
+}
+.section-label {
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+.next-action {
+  padding: var(--space-4) var(--space-5);
+}
+:is(.chunk-link, td.num, .suspect-size, .bar-row output) {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.tabs button {
+  font-size: 13px;
+}
+:is(button, select, input, textarea, summary, a):focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 3px;
+}
+[data-theme='dark'] {
+  --surface: #232231;
+  --surface-muted: #302d40;
+  --surface-shadow: none;
+}
+[data-theme='dark'] :is(.next-action, .capture-details, .mode-switch) {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

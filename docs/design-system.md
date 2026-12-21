@@ -1,0 +1,26 @@
+# Dashboard design system
+
+The dashboard uses a restrained, local developer-workspace aesthetic. The
+system font stack keeps the interface available offline. Monospace is reserved
+for paths and numeric measurements.
+
+## Foundations
+
+| Token                                    | Purpose                                  |
+| ---------------------------------------- | ---------------------------------------- |
+| `--ink`, `--muted`                       | Primary and supporting text              |
+| `--surface`, `--surface-muted`, `--line` | Surfaces, secondary areas and boundaries |
+| `--purple`, `--purple-soft`              | Selection, focus and primary actions     |
+| `--orange`, `--orange-soft`              | Increases and investigation warnings     |
+| `--green`                                | Decreases and positive status            |
+| `--space-1` through `--space-6`          | 4–32 px spacing scale                    |
+| `--mono`                                 | Paths and tabular numbers                |
+
+Use visible labels alongside semantic color, preserve keyboard focus and
+support both themes. Honor reduced-motion preferences. Avoid external fonts
+and assets in the local dashboard.
+
+## Visual review
+
+The [usage guide](usage.md) includes screenshots from synthetic data. Regenerate
+them with `pnpm docs:screenshots` after installing Playwright Chromium.
