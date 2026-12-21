@@ -1092,3 +1092,13 @@ In comparison mode, **Boundaries** shows added, removed and changed client
 references and their recorded importer changes. Missing graph coverage makes
 the comparison unavailable. A graph reference alone does not establish a
 browser request or rendering.
+
+### Run an optional browser lab
+
+With Playwright Chromium installed and a local production server running,
+`lab --url http://127.0.0.1:3000/ --runs 3 --wait 2000` prints JSON samples
+and median, minimum and maximum values. Each run uses a fresh browser context.
+Only same-origin requests are allowed. FCP, observed LCP and long-task
+blocking time describe this local observation window. These values depend on
+the machine and page activity and are not field metrics or an INP measurement.
+Use `--output` to save a new local file.

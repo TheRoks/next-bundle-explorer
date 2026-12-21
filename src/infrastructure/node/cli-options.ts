@@ -69,6 +69,7 @@ export const COMMAND_OPTIONS = {
     'include-routes',
     'format',
   ],
+  lab: ['project', 'url', 'runs', 'wait', 'output'],
   trace: [
     'project',
     'dist-dir',
@@ -132,6 +133,7 @@ const EXAMPLES: Record<Command, string> = {
   reference: 'reference set <id>',
   doctor: 'doctor --json',
   summary: 'summary --format pr --output report.md',
+  lab: 'lab --url http://127.0.0.1:3000/ --runs 3',
   trace: 'trace --url http://127.0.0.1:3000/ --output trace.json',
   budget: 'budget init --headroom 10 --max-increase 20000',
   trend: 'trend --route / --output trend.html',

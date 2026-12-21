@@ -128,3 +128,27 @@ test('click trace separates initial, prefetch and interaction requests without s
   assert.ok(trace.provenance.scriptBodyBytes.interaction > 0);
   assert.doesNotMatch(JSON.stringify(trace), /private-selector|secret/);
 });
+
+test('browser lab collects bounded local samples', async (t) => {
+  const { runLab } = await import('../dist/src/infrastructure/node/lab.js');
+  const server = createServer((_req, res) =>
+    res.writeHead(200, { 'Content-Type': 'text/html' }).end('<h1>Local lab</h1>'),
+  );
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const driver = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
+    ? {
+        launch: (options) =>
+          chromium.launch({
+            ...options,
+            executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
+            args: ['--no-sandbox'],
+          }),
+      }
+    : chromium;
+  const result = await runLab(new URL('http://127.0.0.1:' + server.address().port), 2, 100, driver);
+  assert.equal(result.samples.length, 2);
+  assert.equal(result.blockedExternalRequests, 0);
+  assert.equal(result.summary.longTaskBlockingMs.measured, 2);
+  assert.doesNotMatch(JSON.stringify(result), /127\.0\.0\.1/);
+});
