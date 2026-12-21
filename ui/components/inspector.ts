@@ -46,6 +46,7 @@ export function renderDetail(
       : '') +
     '</div><div class="detail-grid"><div><small>Phase</small>' +
     escape(label) +
+    (chunk.prefetched ? ' <small>Associated with background prefetch</small>' : '') +
     '</div><div><small>' +
     escape(metricLabels[state.metric]) +
     '</small>' +

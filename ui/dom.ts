@@ -21,6 +21,7 @@ const elementTypes = {
   patterns: HTMLInputElement,
   paste: HTMLTextAreaElement,
   observed: HTMLTextAreaElement,
+  prefetch: HTMLTextAreaElement,
   absent: HTMLTextAreaElement,
   'import-dialog': HTMLDialogElement,
   'help-dialog': HTMLDialogElement,

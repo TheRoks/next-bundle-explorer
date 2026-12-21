@@ -21,7 +21,7 @@ import { createSnapshotSource } from '../src/infrastructure/node/next.js';
 import { exportCapture, importCapture } from '../src/infrastructure/node/portable-capture.js';
 import { loadAttachedTraces, saveAttachedTrace } from '../src/infrastructure/node/trace-store.js';
 import { matchesTraceRoute } from '../src/domain/trace.js';
-import { isScript } from '../src/domain/assets.js';
+import { networkAssets } from '../src/infrastructure/formats/har.js';
 import { fileHistory } from '../src/infrastructure/node/history.js';
 import { nativeCapture } from '../src/infrastructure/node/capture.js';
 import { pruneHistory } from '../src/application/history-retention.js';
@@ -188,7 +188,8 @@ async function main() {
         ...trace.provenance,
         schemaVersion: 1,
         captureId,
-        assets: trace.log.entries.map((entry) => entry.request.url).filter(isScript),
+        assets: [...networkAssets(JSON.stringify(trace)).initial],
+        prefetchAssets: [...networkAssets(JSON.stringify(trace)).prefetch],
       });
       console.log('Attached local trace: ' + captureId + ' · ' + values.route);
     }

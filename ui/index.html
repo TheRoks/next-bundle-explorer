@@ -444,10 +444,19 @@
             placeholder="Paste a browser HAR, or one chunk filename or URL per line"
           ></textarea
           ><small
-            >Capture a cold direct navigation and stop before interaction. Only supply requests you
-            verified were part of the initial load.</small
+            >Paste a HAR or verified initial paths. Prefetch markers and available Flight responses
+            are used to separate background requests.</small
           ></label
         >
+        <label class="field"
+          >Background prefetches
+          <textarea
+            id="prefetch"
+            rows="2"
+            placeholder="Optional prefetch chunk paths, one per line"
+          ></textarea>
+          <small>Prefetched chunks are excluded from observed initial requests.</small>
+        </label>
         <div>
           <button type="button" class="button" id="use-attached-trace" hidden>
             Use attached trace

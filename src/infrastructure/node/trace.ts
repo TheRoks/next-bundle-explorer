@@ -2,10 +2,14 @@ import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import type { BrowserType, chromium as Chromium } from 'playwright';
 import type { TraceProvenance } from '../../domain/trace.js';
+import { assetKey } from '../../domain/assets.js';
+import { flightScripts, isPrefetchRequest } from '../../domain/prefetch.js';
 
 export interface TraceEntry {
   readonly request: { readonly url: string };
   readonly response: { readonly status: number };
+  readonly _bundleExplorerPhase?: 'prefetch';
+  readonly _initiator?: { readonly type: 'parser' };
 }
 
 export function localTraceUrl(value: string): URL {
@@ -63,19 +67,51 @@ export async function captureNetwork(
       return route.abort();
     });
     const page = await context.newPage();
-    const entries: TraceEntry[] = [];
+    const scripts: { entry: TraceEntry; explicit: boolean; parser: boolean }[] = [];
+    const prefetched = new Set<string>();
+    const pending: Promise<void>[] = [];
+    const session = await context.newCDPSession(page);
+    await session.send('Network.enable');
+    const initiators = new Map<string, string>();
+    session.on('Network.requestWillBeSent', (event) => {
+      if (event.type === 'Script') initiators.set(event.request.url, event.initiator.type);
+    });
     page.on('response', (response) => {
-      if (response.request().resourceType() !== 'script') return;
+      const request = response.request();
+      const headers = request.headers();
+      if (isPrefetchRequest(headers) && response.ok()) {
+        // Flight bodies can identify chunk requests whose own headers lack prefetch markers.
+        pending.push(
+          response
+            .text()
+            .then((body) => {
+              if (body.length <= 2 * 1024 * 1024)
+                for (const path of flightScripts(body)) prefetched.add(path);
+            })
+            .catch(() => undefined),
+        );
+      }
+      if (request.resourceType() !== 'script') return;
       const asset = new URL(response.url());
       if (asset.origin !== url.origin) return;
       asset.search = '';
       asset.hash = '';
-      entries.push({ request: { url: asset.pathname }, response: { status: response.status() } });
+      scripts.push({
+        entry: { request: { url: asset.pathname }, response: { status: response.status() } },
+        explicit: isPrefetchRequest(headers),
+        parser: initiators.get(response.url()) === 'parser',
+      });
     });
     const response = await page.goto(url.href, { waitUntil: 'domcontentloaded', timeout: 30000 });
     if (!response || !response.ok())
       throw new Error('The local page did not return a successful response.');
     await page.waitForTimeout(waitMs);
+    await Promise.all(pending);
+    const entries = scripts.map(({ entry, explicit, parser }): TraceEntry => {
+      if (explicit || (!parser && prefetched.has(assetKey(entry.request.url))))
+        return { ...entry, _bundleExplorerPhase: 'prefetch' };
+      return parser ? { ...entry, _initiator: { type: 'parser' } } : entry;
+    });
     await context.close();
     return {
       log: { entries },
