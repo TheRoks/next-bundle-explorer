@@ -670,3 +670,15 @@ After pinning a capture with `reference set <id>`, run
 `analyze --compare-reference` to capture the current source and open comparison
 mode. Use `serve --compare-reference` to compare existing captures. The pinned
 reference must differ from the latest capture.
+
+### Label captures when analyzing
+
+Give a capture a descriptive name when it is created:
+
+```bash
+npx next-bundle-explorer analyze --capture-only --label before-routing-change
+```
+
+Labels are stored locally, appear in history, and protect the capture from
+`history prune`. Use `history label <id> <label>` or `history unlabel <id>`
+to change this later. Labels must be one line, up to 120 characters.

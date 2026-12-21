@@ -3,6 +3,7 @@ export const COMMAND_OPTIONS = {
     'project',
     'dist-dir',
     'capture-only',
+    'label',
     'compare-reference',
     'source-root',
     'default-route',
