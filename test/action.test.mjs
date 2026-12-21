@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { runAction } from '../scripts/run-action.mjs';
+
+test('action produces reports before enforcing failed budgets', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'explorer-action-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const calls = [];
+  const result = await runAction(
+    {
+      EXPLORER_PROJECT: '.',
+      EXPLORER_BUDGET: 'budget.json',
+      RUNNER_TEMP: dir,
+      GITHUB_OUTPUT: join(dir, 'outputs'),
+    },
+    async (args) => {
+      calls.push(args);
+      if (args[0] === 'analyze') return { code: 0, stdout: 'Saved capture: abc-def' };
+      if (args[0] === 'report') return { code: 1, stdout: JSON.stringify({ passed: false }) };
+      return { code: 0, stdout: '## Next.js bundle analysis' };
+    },
+  );
+  assert.deepEqual(result, { status: 'exceeded', failed: true });
+  assert.match(await readFile(join(dir, 'outputs'), 'utf8'), /status=exceeded/);
+  assert.match(await readFile(join(dir, 'bundle-report.md'), 'utf8'), /bundle analysis/);
+  assert(calls.find((args) => args[0] === 'summary').includes('pr'));
+});
+
+test('action rejects incomplete baseline inputs before running commands', async () => {
+  await assert.rejects(
+    runAction(
+      {
+        EXPLORER_BUDGET: 'budget',
+        RUNNER_TEMP: '/tmp',
+        GITHUB_OUTPUT: '/tmp/out',
+        EXPLORER_BASELINE_RUN: '123',
+      },
+      async () => {
+        throw new Error('Unexpected command');
+      },
+    ),
+    /both baseline/,
+  );
+});
+
+test('trusted comment rendering ignores untrusted route names and rejects invalid checks', async () => {
+  const { commentFromBudget } = await import('../scripts/post-pr-comment.mjs');
+  const report = {
+    results: [
+      {
+        rule: { route: '@malicious' },
+        checks: [{ kind: 'absolute', status: 'exceeded', actual: 2000, limit: 1000 }],
+      },
+    ],
+  };
+  const comment = commentFromBudget(report, 'https://github.com/owner/repo/actions/runs/1');
+  assert.match(comment, /Budget exceeded/);
+  assert.doesNotMatch(comment, /malicious/);
+  assert.throws(
+    () => commentFromBudget({ results: [{ checks: [{ kind: '<script>' }] }] }, ''),
+    /Invalid/,
+  );
+});

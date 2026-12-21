@@ -1,0 +1,55 @@
+name: Next Bundle Explorer
+description: Capture a Next.js application and prepare a redacted pull request bundle report.
+inputs:
+  project:
+    description: Path to the Next.js application
+    default: '.'
+  budget:
+    description: Budget file relative to the application
+    required: true
+  baseline-run:
+    description: Successful baseline workflow run ID, when comparing against CI
+    required: false
+  baseline-commit:
+    description: Full base commit SHA for the baseline run
+    required: false
+  baseline-workflow:
+    description: Baseline workflow filename
+    default: bundle-baseline.yml
+  baseline-branch:
+    description: Branch used for baseline runs
+    default: main
+  fail-on-budget:
+    description: Fail the action for exceeded or unavailable checks
+    default: 'true'
+outputs:
+  report-path:
+    description: Redacted Markdown report
+    value: ${{ steps.run.outputs.report-path }}
+  budget-path:
+    description: Machine-readable budget results
+    value: ${{ steps.run.outputs.budget-path }}
+  status:
+    description: passed, exceeded or unavailable
+    value: ${{ steps.run.outputs.status }}
+runs:
+  using: composite
+  steps:
+    - name: Build the action CLI
+      shell: bash
+      run: |
+        pnpm --dir "$GITHUB_ACTION_PATH" install --frozen-lockfile
+        pnpm --dir "$GITHUB_ACTION_PATH" build
+    - name: Capture and report
+      id: run
+      shell: bash
+      env:
+        EXPLORER_PROJECT: ${{ inputs.project }}
+        EXPLORER_BUDGET: ${{ inputs.budget }}
+        EXPLORER_BASELINE_RUN: ${{ inputs.baseline-run }}
+        EXPLORER_BASELINE_COMMIT: ${{ inputs.baseline-commit }}
+        EXPLORER_BASELINE_WORKFLOW: ${{ inputs.baseline-workflow }}
+        EXPLORER_BASELINE_BRANCH: ${{ inputs.baseline-branch }}
+        EXPLORER_FAIL_ON_BUDGET: ${{ inputs.fail-on-budget }}
+        GH_TOKEN: ${{ github.token }}
+      run: node "$GITHUB_ACTION_PATH/scripts/run-action.mjs"
