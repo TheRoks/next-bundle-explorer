@@ -13,7 +13,14 @@ export function renderVersions(current: Current, state: State): void {
         (conflict, index) =>
           '<article class="opportunity"><div><h3>' +
           escape(conflict.name) +
-          '</h3>' +
+          '</h3><p class="attribution-note">' +
+          (conflict.overlappingRoutes.length
+            ? 'Multiple versions appear on ' +
+              conflict.overlappingRoutes.length +
+              ' route(s): ' +
+              escape(conflict.overlappingRoutes.join(', '))
+            : 'Versions appear on different routes in this scope.') +
+          '</p>' +
           conflict.versions
             .map(
               (version, versionIndex) =>
@@ -27,9 +34,19 @@ export function renderVersions(current: Current, state: State): void {
                 index +
                 '" data-version-index="' +
                 versionIndex +
-                '">Inspect</button></p>',
+                '">Inspect</button></p>' +
+                (version.importers.length
+                  ? '<p class="attribution-note">Known importers · ' +
+                    escape(version.importers.join(', ')) +
+                    '</p>'
+                  : ''),
             )
             .join('') +
+          (/^(?:@[a-z0-9._-]+\/)?[a-z0-9._-]+$/i.test(conflict.name)
+            ? '<p>Check dependency ownership locally · <code>pnpm why ' +
+              escape(conflict.name) +
+              '</code></p>'
+            : '') +
           (conflict.unversionedRoutes.length
             ? '<p>Version unavailable on ' + escape(conflict.unversionedRoutes.join(', ')) + '</p>'
             : '') +

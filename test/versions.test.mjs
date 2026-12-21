@@ -39,4 +39,5 @@ test('reports only distinct known package versions and preserves route evidence'
   );
   assert.deepEqual(conflict.versions[1].routes, ['/', '/other']);
   assert.deepEqual(conflict.unversionedRoutes, ['/']);
+  assert.deepEqual(conflict.overlappingRoutes, ['/']);
 });
