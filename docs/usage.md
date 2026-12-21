@@ -807,3 +807,12 @@ from another checkout or a Git hook. Repository-specific Git environment
 variables are cleared for these read-only commands so they cannot redirect the
 capture to the caller's repository. If the selected project is outside Git,
 commit and branch metadata remain unavailable.
+
+### Missing production build output
+
+`doctor` warns when the selected output directory lacks production build markers
+or static files. `analyze` also warns on stderr when client chunks still lack raw
+or gzip sizes after capture. Run `pnpm exec next build` in the app, then analyze
+the same source and configuration. Pass `--dist-dir` for a custom output folder.
+Warnings do not prevent capture. Existing output may be stale, so verify it
+matches the source being analyzed.
