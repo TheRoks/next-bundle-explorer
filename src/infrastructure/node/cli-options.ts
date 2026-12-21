@@ -52,7 +52,7 @@ export function isCommand(value: string): value is Command {
 
 /** Check explicitly supplied options, ignoring parser defaults. */
 export function validateCommandOptions(command: Command, supplied: readonly string[]): void {
-  const allowed: readonly string[] = [...COMMAND_OPTIONS[command], 'help', 'version'];
+  const allowed: readonly string[] = [...COMMAND_OPTIONS[command], 'config', 'help', 'version'];
   for (const option of supplied)
     if (!allowed.includes(option))
       throw new Error(
@@ -88,7 +88,9 @@ export function commandHelp(command: Command): string {
     command +
     (subcommands[command] ?? '') +
     ' [options]\nOptions: ' +
-    [...COMMAND_OPTIONS[command], 'help', 'version'].map((name) => '--' + name).join(', ') +
+    [...COMMAND_OPTIONS[command], 'config', 'help', 'version']
+      .map((name) => '--' + name)
+      .join(', ') +
     '\nExample: next-bundle-explorer ' +
     EXAMPLES[command]
   );
@@ -123,7 +125,7 @@ export function cliErrorMessage(error: unknown, args: readonly string[]): string
   if (!option) return 'Unknown option. Use --help.';
   const command = args[0] && isCommand(args[0]) ? args[0] : 'serve';
   const name = option.replace(/^-+/, '');
-  const candidates = [...COMMAND_OPTIONS[command], 'help', 'version']
+  const candidates = [...COMMAND_OPTIONS[command], 'config', 'help', 'version']
     .map((candidate) => ({ candidate, distance: distance(name, candidate) }))
     .toSorted((a, b) => a.distance - b.distance);
   const best = candidates[0];
