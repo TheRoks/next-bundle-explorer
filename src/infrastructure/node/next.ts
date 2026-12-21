@@ -138,12 +138,12 @@ export async function exportSnapshot({
           stderr.trim(),
       );
     const build = parseGraph(records);
-    // Next writes emitted analyzer assets to a shared directory for the latest snapshot.
-    // Older snapshots must never be measured using a newer build's files.
+    // Analyze's _next directory contains the analyzer UI, not the application.
+    // Only the latest snapshot may be matched against the app's local build output.
     const latest = (await snapshots(project, distDir).catch(() => []))[0];
     const measured =
       latest?.name === snapshot.name
-        ? await measureEmittedFiles(build, resolve(project, distDir, 'diagnostics/analyze/_next'))
+        ? await measureEmittedFiles(build, resolve(project, distDir))
         : build;
     const stillLatest = (await snapshots(project, distDir).catch(() => []))[0];
     const resultBuild = stillLatest?.name === snapshot.name ? measured : build;

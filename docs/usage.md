@@ -548,7 +548,7 @@ Doctor checks the application, installed Next.js version, output permissions and
 
 ### Emitted file sizes
 
-When raw or gzip sizes are missing, the CLI measures JavaScript files from the latest native analyzer snapshot's emitted assets. The chunk inspector identifies values measured from files. Gzip uses Node's default gzip settings and represents local compression, not the actual HTTP transfer. Older snapshots are never measured against the latest snapshot's files. Missing or inaccessible files remain unknown. Managed captures retain the measurements made at capture time.
+When raw or gzip sizes are missing, the CLI looks for matching JavaScript filenames under the application's build directory, such as `.next/static/chunks`. Next's analyzer output may omit these files on a fresh checkout. Run a production build of the same source and configuration before analyzing to make them available. The chunk inspector identifies values measured from local files. Verify that the build and analyzer describe the same source. Gzip uses Node's default gzip settings and represents local compression, not actual HTTP transfer. Older snapshots are never measured against current files. Missing or inaccessible files remain unknown. Managed captures retain the measurements made at capture time.
 
 ### Prepare a pull request summary
 
