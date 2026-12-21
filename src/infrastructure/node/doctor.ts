@@ -8,7 +8,7 @@ import { resolveChromium } from './trace.js';
 
 export interface DoctorCheck {
   readonly stage: 'project' | 'next' | 'output' | 'history' | 'playwright';
-  readonly status: 'ok' | 'warning' | 'error';
+  readonly status: 'ok' | 'info' | 'warning' | 'error';
   readonly detail: string;
   readonly recovery?: string;
 }
@@ -35,7 +35,11 @@ async function writableAncestor(path: string): Promise<void> {
 }
 
 /** Inspect local prerequisites without modifying the project or starting a browser. */
-export async function diagnose(project: string, distDir: string): Promise<DoctorCheck[]> {
+export async function diagnose(
+  project: string,
+  distDir: string,
+  tracing = false,
+): Promise<DoctorCheck[]> {
   const checks: DoctorCheck[] = [];
   try {
     if (!(await stat(project)).isDirectory()) throw new Error('Project is not a directory.');
@@ -97,17 +101,29 @@ export async function diagnose(project: string, distDir: string): Promise<Doctor
       recovery: 'Inspect history and the pinned reference before capturing again.',
     });
   }
-  try {
-    const chromium = await resolveChromium(project);
-    await access(chromium.executablePath(), constants.X_OK);
-    checks.push({ stage: 'playwright', status: 'ok', detail: 'Chromium executable is available.' });
-  } catch (error) {
+  if (!tracing) {
     checks.push({
       stage: 'playwright',
-      status: 'warning',
-      detail: 'Optional browser tracing is unavailable: ' + errorMessage(error),
-      recovery: 'Install playwright and run pnpm exec playwright install chromium.',
+      status: 'info',
+      detail: 'Browser tracing is optional. Run doctor --tracing to check readiness.',
     });
+  } else {
+    try {
+      const chromium = await resolveChromium(project);
+      await access(chromium.executablePath(), constants.X_OK);
+      checks.push({
+        stage: 'playwright',
+        status: 'ok',
+        detail: 'Chromium executable is available.',
+      });
+    } catch (error) {
+      checks.push({
+        stage: 'playwright',
+        status: 'error',
+        detail: 'Browser tracing is unavailable: ' + errorMessage(error),
+        recovery: 'Install playwright and run pnpm exec playwright install chromium.',
+      });
+    }
   }
   return checks;
 }

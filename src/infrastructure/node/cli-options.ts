@@ -25,7 +25,7 @@ export const COMMAND_OPTIONS = {
   capture: ['project', 'output', 'repo', 'run', 'commit', 'workflow', 'branch', 'artifact'],
   apps: ['project', 'json', 'include-unconfirmed'],
   reference: ['project'],
-  doctor: ['project', 'dist-dir', 'json'],
+  doctor: ['project', 'dist-dir', 'json', 'tracing'],
   summary: [
     'project',
     'capture',

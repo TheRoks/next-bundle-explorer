@@ -117,6 +117,7 @@ async function main() {
       baseline: { type: 'string' },
       'allow-incompatible-baseline': { type: 'boolean' },
       json: { type: 'boolean' },
+      tracing: { type: 'boolean' },
       keep: { type: 'string', default: '10' },
       apply: { type: 'boolean' },
       url: { type: 'string' },
@@ -150,7 +151,7 @@ async function main() {
   if (values.version) return console.log(version);
   const project = resolve(values.project);
   if (command === 'doctor') {
-    const checks = await diagnose(project, values['dist-dir']);
+    const checks = await diagnose(project, values['dist-dir'], values.tracing ?? false);
     if (values.json) console.log(JSON.stringify({ checks }, null, 2));
     else
       for (const check of checks)

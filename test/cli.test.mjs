@@ -154,3 +154,12 @@ test('unknown flags suggest command options without positional advice', async ()
     },
   );
 });
+
+test('doctor checks optional tracing only when requested', async () => {
+  const { diagnose } = await import('../dist/src/infrastructure/node/doctor.js');
+  const checks = await diagnose(process.cwd(), '.next');
+  assert.equal(checks.find((check) => check.stage === 'playwright').status, 'info');
+  assert.match(checks.find((check) => check.stage === 'playwright').detail, /--tracing/);
+  const requested = await diagnose(process.cwd(), '.next', true);
+  assert.notEqual(requested.find((check) => check.stage === 'playwright').status, 'info');
+});
