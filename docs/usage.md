@@ -442,3 +442,8 @@ Use `next-bundle-explorer <command> --help` to see the options accepted by a com
 Unsupported options fail explicitly. The `history`, `list`, `apps`, and `report` commands
 support `--json` for machine-readable stdout. An empty history can be populated with
 `next-bundle-explorer analyze --capture-only`.
+
+Regression budgets check capture provenance, application name, Next.js version, analyzer format
+and configuration fingerprint. If these differ, the increase is unavailable. Use
+`--allow-incompatible-baseline` for an intentional provenance override. Measurement
+basis and completeness must still match.

@@ -52,6 +52,7 @@ Options:
   --diagnostics <file>  Merge route-bundle-stats.json with one selected snapshot
   --budget <file>       Budget configuration for report
   --baseline <id>       Saved baseline capture for increase limits
+  --allow-incompatible-baseline  Override provenance checks for regression budgets
   --json                Write JSON for report, history, list or apps
   --url <url>           Loopback page to trace with Playwright Chromium
   --output <file>       New trace file, relative to the project
@@ -79,6 +80,7 @@ async function main() {
       diagnostics: { type: 'string' },
       budget: { type: 'string' },
       baseline: { type: 'string' },
+      'allow-incompatible-baseline': { type: 'boolean' },
       json: { type: 'boolean' },
       url: { type: 'string' },
       output: { type: 'string' },
@@ -130,7 +132,12 @@ async function main() {
       const baselineId = values.baseline ?? (await history.reference());
       const target = (await history.load(targetId)).build;
       const baseline = baselineId ? (await history.load(baselineId)).build : null;
-      const report = evaluateBudgets(rules, target, baseline);
+      const report = evaluateBudgets(
+        rules,
+        target,
+        baseline,
+        values['allow-incompatible-baseline'] ?? false,
+      );
       if (values.json) console.log(JSON.stringify(report, null, 2));
       else {
         for (const result of report.results) {

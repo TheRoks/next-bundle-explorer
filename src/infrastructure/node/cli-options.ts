@@ -16,7 +16,7 @@ export const COMMAND_OPTIONS = {
   apps: ['project', 'json'],
   reference: ['project'],
   trace: ['project', 'url', 'output', 'wait'],
-  report: ['project', 'budget', 'capture', 'baseline', 'json'],
+  report: ['project', 'budget', 'capture', 'baseline', 'allow-incompatible-baseline', 'json'],
 } as const;
 export type Command = keyof typeof COMMAND_OPTIONS;
 export function isCommand(value: string): value is Command {
