@@ -7,6 +7,7 @@ import type { Build } from '../../domain/bundle.js';
 import type { Snapshot, SnapshotSource } from '../../application/snapshots.js';
 import { bytes, errorMessage, optionalString, parseJson, record } from '../formats/json.js';
 import { parseGraph } from '../formats/turbopack/project.js';
+import { measureEmittedFiles } from './emitted-files.js';
 
 export interface NextInstallation {
   version: string;
@@ -137,7 +138,20 @@ export async function exportSnapshot({
           stderr.trim(),
       );
     const build = parseGraph(records);
-    return { ...build, name: snapshot.name, nextVersion: snapshot.nextVersion ?? next.version };
+    // Analyze's _next directory contains the analyzer UI, not the application.
+    // Only the latest snapshot may be matched against the app's local build output.
+    const latest = (await snapshots(project, distDir).catch(() => []))[0];
+    const measured =
+      latest?.name === snapshot.name
+        ? await measureEmittedFiles(build, resolve(project, distDir))
+        : build;
+    const stillLatest = (await snapshots(project, distDir).catch(() => []))[0];
+    const resultBuild = stillLatest?.name === snapshot.name ? measured : build;
+    return {
+      ...resultBuild,
+      name: snapshot.name,
+      nextVersion: snapshot.nextVersion ?? next.version,
+    };
   } catch (error) {
     child.kill();
     await result.catch(() => {});

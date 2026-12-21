@@ -36,6 +36,8 @@ export interface Chunk {
   readonly groups: readonly string[];
   readonly coverage: string;
   readonly client: boolean;
+  /** Size values obtained from the emitted file, when the analyzer omitted them. */
+  readonly measured?: Readonly<Partial<Record<'raw' | 'gzip', 'emitted-file'>>>;
 }
 export interface ClientBoundary {
   readonly path: string;
