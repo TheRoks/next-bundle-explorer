@@ -3,6 +3,7 @@ import { appendFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import { createCiBudget, producerVersion } from './ci-contract.mjs';
 
 const exec = promisify(execFile);
 const cli = fileURLToPath(new URL('../dist/bin/next-bundle-explorer.js', import.meta.url));
@@ -129,7 +130,8 @@ export async function runAction(
   const budgetPath = join(env.RUNNER_TEMP, 'bundle-budget-results.json');
   const summary = await checked(['summary', ...common, '--format', 'pr']);
   await writeFile(reportPath, summary, { mode: 0o600 });
-  await writeFile(budgetPath, JSON.stringify(report), { mode: 0o600 });
+  const artifact = createCiBudget(report, await producerVersion());
+  await writeFile(budgetPath, JSON.stringify(artifact), { mode: 0o600 });
   await appendFile(
     env.GITHUB_OUTPUT,
     'report-path=' +
