@@ -22,6 +22,7 @@ export const COMMAND_OPTIONS = {
   ],
   list: ['project', 'dist-dir', 'json'],
   history: ['project', 'json'],
+  capture: ['project', 'output'],
   apps: ['project', 'json', 'include-unconfirmed'],
   reference: ['project'],
   trace: ['project', 'url', 'output', 'wait'],
@@ -46,7 +47,11 @@ export function commandHelp(command: Command): string {
   return (
     'Usage: next-bundle-explorer ' +
     command +
-    (command === 'reference' ? ' [set [id]|clear]' : '') +
+    (command === 'reference'
+      ? ' [set [id]|clear]'
+      : command === 'capture'
+        ? ' <export <id>|import <file>>'
+        : '') +
     ' [options]\nOptions: ' +
     [...COMMAND_OPTIONS[command], 'help', 'version'].map((name) => '--' + name).join(', ')
   );

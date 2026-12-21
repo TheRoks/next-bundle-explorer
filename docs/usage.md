@@ -494,3 +494,13 @@ The route evidence dialog previews matched, unmatched and ambiguous requests. On
 ### Inspect chunk changes
 
 In comparison mode, Chunks provides Added, Removed and Uncertain filters with separately reported known sizes. **Biggest increase** includes confirmed additions. File-only or ambiguous identity matches remain uncertain and should be inspected before treating them as changes.
+
+### Move a managed capture between environments
+
+```bash
+pnpm exec next-bundle-explorer capture export <id> --output baseline.json
+pnpm exec next-bundle-explorer capture import baseline.json
+pnpm exec next-bundle-explorer reference set <id>
+```
+
+Run these commands from the application directory, or pass `--project`. Archives contain the full graph and may include proprietary module paths. Store and transfer them securely. Imports validate the schema and capture ID, reject duplicates, and leave the pinned reference unchanged. Export refuses to overwrite an existing file.
