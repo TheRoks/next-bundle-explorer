@@ -673,3 +673,44 @@ test('chunk inspector stays open while another chunk is selected', async (t) => 
   await page.locator('#detail-dialog').press('Escape');
   assert.equal(await page.locator('#detail-dialog').isVisible(), false);
 });
+
+test('3D landscape loads on demand and keeps a keyboard-accessible fallback', async (t) => {
+  const { server, url } = await startServer([createBuild('Landscape', 12000)], 0);
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args: ['--no-sandbox'],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const sceneRequests = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/landscape-scene.js')) sceneRequests.push(request.url());
+  });
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') return null;
+      return getContext.call(this, type, ...args);
+    };
+  });
+  await page.goto(url);
+  await page.locator('#target-route').waitFor();
+  assert.equal(sceneRequests.length, 0);
+  await page.locator('[data-data-view=landscape]').click();
+  await page.waitForFunction(() =>
+    document.getElementById('landscape-status')?.textContent?.includes('unavailable'),
+  );
+  assert.equal(sceneRequests.length, 1);
+  const item = page.locator('#landscape-list .landscape-item').first();
+  await item.focus();
+  await item.press('Enter');
+  assert.equal(
+    await page.locator('[data-data-view=packages]').getAttribute('aria-pressed'),
+    'true',
+  );
+  assert.equal(await page.locator('#landscape-view').isVisible(), false);
+});

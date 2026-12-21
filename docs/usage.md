@@ -781,3 +781,14 @@ routes, incomplete measurements and differing provenance leave gaps. Native
 snapshots without managed history cannot show this view.
 
 ![Route size history](images/size-history.png)
+
+### Optional 3D package landscape
+
+Choose **3D landscape** to explore the largest 60 positive package attribution
+groups. Block height represents reported module bytes. Select a block or use
+the keyboard-accessible package list to open package attribution. Rotate view
+changes the camera angle. WebGL is optional, and the list remains available
+when the renderer cannot start. The Three.js bundle loads only when this view
+is opened and is disposed when you leave it.
+
+![Optional package landscape](images/package-landscape.png)

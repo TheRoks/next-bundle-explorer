@@ -159,6 +159,7 @@
           <button data-data-view="waterfall" aria-pressed="false">Load waterfall</button>
           <button data-data-view="heatmap" aria-pressed="false">Diff heatmap</button>
           <button data-data-view="trend" aria-pressed="false">Size history</button>
+          <button data-data-view="landscape" aria-pressed="false">3D landscape</button>
         </div>
         <div class="tabs diagnostic-views" role="group" aria-label="Additional diagnostics">
           <span>Diagnostics</span>
@@ -185,6 +186,21 @@
           Sizes are reported attribution for investigation. Actual savings require a new capture
           and, where relevant, a network trace.
         </p>
+      </section>
+      <section class="panel explorer" id="landscape-view" hidden aria-labelledby="landscape-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="landscape-title">Package landscape</h2>
+            <p>Optional spatial view of reported package attribution.</p>
+          </div>
+          <button class="button" id="landscape-rotate" hidden>Rotate view</button>
+        </div>
+        <p id="landscape-status" class="attribution-note" role="status"></p>
+        <div id="landscape-canvas" aria-hidden="true"></div>
+        <details open>
+          <summary>Package list</summary>
+          <div id="landscape-list"></div>
+        </details>
       </section>
       <section class="panel explorer" id="trend-view" hidden aria-labelledby="trend-title">
         <div class="panel-head">

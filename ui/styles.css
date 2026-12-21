@@ -1770,3 +1770,39 @@ h2 {
 .trend-chart circle {
   fill: var(--purple);
 }
+
+#landscape-canvas {
+  height: clamp(240px, 35vw, 460px);
+  margin: 0 var(--space-5);
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--surface-muted);
+}
+#landscape-canvas:empty {
+  display: none;
+}
+#landscape-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#landscape-view details {
+  padding: var(--space-4) var(--space-5);
+}
+#landscape-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.landscape-item {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.landscape-item small {
+  color: var(--muted);
+}
