@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { decodeTraceScenarios, type TraceScenario } from '../../domain/trace-scenario.js';
 import { isMetric, isScope } from '../../domain/budget.js';
 import type { Metric, Scope } from '../../domain/bundle.js';
 
@@ -9,13 +10,14 @@ export interface ProjectConfig {
   readonly keep?: number;
   readonly defaultRoute?: string;
   readonly budget?: string;
+  readonly scenarios?: Readonly<Record<string, TraceScenario>>;
 }
 
 export function decodeProjectConfig(input: unknown): ProjectConfig {
   if (!input || typeof input !== 'object' || Array.isArray(input))
     throw new Error('Project configuration must be a JSON object.');
   const value = input as Record<string, unknown>;
-  const keys = ['metric', 'scope', 'keep', 'defaultRoute', 'budget'];
+  const keys = ['metric', 'scope', 'keep', 'defaultRoute', 'budget', 'scenarios'];
   for (const key of Object.keys(value))
     if (!keys.includes(key)) throw new Error('Unknown configuration key: ' + key);
   if (value.metric !== undefined && !isMetric(value.metric))
@@ -30,6 +32,7 @@ export function decodeProjectConfig(input: unknown): ProjectConfig {
     throw new Error('Config defaultRoute must start with /.');
   if (value.budget !== undefined && (typeof value.budget !== 'string' || !value.budget.trim()))
     throw new Error('Config budget must be a nonempty path.');
+  if (value.scenarios !== undefined) decodeTraceScenarios(value.scenarios);
   return value as ProjectConfig;
 }
 

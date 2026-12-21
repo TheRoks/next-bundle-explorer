@@ -37,6 +37,8 @@ test('local trace records script paths without query data', async (t) => {
   assert.deepEqual(observedAssets(JSON.stringify(trace)), ['static/chunks/app.js']);
   assert.doesNotMatch(JSON.stringify(trace), /secret/);
   assert.equal(trace.provenance.observationMs, 10);
+  assert.ok(trace.provenance.scriptBodyBytes.initial > 0);
+  assert.equal(trace.provenance.scriptBodyBytes.interaction, null);
   assert.equal(trace.provenance.blockedExternalRequests, 1);
   assert.doesNotMatch(JSON.stringify(trace), /127\.0\.0\.1|example\.invalid/);
 });
@@ -120,5 +122,6 @@ test('click trace separates initial, prefetch and interaction requests without s
     interaction: ['static/chunks/lazy.js'],
   });
   assert.deepEqual(trace.provenance.interaction, { action: 'click', observationMs: 200 });
+  assert.ok(trace.provenance.scriptBodyBytes.interaction > 0);
   assert.doesNotMatch(JSON.stringify(trace), /private-selector|secret/);
 });

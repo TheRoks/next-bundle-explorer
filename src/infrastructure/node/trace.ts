@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import type { BrowserType, chromium as Chromium } from 'playwright';
+import type { BrowserType, Request, chromium as Chromium } from 'playwright';
 import type { TraceProvenance } from '../../domain/trace.js';
 import { assetKey } from '../../domain/assets.js';
 import { flightScripts, isPrefetchRequest } from '../../domain/prefetch.js';
@@ -83,6 +83,7 @@ export async function captureNetwork(
     page.on('request', (request) => stages.set(request, stage));
     const scripts: {
       entry: TraceEntry;
+      request: Request;
       explicit: boolean;
       parser: boolean;
       stage: 'initial' | 'interaction';
@@ -117,6 +118,7 @@ export async function captureNetwork(
       asset.hash = '';
       scripts.push({
         entry: { request: { url: asset.pathname }, response: { status: response.status() } },
+        request,
         explicit: isPrefetchRequest(headers),
         parser: initiators.get(response.url()) === 'parser',
         stage: stages.get(request) ?? 'initial',
@@ -147,6 +149,52 @@ export async function captureNetwork(
       if (requestStage === 'interaction') return { ...entry, _bundleExplorerPhase: 'interaction' };
       return parser ? { ...entry, _initiator: { type: 'parser' } } : entry;
     });
+    // Playwright reports encoded response body sizes for completed requests. Missing
+    // sizes remain unknown and are never converted to zero.
+    const sizes = await Promise.all(
+      scripts.map(async ({ request }, index) => {
+        const entry = entries[index];
+        const phase: 'initial' | 'prefetch' | 'interaction' =
+          entry?.['_bundleExplorerPhase'] ?? 'initial';
+        if (
+          !entry ||
+          !(
+            entry.response.status === 304 ||
+            (entry.response.status >= 200 && entry.response.status < 300)
+          )
+        )
+          return null;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        try {
+          const size = await Promise.race([
+            request
+              .sizes()
+              .then((result) => result.responseBodySize)
+              .catch(() => null),
+            new Promise<null>((done) => {
+              timer = setTimeout(() => done(null), 1500);
+            }),
+          ]);
+          return {
+            phase,
+            size: size !== null && Number.isSafeInteger(size) && size >= 0 ? size : null,
+          };
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      }),
+    );
+    const scriptBodyBytes: Record<'initial' | 'prefetch' | 'interaction', number | null> = {
+      initial: 0,
+      prefetch: 0,
+      interaction: interaction ? 0 : null,
+    };
+    for (const result of sizes) {
+      if (!result) continue;
+      const previous = scriptBodyBytes[result.phase];
+      scriptBodyBytes[result.phase] =
+        previous === null || result.size === null ? null : previous + result.size;
+    }
     await context.close();
     return {
       log: { entries },
@@ -155,6 +203,7 @@ export async function captureNetwork(
         route: url.pathname,
         observationMs: waitMs,
         blockedExternalRequests,
+        scriptBodyBytes,
         policy: 'same-origin-only; service-workers blocked',
         ...(interaction
           ? { interaction: { action: 'click' as const, observationMs: interaction.waitMs } }

@@ -227,7 +227,8 @@ function mount(
     $('treemap-view').hidden = dataView !== 'treemap';
     if (dataView === 'treemap') renderTreemap(current, state, treePackage);
     $('routes-view').hidden = dataView !== 'routes';
-    if (dataView === 'routes') renderRoutes(current, state, $('routes-search').value);
+    if (dataView === 'routes')
+      renderRoutes(current, state, $('routes-search').value, attachedTraces);
     $('explorer').hidden = dataView !== 'chunks';
     for (const button of document.querySelectorAll<HTMLElement>('[data-data-view]')) {
       const active = button.dataset.dataView === dataView;
@@ -805,7 +806,7 @@ function mount(
   });
   $('routes-search').addEventListener('input', () => {
     persist();
-    renderRoutes(current, state, $('routes-search').value);
+    renderRoutes(current, state, $('routes-search').value, attachedTraces);
   });
   $('attribution-search').addEventListener('input', () => {
     persist();

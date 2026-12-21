@@ -5,6 +5,12 @@ export interface TraceProvenance {
   readonly observationMs: number;
   readonly blockedExternalRequests: number;
   readonly policy: 'same-origin-only; service-workers blocked';
+  /** Encoded script response bodies only, excluding headers and non-script requests. */
+  readonly scriptBodyBytes?: Readonly<
+    Record<'initial' | 'prefetch' | 'interaction', number | null>
+  >;
+  /** A non-secret scenario name and digest of its local configuration. */
+  readonly scenario?: { readonly name: string; readonly fingerprint: string };
   readonly interaction?: { readonly action: 'click'; readonly observationMs: number };
 }
 
