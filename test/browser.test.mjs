@@ -833,8 +833,26 @@ test('local links load captures outside the initial pair', async (t) => {
     scope: 'all',
     view: 'modules',
   });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(url + '?' + query);
-  await page.waitForFunction(() => document.querySelector('#target-build')?.value === 'snapshot-1');
+  try {
+    await page.waitForFunction(
+      () => document.querySelector('#target-build')?.value === 'snapshot-1',
+      undefined,
+      { timeout: 5000 },
+    );
+  } catch (error) {
+    throw new Error(
+      'Link did not load. Context: ' +
+        (await page.locator('#context').innerText()) +
+        ' · Status: ' +
+        (await page.locator('#load-status').innerText()) +
+        ' · Errors: ' +
+        errors.join(', '),
+      { cause: error },
+    );
+  }
   assert.equal(await page.locator('#baseline-build').inputValue(), 'snapshot-2');
   assert.equal(await page.locator('#attribution').isVisible(), true);
 });
