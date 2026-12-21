@@ -658,3 +658,8 @@ exists, the CLI suggests it and points to command-specific help.
 A missing lead does not establish that a route is optimal. Check that the
 export includes module relationships, record a cold navigation and annotate
 rendered components in Route evidence before drawing conclusions.
+
+### Analyzer output
+
+Managed captures preserve Next.js build output and replace its known
+interactive-mode hint with the command for reopening the saved results.
