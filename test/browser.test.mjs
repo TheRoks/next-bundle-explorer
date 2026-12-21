@@ -456,7 +456,7 @@ test('shows selected capture identity and configuration differences', async (t) 
   const page = await browser.newPage();
   await page.goto(url);
   await page.locator('#compare-mode').click();
-  await page.locator('#capture-details summary').click();
+  await page.locator('#capture-details > summary').click();
   assert.match(await page.locator('#capture-details-content').innerText(), /fingerprints differ/);
   assert.match(
     await page.locator('#capture-details-content').innerText(),

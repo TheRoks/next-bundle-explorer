@@ -28,7 +28,12 @@ export function decodeCapture(input: unknown): CaptureMetadata {
       provenance.version !== 1 ||
       !digest(provenance.analyzer) ||
       !digest(provenance.configuration) ||
-      !digest(provenance.dependencies))
+      !digest(provenance.dependencies) ||
+      (provenance.files !== undefined &&
+        (!isRecord(provenance.files) ||
+          Object.entries(provenance.files).some(
+            ([key, hash]) => !/^(?:app|workspace|git)\/[a-zA-Z0-9._-]+$/.test(key) || !digest(hash),
+          ))))
   )
     throw new Error('Unsupported or invalid capture provenance.');
   return {
@@ -44,6 +49,9 @@ export function decodeCapture(input: unknown): CaptureMetadata {
             analyzer: provenance.analyzer,
             configuration: provenance.configuration,
             dependencies: provenance.dependencies,
+            ...(isRecord(provenance.files)
+              ? { files: provenance.files as Record<string, string> }
+              : {}),
           },
         }
       : {}),

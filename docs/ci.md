@@ -213,3 +213,11 @@ If the run or artifact is unavailable, absolute checks still run and growth
 checks become unavailable. Rerun the PR workflow after the base workflow
 finishes. Use `fail-on-unavailable` to choose whether the missing evidence
 fails the job. The generated PR workflow uses this lookup automatically.
+
+### Build profiles and provenance
+
+Use `build run --profile production-ci` before `analyze --from-build` to
+record a non-secret profile in the receipt. For a native capture use
+`analyze --profile production-ci`. Different declared profiles make regression
+checks unavailable. A missing profile on one side is a warning. Profiles
+describe the intended build environment and do not attest its values.

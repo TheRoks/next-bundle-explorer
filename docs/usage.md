@@ -881,3 +881,18 @@ be added together. Added or uncertain chunks remain available in Chunks.
 
 PR summaries include anonymized shared-output leads. Route names remain
 redacted unless you explicitly enable route disclosure.
+
+### Review build provenance
+
+Use `analyze --profile production-ci` to record a short, non-secret build
+profile, or set it on `build run --profile production-ci` when reusing a
+verified build. A profile is a declaration and does not verify environment
+variables. Never put secrets in profile labels.
+
+In **Capture details and comparison settings**, expand **Recorded file
+changes** to see changed, added, removed, unchanged and unchecked inputs.
+Older captures without file hashes show unchecked coverage. Different declared
+profiles block regression checks. A profile recorded on only one side produces
+a warning. Configuration and dependency changes remain reviewable unless
+strict provenance is enabled. Environment values and transitive configuration
+are not collected.

@@ -8,6 +8,7 @@ export const COMMAND_OPTIONS = {
     'build',
     'require-matching-build',
     'from-build',
+    'profile',
     'label',
     'compare-reference',
     'source-root',
