@@ -9,6 +9,7 @@ import { budgetExitCode, evaluateBudgets } from '../src/domain/budget.js';
 import { decodeBudgets } from '../src/infrastructure/formats/budget.js';
 import { resolve } from 'node:path';
 import { discoverApps } from '../src/infrastructure/node/workspace.js';
+import { diagnose } from '../src/infrastructure/node/doctor.js';
 import { readFile, writeFile } from 'node:fs/promises';
 import {
   captureNetwork,
@@ -36,7 +37,7 @@ const version = record(
 const help = `Next.js Bundle Explorer ${version}
 
 Usage:
-  next-bundle-explorer [analyze|serve|list|history|apps] [options]
+  next-bundle-explorer [analyze|serve|list|history|apps|doctor] [options]
   next-bundle-explorer reference [set [id]|clear] [options]
   next-bundle-explorer history [prune|label <id> <label>|unlabel <id>]
   next-bundle-explorer capture export <id> --output <file>
@@ -49,6 +50,7 @@ Usage:
   list                 List native Next.js snapshots
   history              List durable local captures (newest first)
   apps                 Discover Next.js applications under --project
+  doctor               Check local prerequisites and suggest recovery steps
 
 Options:
   --project <dir>       Next.js application directory (default: cwd)
@@ -120,6 +122,23 @@ async function main() {
   if (values.help) return console.log(positionals.length ? commandHelp(command) : help);
   if (values.version) return console.log(version);
   const project = resolve(values.project);
+  if (command === 'doctor') {
+    const checks = await diagnose(project, values['dist-dir']);
+    if (values.json) console.log(JSON.stringify({ checks }, null, 2));
+    else
+      for (const check of checks)
+        console.log(
+          '[' +
+            check.status +
+            '] ' +
+            check.stage +
+            ' · ' +
+            check.detail +
+            (check.recovery ? '\n  Recovery: ' + check.recovery : ''),
+        );
+    if (checks.some((check) => check.status === 'error')) process.exitCode = 1;
+    return;
+  }
   if (command === 'apps') {
     const apps = await discoverApps(project, 6, values['include-unconfirmed'] ?? false);
     if (values.json) console.log(JSON.stringify(apps, null, 2));

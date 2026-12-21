@@ -27,10 +27,32 @@ export async function captureBuild(
   source: CaptureSource,
   history: HistoryStore,
 ): Promise<CapturedBuild> {
-  const metadata = await source.metadata();
-  const build = { ...(await source.capture(metadata)), capture: metadata };
+  let metadata: CaptureMetadata;
+  try {
+    metadata = await source.metadata();
+  } catch (error) {
+    throw new Error('Capture stage: metadata. Run doctor to check the app. ' + String(error), {
+      cause: error,
+    });
+  }
+  let build: Build;
+  try {
+    build = { ...(await source.capture(metadata)), capture: metadata };
+  } catch (error) {
+    throw new Error(
+      'Capture stage: analysis. Run doctor and retry analyze --capture-only. ' + String(error),
+      { cause: error },
+    );
+  }
   const result = { metadata, build };
-  await history.save(result);
+  try {
+    await history.save(result);
+  } catch (error) {
+    throw new Error(
+      'Capture stage: save. Run doctor to check history permissions. ' + String(error),
+      { cause: error },
+    );
+  }
   return result;
 }
 
