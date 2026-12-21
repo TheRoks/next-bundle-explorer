@@ -289,6 +289,28 @@ select {
   font-size: 10px;
   font-weight: 760;
 }
+.capture-details {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.capture-details summary {
+  cursor: pointer;
+  color: var(--purple-dark);
+}
+.capture-details p {
+  margin-top: 6px;
+}
+.capture-command {
+  width: min(100%, 760px);
+  padding: 8px;
+  margin: 6px 6px 6px 0;
+  font-family: monospace;
+}
 .stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

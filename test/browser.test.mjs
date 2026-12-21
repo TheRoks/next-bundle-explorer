@@ -420,3 +420,50 @@ test('chart has a ranked keyboard list with phase and flag status', async (t) =>
   await page.locator('[data-data-view=chunks]').click();
   assert.equal(await page.locator('#rows tr').first().locator('button').count(), 1);
 });
+
+test('shows selected capture identity and configuration differences', async (t) => {
+  const capture = {
+    id: '00000000-0000-4000-8000-000000000001',
+    app: 'web',
+    nextVersion: '16.5.3',
+    branch: 'main',
+    commit: 'abc123',
+    dirty: false,
+    createdAt: '2026-01-01T00:00:00Z',
+    analyzerOptions: ['--output'],
+    configurationFingerprint: 'a'.repeat(64),
+    configurationFiles: ['workspace/pnpm-lock.yaml'],
+  };
+  const first = { ...createBuild('Before', 12000), capture };
+  const second = {
+    ...createBuild('After', 24000),
+    capture: {
+      ...capture,
+      id: '00000000-0000-4000-8000-000000000002',
+      configurationFingerprint: 'b'.repeat(64),
+    },
+  };
+  const { server, url } = await startServer([first, second], 0);
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args: ['--no-sandbox'],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(url);
+  await page.locator('#compare-mode').click();
+  await page.locator('#capture-details summary').click();
+  assert.match(await page.locator('#capture-details-content').innerText(), /fingerprints differ/);
+  assert.match(
+    await page.locator('#capture-details-content').innerText(),
+    /workspace\/pnpm-lock.yaml/,
+  );
+  assert.match(
+    await page.locator('.capture-command').inputValue(),
+    /--capture '00000000-0000-4000-8000-000000000001'.*--capture '00000000-0000-4000-8000-000000000002'/,
+  );
+});

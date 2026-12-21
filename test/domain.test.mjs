@@ -447,3 +447,32 @@ test('prefers customer pages, groups system routes and honors a configured defau
   session.selectRoute('target', '/catalog');
   assert.equal(session.select().target.route.path, '/catalog');
 });
+
+test('explains capture differences and builds a shell-safe reopening command', async () => {
+  const { captureDifferences, captureInvocation } =
+    await import('../dist/src/domain/capture-details.js');
+  const capture = {
+    id: 'one',
+    app: 'web',
+    nextVersion: '16.5.3',
+    analyzerOptions: ['--output'],
+    configurationFingerprint: 'a',
+    configurationFiles: ['app/package.json'],
+  };
+  const before = { ...makeBuild(), capture };
+  const after = {
+    ...makeBuild(),
+    capture: {
+      ...capture,
+      id: 'two',
+      nextVersion: '16.5.4',
+      configurationFingerprint: 'b',
+      configurationFiles: ['workspace/pnpm-lock.yaml'],
+    },
+  };
+  assert.match(captureDifferences(before, after).join(' '), /Next.js versions differ/);
+  assert.match(captureDifferences(before, after).join(' '), /Newly covered files/);
+  assert.match(captureInvocation(after, before, "/it's"), /--capture 'one' --capture 'two'/);
+  assert.ok(captureInvocation(after, before, "/it's").includes("'\\''"));
+  assert.equal(captureInvocation(makeBuild(), null, '/'), null);
+});
