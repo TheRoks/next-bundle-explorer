@@ -4,13 +4,15 @@ import { evaluateBudgets } from '../dist/src/domain/budget.js';
 import { decodeBudgets } from '../dist/src/infrastructure/formats/budget.js';
 import { parse } from '../dist/src/infrastructure/formats/parse.js';
 
-const build = (bytes, phase = 'initial') =>
-  parse(
+const build = (bytes, phase = 'initial') => ({
+  ...parse(
     JSON.stringify({
       name: 'test',
       routes: [{ path: '/', chunks: [{ file: 'static/chunks/app.js', bytes, phase }] }],
     }),
-  );
+  ),
+  capture: { app: 'app', nextVersion: '16.5.3', configurationFingerprint: 'a'.repeat(64) },
+});
 const rule = { route: '/', metric: 'raw', scope: 'all', maxBytes: 120, maxIncrease: 20 };
 
 test('budget rules validate limits and reject empty or unknown settings', () => {
@@ -59,5 +61,21 @@ test('absolute and increase checks retain independent results and failure takes 
   assert.equal(
     budgetExitCode(evaluateBudgets([rule, { ...rule, route: '/missing' }], build(121), build(100))),
     1,
+  );
+});
+
+test('regression budgets require compatible provenance unless explicitly overridden', async () => {
+  const { baselineCompatibility } = await import('../dist/src/domain/baseline-compatibility.js');
+  const capture = { app: 'app', nextVersion: '16.5.3', configurationFingerprint: 'a'.repeat(64) };
+  const target = { ...build(120), format: 'graph', capture };
+  const baseline = { ...build(100), format: 'graph', capture: { ...capture } };
+  assert.equal(baselineCompatibility(target, baseline).compatible, true);
+  assert.equal(evaluateBudgets([rule], target, baseline).passed, true);
+  const changed = { ...baseline, capture: { ...capture, app: 'other' } };
+  assert.equal(evaluateBudgets([rule], target, changed).results[0].checks[1].status, 'unavailable');
+  assert.equal(evaluateBudgets([rule], target, changed, true).passed, true);
+  assert.equal(
+    evaluateBudgets([{ ...rule, maxBytes: 100 }], target, changed).results[0].status,
+    'exceeded',
   );
 });

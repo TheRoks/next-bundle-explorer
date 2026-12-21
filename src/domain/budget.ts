@@ -1,3 +1,4 @@
+import { baselineCompatibility } from './baseline-compatibility.js';
 import { METRICS, SCOPES, type Build, type Metric, type RouteTotal, type Scope } from './bundle.js';
 import { comparableTotals, routeTotals } from './totals.js';
 
@@ -58,7 +59,9 @@ export function evaluateBudgets(
   rules: readonly BudgetRule[],
   target: Build,
   baseline: Build | null = null,
+  allowIncompatibleBaseline = false,
 ): BudgetReport {
+  const compatibility = baseline ? baselineCompatibility(target, baseline) : null;
   const results = rules.map((rule): BudgetResult => {
     const targetRoute = target.routes.find((route) => route.path === rule.route);
     const baselineRoute = baseline?.routes.find((route) => route.path === rule.route);
@@ -71,7 +74,8 @@ export function evaluateBudgets(
       baselineBytes !== null &&
       measured &&
       reference &&
-      comparableTotals(measured, reference)
+      comparableTotals(measured, reference) &&
+      (allowIncompatibleBaseline || compatibility?.compatible)
         ? targetBytes - baselineBytes
         : null;
     const checks: BudgetCheck[] = [];
@@ -90,7 +94,9 @@ export function evaluateBudgets(
           'increase',
           rule.maxIncrease,
           increase,
-          'A complete, comparable baseline measurement is required.',
+          compatibility && !compatibility.compatible && !allowIncompatibleBaseline
+            ? 'Baseline provenance differs or is unknown: ' + compatibility.issues.join(' ')
+            : 'A complete, comparable baseline measurement is required.',
         ),
       );
     const status = checks.some((item) => item.status === 'exceeded')
