@@ -6,19 +6,22 @@ import { join, resolve } from 'node:path';
 
 const archive = resolve(process.argv[2] ?? '');
 const entries = execFileSync('tar', ['-tzf', archive], { encoding: 'utf8' }).trim().split('\n');
-const allowed = /^(?:package\/(?:package\.json|README\.md|LICENSE|CHANGELOG\.md|dist\/[\w./-]+))$/;
-assert.ok(
-  entries.every((entry) => allowed.test(entry) && !entry.split('/').includes('..')),
-  'Unexpected file in package',
+const allowed =
+  /^(?:package\/(?:package\.json|README\.md|LICENSE|THIRD_PARTY_NOTICES\.md|CHANGELOG\.md|dist\/[\w./-]+))$/;
+const unexpected = entries.filter(
+  (entry) => !allowed.test(entry) || entry.split('/').includes('..'),
 );
+assert.deepEqual(unexpected, [], 'Unexpected files in package');
 for (const filename of [
   'package.json',
   'README.md',
   'LICENSE',
+  'THIRD_PARTY_NOTICES.md',
   'CHANGELOG.md',
   'dist/bin/next-bundle-explorer.js',
   'dist/ui/index.html',
   'dist/ui/app.js',
+  'dist/ui/landscape-scene.js',
   'dist/ui/styles.css',
   'dist/ui/icon.svg',
 ]) {
