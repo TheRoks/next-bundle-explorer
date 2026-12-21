@@ -1,4 +1,6 @@
 import { escape } from './presentation.js';
+import { routeGroup, type RouteGroup } from '../src/domain/route-selection.js';
+import type { Route } from '../src/domain/bundle.js';
 
 // Central DOM contract, checked against the actual HTML element at runtime.
 const elementTypes = {
@@ -55,5 +57,23 @@ export function options(
   element.innerHTML = items
     .map(([value, label]) => '<option value="' + escape(value) + '">' + escape(label) + '</option>')
     .join('');
+  element.value = selected;
+}
+
+export function routeOptions(
+  element: HTMLSelectElement,
+  routes: readonly Route[],
+  selected: string,
+) {
+  const groups: readonly RouteGroup[] = ['Pages', 'Dynamic pages', 'API routes', 'Internal routes'];
+  element.replaceChildren();
+  for (const group of groups) {
+    const matches = routes.filter((route) => routeGroup(route.path) === group);
+    if (!matches.length) continue;
+    const container = document.createElement('optgroup');
+    container.label = group;
+    for (const route of matches) container.append(new Option(route.path, route.path));
+    element.append(container);
+  }
   element.value = selected;
 }

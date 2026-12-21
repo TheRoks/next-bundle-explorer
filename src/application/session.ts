@@ -1,16 +1,19 @@
 import type { Build, RenderStatus } from '../domain/bundle.js';
 import { applyEvidence, EMPTY_EVIDENCE, type RouteEvidence } from '../domain/evidence.js';
+import { preferredRoute } from '../domain/route-selection.js';
 import type { BuildEntry, Selected, Selection, Side, State, ViewMode } from './explorer.js';
 
 /** A session aggregate owns imported builds, route selection and per-route observations. */
 export class ExplorerSession {
   readonly #builds: BuildEntry[];
   readonly #reference: string | null;
+  readonly #defaultRoute: string | null;
   readonly #evidence = new Map<string, RouteEvidence>();
   readonly #state: { -readonly [K in keyof State]: State[K] };
 
-  constructor(builds: readonly Build[], reference?: string | null) {
+  constructor(builds: readonly Build[], reference?: string | null, defaultRoute?: string | null) {
     this.#reference = reference ?? null;
+    this.#defaultRoute = defaultRoute ?? null;
     this.#builds = builds.map((build, index) => ({ ...build, id: 'snapshot-' + index }));
     if (this.#builds.some((build) => !build.routes.length))
       throw new Error('A build must contain at least one route.');
@@ -22,8 +25,8 @@ export class ExplorerSession {
       baseline:
         this.#builds.find((build) => reference && build.capture?.id === reference)?.id ?? first.id,
       target: last.id,
-      baselineRoute: '/',
-      targetRoute: '/',
+      baselineRoute: this.#defaultRoute ?? '/',
+      targetRoute: this.#defaultRoute ?? '/',
       metric: 'raw',
       scope: 'all',
       filter: 'all',
@@ -72,7 +75,8 @@ export class ExplorerSession {
     if (!build) throw new Error('Unknown build selection.');
     const key = `${side}Route` as const;
     const route =
-      build.routes.find((candidate) => candidate.path === this.#state[key]) ?? build.routes[0];
+      build.routes.find((candidate) => candidate.path === this.#state[key]) ??
+      preferredRoute(build.routes, this.#defaultRoute);
     if (!route) throw new Error('Selected build has no routes.');
     this.#state[key] = route.path;
     const saved = this.#evidence.get(this.key(build.id, route.path)) ?? EMPTY_EVIDENCE;

@@ -1,5 +1,13 @@
 export const COMMAND_OPTIONS = {
-  analyze: ['project', 'dist-dir', 'capture-only', 'source-root', 'port', 'no-open'],
+  analyze: [
+    'project',
+    'dist-dir',
+    'capture-only',
+    'source-root',
+    'default-route',
+    'port',
+    'no-open',
+  ],
   serve: [
     'project',
     'dist-dir',
@@ -8,6 +16,7 @@ export const COMMAND_OPTIONS = {
     'route',
     'diagnostics',
     'source-root',
+    'default-route',
     'port',
     'no-open',
   ],

@@ -49,6 +49,7 @@ Options:
   --capture <id>        Select a durable capture; repeat, oldest first
   --capture-only        Capture without opening or serving the dashboard (analyze only)
   --route <path>        Export only this route, e.g. / or /insurance
+  --default-route <path> Open this route first in the dashboard
   --diagnostics <file>  Merge route-bundle-stats.json with one selected snapshot
   --budget <file>       Budget configuration for report
   --baseline <id>       Saved baseline capture for increase limits
@@ -77,6 +78,7 @@ async function main() {
       capture: { type: 'string', multiple: true, default: [] },
       'capture-only': { type: 'boolean' },
       route: { type: 'string' },
+      'default-route': { type: 'string' },
       diagnostics: { type: 'string' },
       budget: { type: 'string' },
       baseline: { type: 'string' },
@@ -245,6 +247,8 @@ async function main() {
   if (!/^\d+$/.test(values.port) || !Number.isInteger(port) || port < 0 || port > 65535)
     throw new Error('Port must be an integer from 0 to 65535.');
   if (values.route && !values.route.startsWith('/')) throw new Error('Route must start with /.');
+  if (values['default-route'] && !values['default-route'].startsWith('/'))
+    throw new Error('Default route must start with /.');
   if (command === 'analyze') {
     console.log('Capturing current application with Next.js analyze…');
     const result = await captureBuild(nativeCapture(project, values['dist-dir']), history);
@@ -278,9 +282,15 @@ async function main() {
       );
   if (builds.some((build) => !build.routes.length))
     throw new Error('Selected route is not present in every selected build.');
+  if (
+    values['default-route'] &&
+    !builds.some((build) => build.routes.some((route) => route.path === values['default-route']))
+  )
+    throw new Error('Default route was not found in the selected builds.');
   const reference = !values.capture.length && saved.length ? await history.reference() : null;
   const { server, url } = await startServer(builds, port, {
     reference,
+    defaultRoute: values['default-route'] ?? null,
     sourceRoot: resolve(project, values['source-root'] ?? '.'),
   });
   console.log('Bundle Explorer: ' + url + '\nPress Ctrl+C to stop.');

@@ -18,7 +18,7 @@ import { normalize } from '../src/infrastructure/formats/explorer.js';
 import { nonEmptyLines, observedAssets } from '../src/infrastructure/formats/har.js';
 import { errorMessage, record } from '../src/infrastructure/formats/json.js';
 import { parse } from '../src/infrastructure/formats/parse.js';
-import { $, options } from './dom.js';
+import { $, options, routeOptions } from './dom.js';
 import { applyTheme, loadPreferences, savePreferences, THEMES } from './preferences.js';
 import { bytesLimit, readFile } from './files.js';
 import { escape, initializeIcons, metricLabels } from './presentation.js';
@@ -42,8 +42,9 @@ function mount(
   builds: readonly Build[],
   reference: string | null,
   sourceRoot: string | null,
+  defaultRoute: string | null,
 ): void {
-  const session = new ExplorerSession(builds, reference);
+  const session = new ExplorerSession(builds, reference, defaultRoute);
   const state = session.state;
   const preferences = loadPreferences();
   let theme = preferences.theme ?? 'system';
@@ -169,9 +170,9 @@ function mount(
       const selection = selected[side];
       if (!selection) continue;
       options($(`${side}-build`), names, state[side]);
-      options(
-        $(`${side}-route`),
-        selection.build.routes.map((route) => [route.path, route.path]),
+      routeOptions(
+        $(`${side}-route`) as HTMLSelectElement,
+        selection.build.routes,
         selection.route.path,
       );
     }
@@ -593,6 +594,7 @@ try {
     data.map(normalize),
     typeof settings.reference === 'string' ? settings.reference : null,
     typeof settings.sourceRoot === 'string' ? settings.sourceRoot : null,
+    typeof settings.defaultRoute === 'string' ? settings.defaultRoute : null,
   );
 } catch (error) {
   $('context').textContent = 'Unable to start the explorer: ' + errorMessage(error);

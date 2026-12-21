@@ -363,3 +363,35 @@ test('dashboard reflows at 320 CSS pixels and restores treemap keyboard focus', 
   await page.locator('[data-data-view=chunks]').click();
   await assertReflow();
 });
+
+test('opens the configured route and groups internal and API routes', async (t) => {
+  const build = parse(
+    JSON.stringify({
+      name: 'Routes',
+      routes: ['/_not-found', '/api/health', '/products/[id]', '/catalog'].map((path) => ({
+        path,
+        chunks: [],
+      })),
+    }),
+  );
+  const { server, url } = await startServer([build], 0, { defaultRoute: '/products/[id]' });
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const browser = await chromium.launch({
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args: ['--no-sandbox'],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.goto(url);
+  await page.waitForFunction(() => document.querySelector('#target-route')?.options.length > 0);
+  assert.equal(await page.locator('#target-route').inputValue(), '/products/[id]');
+  assert.deepEqual(
+    await page
+      .locator('#target-route optgroup')
+      .evaluateAll((groups) => groups.map((group) => group.label)),
+    ['Pages', 'Dynamic pages', 'API routes', 'Internal routes'],
+  );
+});
