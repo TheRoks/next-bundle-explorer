@@ -9,15 +9,23 @@ const gh = async (args) => (await exec('gh', args, { maxBuffer: 8 * 1024 * 1024 
 const marker = '<!-- next-bundle-explorer:report -->';
 
 /** Render only bounded numeric fields from an untrusted budget artifact. */
-export function commentFromBudget(value, runUrl) {
+export function commentFromBudget(value, runUrl, discloseRoutes = false) {
   if (!value || !Array.isArray(value.results) || value.results.length > 500)
     throw new Error('Invalid budget results.');
   const rows = [];
   let failed = 0,
     unavailable = 0;
-  for (const [index, result] of value.results.entries()) {
+  for (const result of value.results) {
     if (!result || !Array.isArray(result.checks) || result.checks.length > 2)
       throw new Error('Invalid budget checks.');
+    const id = /^B[0-9]{3,6}$/.test(result.routeId ?? '') ? result.routeId : null;
+    if (!id) throw new Error('Invalid route identifier.');
+    const route = result.rule?.route;
+    const label =
+      id +
+      (discloseRoutes && typeof route === 'string' && /^\/[a-zA-Z0-9/._()[\]-]{0,159}$/.test(route)
+        ? ' \x60' + route + '\x60'
+        : '');
     for (const check of result.checks) {
       if (
         !check ||
@@ -31,8 +39,8 @@ export function commentFromBudget(value, runUrl) {
       if (check.status === 'exceeded') failed++;
       if (check.status === 'unavailable') unavailable++;
       rows.push(
-        '| R' +
-          String(index + 1).padStart(3, '0') +
+        '| ' +
+          label +
           ' | ' +
           check.kind +
           ' | ' +
@@ -89,6 +97,7 @@ async function main() {
   const body = commentFromBudget(
     JSON.parse(await readFile(process.argv[2], 'utf8')),
     'https://github.com/' + repo + '/actions/runs/' + run.id,
+    process.env.EXPLORER_DISCLOSE_ROUTES === 'true',
   );
   const comments = JSON.parse(
     await gh([

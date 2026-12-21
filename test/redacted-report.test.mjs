@@ -38,7 +38,7 @@ test('summary excludes source names, capture metadata and route paths by default
     reference,
   );
   const report = redactedReport(current, reference, { metric: 'raw', scope: 'initial', budgets });
-  assert.match(report, /R001/);
+  assert.match(report, /B001/);
   assert.match(report, /exceeded/);
   assert.match(report, /Route changes/);
   assert.doesNotMatch(report, /private|customer|Widget|Users|secret/);
@@ -91,4 +91,26 @@ test('empty lead summaries explain evidence gaps and next actions', () => {
   });
   assert.match(report, /does not establish that loading is optimal/);
   assert.match(report, /cold navigation/);
+});
+
+test('budget IDs follow sorted budget paths across report order and unrelated routes', () => {
+  const current = build(100);
+  const rules = ['/z', '/a', '/z'].map((route) => ({
+    route,
+    metric: 'raw',
+    scope: 'all',
+    maxBytes: 100,
+  }));
+  const first = evaluateBudgets(rules, current);
+  const second = evaluateBudgets(rules.toReversed(), current);
+  assert.deepEqual(
+    first.results.map((r) => r.routeId),
+    ['B002', 'B001', 'B002'],
+  );
+  assert.deepEqual(
+    second.results.map((r) => r.routeId),
+    ['B002', 'B001', 'B002'],
+  );
+  const report = redactedReport(current, null, { metric: 'raw', scope: 'all', budgets: first });
+  assert.match(report, /B002/);
 });
