@@ -1,4 +1,4 @@
-import { METRICS, SCOPES, type Build, type Metric, type Scope } from './bundle.js';
+import { METRICS, SCOPES, type Build, type Metric, type RouteTotal, type Scope } from './bundle.js';
 import { routeTotals } from './totals.js';
 
 export interface BudgetRule {
@@ -8,12 +8,23 @@ export interface BudgetRule {
   readonly maxBytes?: number;
   readonly maxIncrease?: number;
 }
+export type BudgetStatus = 'pass' | 'exceeded' | 'unavailable';
+export interface BudgetCheck {
+  readonly kind: 'absolute' | 'increase';
+  readonly limit: number;
+  readonly actual: number | null;
+  readonly status: BudgetStatus;
+  readonly reason: string;
+}
 export interface BudgetResult {
   readonly rule: BudgetRule;
-  readonly status: 'pass' | 'exceeded' | 'unavailable';
+  readonly status: BudgetStatus;
   readonly targetBytes: number | null;
   readonly baselineBytes: number | null;
   readonly increase: number | null;
+  readonly targetMeasurement: RouteTotal | null;
+  readonly baselineMeasurement: RouteTotal | null;
+  readonly checks: readonly BudgetCheck[];
   readonly reason: string;
 }
 export interface BudgetReport {
@@ -24,7 +35,25 @@ export interface BudgetReport {
   readonly results: readonly BudgetResult[];
 }
 
-/** Evaluate complete, comparable measurements only. Missing data can never pass a budget. */
+function check(
+  kind: BudgetCheck['kind'],
+  limit: number,
+  actual: number | null,
+  unavailable: string,
+): BudgetCheck {
+  return actual === null
+    ? { kind, limit, actual, status: 'unavailable', reason: unavailable }
+    : actual > limit
+      ? { kind, limit, actual, status: 'exceeded', reason: 'Limit exceeded.' }
+      : { kind, limit, actual, status: 'pass', reason: 'Within limit.' };
+}
+
+/** A confirmed failure takes precedence over unavailable checks. */
+export function budgetExitCode(report: BudgetReport): 0 | 1 | 2 {
+  if (report.results.some((result) => result.status === 'exceeded')) return 1;
+  return report.passed ? 0 : 2;
+}
+
 export function evaluateBudgets(
   rules: readonly BudgetRule[],
   target: Build,
@@ -37,31 +66,48 @@ export function evaluateBudgets(
     const reference = baselineRoute ? routeTotals(baselineRoute, rule.metric, rule.scope) : null;
     const targetBytes = measured?.exact ? measured.size : null;
     const baselineBytes = reference?.exact ? reference.size : null;
-    const comparable = measured?.basis === reference?.basis;
     const increase =
-      targetBytes !== null && baselineBytes !== null && comparable
+      targetBytes !== null && baselineBytes !== null && measured?.basis === reference?.basis
         ? targetBytes - baselineBytes
         : null;
-    const base = { rule, targetBytes, baselineBytes, increase };
-    if (targetBytes === null)
-      return {
-        ...base,
-        status: 'unavailable',
-        reason: 'Target measurement is incomplete or missing.',
-      };
-    if (rule.maxIncrease !== undefined && increase === null)
-      return {
-        ...base,
-        status: 'unavailable',
-        reason: 'A comparable baseline measurement is required.',
-      };
-    const exceeded =
-      (rule.maxBytes !== undefined && targetBytes > rule.maxBytes) ||
-      (rule.maxIncrease !== undefined && increase !== null && increase > rule.maxIncrease);
+    const checks: BudgetCheck[] = [];
+    if (rule.maxBytes !== undefined)
+      checks.push(
+        check(
+          'absolute',
+          rule.maxBytes,
+          targetBytes,
+          'Target measurement is incomplete or missing.',
+        ),
+      );
+    if (rule.maxIncrease !== undefined)
+      checks.push(
+        check(
+          'increase',
+          rule.maxIncrease,
+          increase,
+          'A complete, comparable baseline measurement is required.',
+        ),
+      );
+    const status = checks.some((item) => item.status === 'exceeded')
+      ? 'exceeded'
+      : !checks.length || checks.some((item) => item.status === 'unavailable')
+        ? 'unavailable'
+        : 'pass';
     return {
-      ...base,
-      status: exceeded ? 'exceeded' : 'pass',
-      reason: exceeded ? 'One or more limits exceeded.' : 'Within configured limits.',
+      rule,
+      status,
+      targetBytes,
+      baselineBytes,
+      increase,
+      targetMeasurement: measured,
+      baselineMeasurement: reference,
+      checks,
+      reason:
+        checks
+          .filter((item) => item.status !== 'pass')
+          .map((item) => item.kind + ': ' + item.reason)
+          .join(' ') || 'Within configured limits.',
     };
   });
   return {
