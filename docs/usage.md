@@ -399,6 +399,19 @@ page routes with complete measurements receive absolute limits. Skipped routes
 and their reasons are printed to stderr. Existing files are never overwritten.
 Review the generated limits before committing them.
 
+To include a per-route growth cap in bytes, add `--max-increase`:
+
+```sh
+pnpm exec next-bundle-explorer budget init --max-increase 20000 --output budgets-with-growth.json
+pnpm exec next-bundle-explorer report --budget budgets-with-growth.json --capture <current-id> --baseline <main-id>
+```
+
+The generated `maxIncrease` is an absolute byte allowance above the selected
+baseline for each route. `--headroom` still controls the separate absolute size
+limit. Capture main with matching configuration and import or pin it first.
+Without a comparable baseline, growth checks are unavailable. Omit
+`--max-increase` to generate size limits only.
+
 Save a budget configuration such as `bundle-budgets.json` in the application.
 
 ```json

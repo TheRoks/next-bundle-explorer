@@ -16,15 +16,18 @@ export interface BudgetDraft {
   readonly skipped: readonly SkippedBudgetRoute[];
 }
 
-/** Create absolute limits from complete measurements; preserve unknowns as skipped routes. */
+/** Create limits from complete measurements; preserve unknowns as skipped routes. */
 export function initializeBudgets(
   build: Build,
   metric: Metric,
   scope: Scope,
   headroom: number,
+  maxIncrease?: number,
 ): BudgetDraft {
   if (!Number.isSafeInteger(headroom) || headroom < 0 || headroom > 1000)
     throw new Error('Headroom must be an integer from 0 to 1000 percent.');
+  if (maxIncrease !== undefined && (!Number.isSafeInteger(maxIncrease) || maxIncrease < 0))
+    throw new Error('Maximum increase must be a nonnegative safe integer in bytes.');
   const rules: BudgetRule[] = [];
   const skipped: SkippedBudgetRoute[] = [];
   for (const route of build.routes.toSorted((a, b) => a.path.localeCompare(b.path, 'en'))) {
@@ -46,7 +49,13 @@ export function initializeBudgets(
       });
       continue;
     }
-    rules.push({ route: route.path, metric, scope, maxBytes });
+    rules.push({
+      route: route.path,
+      metric,
+      scope,
+      maxBytes,
+      ...(maxIncrease !== undefined ? { maxIncrease } : {}),
+    });
   }
   return { configuration: { schemaVersion: 1, rules }, skipped };
 }

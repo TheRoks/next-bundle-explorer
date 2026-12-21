@@ -41,7 +41,7 @@ export const COMMAND_OPTIONS = {
     'format',
   ],
   trace: ['project', 'url', 'output', 'wait', 'capture', 'route', 'click', 'after-wait'],
-  budget: ['project', 'capture', 'output', 'headroom', 'metric', 'scope'],
+  budget: ['project', 'capture', 'output', 'headroom', 'max-increase', 'metric', 'scope'],
   trend: ['project', 'route', 'metric', 'scope', 'limit', 'output', 'json'],
   report: ['project', 'budget', 'capture', 'baseline', 'allow-incompatible-baseline', 'json'],
 } as const;
@@ -71,7 +71,7 @@ const EXAMPLES: Record<Command, string> = {
   doctor: 'doctor --json',
   summary: 'summary --format pr --output report.md',
   trace: 'trace --url http://127.0.0.1:3000/ --output trace.json',
-  budget: 'budget init --headroom 10',
+  budget: 'budget init --headroom 10 --max-increase 20000',
   trend: 'trend --route / --output trend.html',
   report: 'report --budget bundle-budgets.json --json',
 };
