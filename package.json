@@ -39,7 +39,8 @@
     "docs:example-screenshots": "node scripts/capture-example.mjs",
     "release": "changeset",
     "release:status": "changeset status",
-    "release:version": "changeset version && node scripts/sync-apm-version.mjs && prettier --write package.json CHANGELOG.md"
+    "release:version": "changeset version && node scripts/sync-apm-version.mjs && prettier --write package.json CHANGELOG.md",
+    "docs:roadmap-screenshots": "pnpm build && node scripts/capture-roadmap-docs.mjs"
   },
   "keywords": [
     "nextjs",
