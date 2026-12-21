@@ -44,10 +44,11 @@ pnpm install --frozen-lockfile
 pnpm pack
 ```
 
-Then, from your Next.js application directory, install the resulting tarball as a development dependency. Replace the path with the actual location of the package:
+Then, from your Next.js application directory, install the resulting tarball as a development dependency. Set the path to the file produced by `pnpm pack`:
 
 ```sh
-pnpm add -D /absolute/path/next-bundle-explorer-0.3.0.tgz
+PACKAGE_TARBALL=/absolute/path/to/next-bundle-explorer.tgz
+pnpm add -D "$PACKAGE_TARBALL"
 pnpm exec next-bundle-explorer --help
 ```
 
@@ -124,6 +125,8 @@ The summary reports the applicable baseline and target totals, comparable change
 
 In the example above, all listed client JavaScript grows from 501.0 KiB to 557.0 KiB (+56.0 KiB, or 11.2%). That is an increase in listed uncompressed output, **not** an increase in measured network transfer or a guaranteed optimization opportunity.
 
+![Route comparison showing reference and current totals and the measurement basis](images/route-comparison.png)
+
 Hashed chunk names can change even when their contents remain related. The explorer first matches file paths, then explicit stable keys or unambiguous module sets, avoiding guesses when multiple matches are possible.
 
 ## 4. Investigate unexpectedly eager imports
@@ -150,6 +153,7 @@ Open **Route evidence** while the intended target build and route are selected.
 | Expected lazy component paths             | Comma-separated path fragments or component names. These supplement graph-based async import evidence; a pattern match alone is a hypothesis. |
 | Observed initial requests                 | A HAR copied as JSON, or one verified initial chunk filename or URL per line.                                                                 |
 | Background prefetches                     | Optional background chunk paths, separated from observed initial requests.                                                                    |
+| Loaded after interaction                  | Optional verified post-click chunk paths, excluded from initial observations.                                                                 |
 | Components absent from the rendered route | One exact module path, component name or explicit component label per line. Record only components known to be absent in that capture.        |
 
 Select **Apply evidence**. The target's observed chunks and suspect ranking update together. Evidence is associated with the selected build and route; changing the target does not apply the annotations to unrelated routes. To annotate the other side, swap the comparison first.
@@ -278,7 +282,7 @@ pnpm exec next-bundle-explorer --project apps/web --dist-dir .next-custom \
 
 ## Privacy and troubleshooting
 
-The dashboard binds to `127.0.0.1` and makes no external network requests. Browser imports and annotations remain in the current page; reload clears them. Native snapshots remain on disk. Keep proprietary analysis data and network captures out of public issues, screenshots and commits.
+The dashboard binds to `127.0.0.1` and makes no external network requests. Browser imports and annotations remain in the current page; reload clears them. Managed captures and attached traces remain on disk. Keep proprietary analysis data and network captures out of public issues, screenshots and commits.
 
 | Problem                             | Check                                                                                                                                                       |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -317,7 +321,7 @@ src/components/ProductGallery.tsx
 src/components/PriceHistoryChart.tsx
 ```
 
-Maintainers can regenerate all five screenshots from the actual application without using any native build data:
+Maintainers can regenerate all seven screenshots from the actual application without using any native build data:
 
 ```sh
 pnpm install --frozen-lockfile
@@ -325,7 +329,7 @@ pnpm exec playwright install chromium
 pnpm docs:screenshots
 ```
 
-The capture script starts the packaged dashboard with the example fixtures, performs the documented interactions, asserts the size increase and observed eager finding, and writes the images to `docs/images/`. See the [contributing guide](../CONTRIBUTING.md) to submit documentation changes.
+The capture script starts the packaged dashboard with the example fixtures, performs the documented interactions, asserts the size increase and observed eager finding, and writes seven images to `docs/images/`. It writes files only after all checks pass. Set `DOCS_SCREENSHOT_DIR` to an absolute or relative directory to generate a separate review copy. Use the same Chromium version and operating system for the most consistent results. See the [contributing guide](../CONTRIBUTING.md) to submit documentation changes.
 
 ## Managed capture history
 
@@ -551,6 +555,8 @@ pnpm exec next-bundle-explorer serve --capture <id>
 ```
 
 Open **Route evidence**, choose **Use attached trace**, and apply it. In Chunks, select **After interaction** to inspect the later requests alongside their sizes and modules. The initial and background-prefetch evidence remains separate. The dialog also lists unmatched or ambiguous interaction requests when the route graph cannot identify them. You can also paste a trace produced with `--output` or enter verified later chunk paths manually.
+
+![Chunk explorer filtered to the SearchDialog chunk requested after interaction](images/interaction-chunks.png)
 
 The click is executed in a fresh local browser and can change application state. Choose a safe interaction. The selector and query strings are not saved. Requests in the post-click window are time-correlated with the click and may include unrelated asynchronous work; repeat the trace to verify causality. Previously cached or preloaded chunks will not appear as new requests.
 

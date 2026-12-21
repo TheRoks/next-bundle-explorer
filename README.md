@@ -17,7 +17,7 @@ A bundle graph shows which modules belong to output groups, but that does not ne
 - Compare named builds or routes, including hashed chunks matched by unambiguous module sets.
 - Visualize bundle composition and inspect size changes, phase, module membership and direct importers.
 - Filter initial-load candidates, search chunk and module paths, and rank suspect lazy imports.
-- Combine analyzer evidence with a cold-navigation HAR or initial chunk URLs and verified render status.
+- Combine analyzer evidence with cold-navigation, background-prefetch and post-interaction traces, plus verified render status.
 - Import Next.js graph JSONL (including gzip), matching route diagnostics, Webpack client stats or normalized Explorer JSON.
 - Keep analysis local: no accounts, analytics or uploads required.
 
@@ -63,7 +63,7 @@ The supported Next.js range is `>=16.5.0 <16.6.0`. The CLI uses your application
 
 Build-listed and render-dependent output groups are evidence, not proof of initial network requests. Attributed compressed bytes are not measured transfer sizes, and the containing chunk size of a suspect is not a potential savings estimate. See [Understanding the evidence](docs/usage.md#understand-the-evidence) before drawing conclusions.
 
-The CLI binds only to `127.0.0.1`, serves its packaged UI and selected normalized snapshots, and checks the request origin and host. It makes no external network requests. Browser imports and annotations live in the current page; reload clears them. Saved Next.js snapshots remain on disk.
+The CLI binds only to `127.0.0.1`, serves its packaged UI and selected normalized snapshots, and checks the request origin and host. It makes no external network requests. Browser imports and annotations live in the current page; reload clears them. Managed captures and explicitly attached local traces remain on disk.
 
 ## Development
 

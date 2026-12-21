@@ -1,24 +1,28 @@
 import assert from 'node:assert/strict';
-import { mkdir, readFile } from 'node:fs/promises';
-import { fileURLToPath } from 'node:url';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { resolve as resolvePath, sep } from 'node:path';
 import { chromium } from 'playwright';
 import { parse } from '../dist/src/infrastructure/formats/parse.js';
 import { startServer } from '../dist/src/infrastructure/node/server.js';
 
 const root = new URL('../', import.meta.url);
 const examples = new URL('docs/examples/', root);
-const images = new URL('docs/images/', root);
+const images = process.env.DOCS_SCREENSHOT_DIR
+  ? pathToFileURL(resolvePath(process.env.DOCS_SCREENSHOT_DIR) + sep)
+  : new URL('docs/images/', root);
 const builds = await Promise.all(
   ['before.json', 'after.json'].map(async (name) =>
     parse(await readFile(new URL(name, examples), 'utf8')),
   ),
 );
-await mkdir(images, { recursive: true });
+const captures = new Map();
 const { server, url } = await startServer(builds, 0);
 let browser;
 try {
   browser = await chromium.launch({
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
+    args: ['--no-sandbox'],
   });
   const page = await browser.newPage({
     viewport: { width: 1440, height: 1080 },
@@ -30,9 +34,13 @@ try {
   page.on('pageerror', (error) => errors.push(error.message));
   const screenshot = async (name, locator) => {
     await page.evaluate(() => document.fonts.ready);
-    const options = { path: fileURLToPath(new URL(name + '.png', images)), animations: 'disabled' };
-    if (locator) await locator.screenshot(options);
-    else await page.screenshot({ ...options, fullPage: true });
+    const options = { animations: 'disabled' };
+    captures.set(
+      name,
+      locator
+        ? await locator.screenshot(options)
+        : await page.screenshot({ ...options, fullPage: true }),
+    );
   };
 
   await page.goto(url);
@@ -41,6 +49,7 @@ try {
   await page.locator('#baseline-route').selectOption('/products');
   await page.locator('#target-route').selectOption('/products');
   await page.locator('#scope').selectOption('all');
+  await screenshot('route-comparison', page.locator('#routes-view'));
   await page.locator('#evidence').click();
   await page.locator('#patterns').fill('ProductGallery, PriceHistoryChart');
   await page
@@ -53,6 +62,7 @@ try {
         'static/chunks/gallery-c92a.js',
       ].join('\n'),
     );
+  await page.locator('#interaction').fill('static/chunks/search-74ab.js');
   await page
     .locator('#absent')
     .fill('src/components/ProductGallery.tsx\nsrc/components/PriceHistoryChart.tsx');
@@ -60,12 +70,13 @@ try {
   await page.getByRole('button', { name: 'Apply evidence' }).click();
   assert.match(await page.locator('#stats').innerText(), /56\.0 KiB/);
   assert.match(await page.locator('#suspect-list').innerText(), /Observed eager/);
+  await page.locator('[data-data-view=chunks]').click();
+  await page.locator('[data-filter=all]').click();
+  await page.evaluate(() => window.scrollTo(0, 0));
   await screenshot('dashboard');
 
   await page.locator('#show-suspects').click();
-  await page.locator('#explorer').scrollIntoViewIfNeeded();
   await screenshot('suspect-filter', page.locator('#explorer'));
-
   await page
     .getByRole('button', { name: /gallery-c92a\.js/ })
     .first()
@@ -73,25 +84,25 @@ try {
   const module = page
     .locator('.detail-module')
     .filter({ hasText: 'src/components/ProductGallery.tsx' });
-  await module.locator('summary').click();
+  if (!(await module.evaluate((element) => element.open)))
+    await module.locator(':scope > summary').click();
+  const chain = module.locator('.import-chain');
+  if (await chain.count()) await chain.locator('summary').first().click();
   assert.match(await page.locator('#detail').innerText(), /src\/components\/registry.ts/);
-  // Capture the content and its original drawer padding, omitting unused vertical space.
-  const drawer = await page.locator('#detail-dialog').boundingBox();
-  const detail = await page.locator('#detail').boundingBox();
-  assert.ok(drawer && detail);
-  await page.screenshot({
-    path: fileURLToPath(new URL('chunk-inspector.png', images)),
-    animations: 'disabled',
-    clip: { ...drawer, height: Math.min(drawer.height, detail.height + 42) },
-  });
+  await screenshot('chunk-inspector', page.locator('#detail-dialog'));
   await page.locator('#detail-dialog [data-close]').click();
+  await page.locator('[data-filter=interaction]').click();
+  assert.match(await page.locator('#rows').innerText(), /After interaction/);
+  await screenshot('interaction-chunks', page.locator('#explorer'));
   await page.locator('#open-import').click();
   await page.locator('#build-name').fill('Imported comparison');
   await page.locator('#files').setInputFiles(fileURLToPath(new URL('after.json', examples)));
   await screenshot('import-build', page.locator('#import-dialog'));
 
   assert.deepEqual(errors, []);
-  console.log('Captured five documentation screenshots from synthetic data.');
+  await mkdir(images, { recursive: true });
+  for (const [name, content] of captures) await writeFile(new URL(name + '.png', images), content);
+  console.log('Captured ' + captures.size + ' documentation screenshots from synthetic data.');
 } finally {
   await browser?.close();
   server.closeAllConnections();

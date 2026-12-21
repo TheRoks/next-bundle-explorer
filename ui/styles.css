@@ -441,7 +441,7 @@ select {
 }
 .bar-row {
   display: grid;
-  grid-template-columns: 55px minmax(0, 1fr) 74px;
+  grid-template-columns: 55px minmax(0, 1fr) minmax(74px, 112px);
   align-items: center;
   gap: 9px;
   margin: 9px 0;
@@ -458,7 +458,7 @@ select {
     monospace;
   text-align: right;
   color: #4d4962;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .bar-track {
   height: 24px;
