@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { redactedReport } from '../dist/src/application/redacted-report.js';
+import { pullRequestReport, redactedReport } from '../dist/src/application/redacted-report.js';
 import { evaluateBudgets } from '../dist/src/domain/budget.js';
 import { normalize } from '../dist/src/infrastructure/formats/explorer.js';
 
@@ -67,4 +67,19 @@ test('explicit route disclosure strips query strings and Markdown controls', () 
     includeRoutes: true,
   });
   assert.doesNotMatch(report, /secret|a\|b/);
+});
+
+test('PR reports identify budget failures and provide a stable comment marker', () => {
+  const current = build(2000);
+  const budgets = evaluateBudgets(
+    [{ route: '/private/customer', metric: 'raw', scope: 'initial', maxBytes: 1500 }],
+    current,
+  );
+  const summary = redactedReport(current, null, { metric: 'raw', scope: 'initial', budgets });
+  const pr = pullRequestReport(summary, budgets);
+  assert.match(pr, /Budget exceeded/);
+  assert.match(pr, /<details>/);
+  assert.match(pr, /next-bundle-explorer:report/);
+  assert.doesNotMatch(pr, /private|customer|Widget/);
+  assert.match(pullRequestReport(summary), /No budget configured/);
 });

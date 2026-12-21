@@ -587,6 +587,14 @@ When raw or gzip sizes are missing, the CLI looks for matching JavaScript filena
 
 ### Prepare a pull request summary
 
+Use `--format pr` for a collapsible comment with a stable marker suitable for
+updating an existing bot comment. Route names remain anonymized unless explicitly
+requested.
+
+```sh
+pnpm exec next-bundle-explorer summary --format pr --budget bundle-budgets.json --output pr-report.md
+```
+
 ```bash
 pnpm exec next-bundle-explorer summary --capture <id> --baseline <id> \
   --budget bundle-budget.json --output summary.md
