@@ -652,3 +652,9 @@ example for that command, such as `next-bundle-explorer budget --help`.
 
 Mistyped flags are checked against the selected command. When a close match
 exists, the CLI suggests it and points to command-specific help.
+
+### When no leads appear
+
+A missing lead does not establish that a route is optimal. Check that the
+export includes module relationships, record a cold navigation and annotate
+rendered components in Route evidence before drawing conclusions.

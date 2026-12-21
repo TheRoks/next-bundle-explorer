@@ -48,5 +48,6 @@ export function renderOpportunities(
           index +
           '">Inspect route</button></div></article>',
       )
-      .join('') || '<p class="empty">No supported optimization leads were found in this build.</p>';
+      .join('') ||
+    '<p class="empty">No supported leads were found with the available graph and route evidence. Record a cold navigation and confirm which components rendered, then review Route evidence.</p>';
 }
