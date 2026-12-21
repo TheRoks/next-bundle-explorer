@@ -372,6 +372,17 @@ function mount(
       fileCoverage.textContent =
         'Fingerprint coverage: ' + (capture.configurationFiles?.join(', ') || 'Not recorded');
       content.append(fileCoverage);
+      const output = document.createElement('p');
+      output.textContent =
+        'Production output: ' +
+        (capture.buildOutput === 'same-command'
+          ? 'Built and analyzed together'
+          : capture.buildOutput === 'unverified'
+            ? 'Unverified local files'
+            : capture.buildOutput === 'missing'
+              ? 'Not found'
+              : 'Not recorded');
+      content.append(output);
     }
     const differences = selected.baseline
       ? captureDifferences(selected.baseline.build, selected.target.build)

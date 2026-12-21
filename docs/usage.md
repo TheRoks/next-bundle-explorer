@@ -829,3 +829,28 @@ or gzip sizes after capture. Run `pnpm exec next build` in the app, then analyze
 the same source and configuration. Pass `--dist-dir` for a custom output folder.
 Warnings do not prevent capture. Existing output may be stale, so verify it
 matches the source being analyzed.
+
+## Production build provenance
+
+The default capture runs `next analyze`. If a production output directory exists,
+missing analyzer sizes may be filled from its emitted JavaScript. Those files
+can belong to an older build. The CLI warns and marks the capture as unverified.
+
+For a linked production build and analyzer snapshot, use
+
+```sh
+pnpm exec next-bundle-explorer analyze --build --capture-only
+```
+
+This runs `next build --analyze` in the selected application and measures files
+from that invocation. Do not run another build in the same output directory at
+the same time. It executes your Next.js build and its configuration, so use the
+same environment you normally use for production builds. Set `--dist-dir` to
+the directory configured by Next.js if it differs from `.next`.
+
+To retain the lighter analysis workflow while excluding unverified file
+measurements, use `analyze --require-matching-build --capture-only`. Combine it
+with `--build` to collect linked file sizes. Analyzer-provided values remain
+available either way. Missing sizes remain unknown and can make budgets
+unavailable. The linkage covers the build invocation, not the equivalence of
+external services or environment values.
