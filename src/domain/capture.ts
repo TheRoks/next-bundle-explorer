@@ -16,6 +16,7 @@ export interface CaptureMetadata {
     readonly analyzer: string;
     readonly configuration: string;
     readonly dependencies: string;
+    readonly files?: Readonly<Record<string, string>>;
   };
   /** File measurements can be tied to the same Next build invocation or remain unverified. */
   readonly buildOutput?: 'same-command' | 'verified-existing' | 'unverified' | 'missing';
@@ -29,4 +30,13 @@ export function captureLabel(value: string): string {
   if (!label || label.length > 120 || /[\r\n\0]/.test(label))
     throw new Error('Label must contain 1 to 120 characters on one line.');
   return label;
+}
+
+/** Validate a human-readable build label without recording environment values. */
+export function buildProfile(value: string): string {
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(value))
+    throw new Error(
+      'Build profile must be a short non-secret label using letters, numbers, dots, underscores or hyphens.',
+    );
+  return value;
 }

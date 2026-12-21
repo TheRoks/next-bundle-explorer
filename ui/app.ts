@@ -29,6 +29,7 @@ import { initializeHelp } from './components/help.js';
 import { renderStats, renderChart } from './components/summary.js';
 import { renderAttribution, type AttributionMode } from './components/attribution.js';
 import { opportunities } from '../src/domain/opportunities.js';
+import { provenanceFiles } from '../src/domain/provenance-details.js';
 import { captureDifferences, captureInvocation } from '../src/domain/capture-details.js';
 import { dependencyVersions } from '../src/domain/dependency-versions.js';
 import { renderBoundaries } from './components/boundaries.js';
@@ -362,6 +363,7 @@ function mount(
             ? 'Working tree changed'
             : 'Clean',
         'Next.js ' + capture.nextVersion,
+        'Profile ' + (capture.buildProfile ?? 'not recorded'),
         capture.createdAt,
         capture.id === reference ? 'Pinned reference' : '',
       ]
@@ -377,12 +379,32 @@ function mount(
         'Production output: ' +
         (capture.buildOutput === 'same-command'
           ? 'Built and analyzed together'
-          : capture.buildOutput === 'unverified'
-            ? 'Unverified local files'
-            : capture.buildOutput === 'missing'
-              ? 'Not found'
-              : 'Not recorded');
+          : capture.buildOutput === 'verified-existing'
+            ? 'Verified existing build receipt'
+            : capture.buildOutput === 'unverified'
+              ? 'Unverified local files'
+              : capture.buildOutput === 'missing'
+                ? 'Not found'
+                : 'Not recorded');
       content.append(output);
+    }
+    if (selected.baseline?.build.capture && selected.target.build.capture) {
+      const recordedFiles = provenanceFiles(
+        selected.baseline.build.capture,
+        selected.target.build.capture,
+      );
+      const section = document.createElement('details');
+      const heading = document.createElement('summary');
+      heading.textContent = 'Recorded file changes (' + recordedFiles.length + ')';
+      section.append(heading);
+      const list = document.createElement('ul');
+      for (const file of recordedFiles) {
+        const item = document.createElement('li');
+        item.textContent = file.change + ' · ' + file.name;
+        list.append(item);
+      }
+      section.append(list);
+      content.append(section);
     }
     const differences = selected.baseline
       ? captureDifferences(selected.baseline.build, selected.target.build)
@@ -392,6 +414,10 @@ function mount(
       warning.className = 'measurement-warning';
       warning.textContent = differences.join(' · ');
       content.append(warning);
+      const note = document.createElement('p');
+      note.textContent =
+        'Analyzer options and declared profiles affect comparability. Other recorded file changes require review. Environment values and transitive configuration are not checked.';
+      content.append(note);
       $('context').append(
         Object.assign(document.createElement('span'), {
           className: 'badge sus',

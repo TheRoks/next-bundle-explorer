@@ -1,3 +1,4 @@
+import { provenanceFiles } from './provenance-details.js';
 import type { Build } from './bundle.js';
 const quote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
 
@@ -7,6 +8,19 @@ export function captureDifferences(reference: Build, current: Build): readonly s
   const b = current.capture;
   if (!a || !b) return ['Capture provenance is unavailable for one or both builds.'];
   const differences: string[] = [];
+  if (a.buildProfile !== b.buildProfile)
+    differences.push(
+      'Build profiles differ: ' +
+        (a.buildProfile ?? 'not recorded') +
+        ' → ' +
+        (b.buildProfile ?? 'not recorded') +
+        '.',
+    );
+  const files = provenanceFiles(a, b);
+  const changed = files.filter((file) => file.change === 'changed').map((file) => file.name);
+  if (changed.length) differences.push('Changed recorded files: ' + changed.join(', ') + '.');
+  if (files.some((file) => file.change === 'unchecked'))
+    differences.push('Some file contents were not checked in both captures.');
   if (a.app !== b.app) differences.push('Application names differ.');
   if (a.nextVersion !== b.nextVersion) differences.push('Next.js versions differ.');
   if (JSON.stringify(a.analyzerOptions) !== JSON.stringify(b.analyzerOptions))

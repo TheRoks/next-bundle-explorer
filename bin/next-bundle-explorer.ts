@@ -80,6 +80,7 @@ Options:
   --capture <id>        Select a durable capture; repeat, oldest first
   --require-matching-build Skip file-based sizes unless using --build
   --from-build          Verify and reuse a build run receipt
+  --profile <label>     Record a non-secret build profile
   --build               Run next build --analyze to link sizes to the same production build
   --capture-only        Capture without opening or serving the dashboard (analyze only)
   --label <text>        Label and retain a new capture (analyze only)
@@ -640,6 +641,8 @@ async function main() {
   if (values['default-route'] && !values['default-route'].startsWith('/'))
     throw new Error('Default route must start with /.');
   if (command === 'analyze') {
+    if (values['from-build'] && values.profile !== undefined)
+      throw new Error('--from-build uses the profile recorded in the build receipt.');
     if (values['from-build'] && values.build)
       throw new Error('--from-build and --build cannot be combined.');
     console.log('Capturing current application with Next.js analyze…');
@@ -651,6 +654,7 @@ async function main() {
             values['dist-dir'],
             values.build ?? false,
             values['require-matching-build'] ?? false,
+            values.profile,
           ),
       history,
       values.label,

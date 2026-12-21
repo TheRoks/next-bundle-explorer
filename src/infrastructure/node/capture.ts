@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
+import { buildProfile } from '../../domain/capture.js';
 import type { CaptureSource } from '../../application/history.js';
 import { analyzerOutput } from './analyzer-output.js';
 import { resolveNext, exportSnapshot, snapshots, type NextInstallation } from './next.js';
@@ -15,7 +16,9 @@ export function nativeCapture(
   distDir: string,
   build = false,
   requireMatchingBuild = false,
+  profile?: string,
 ): CaptureSource {
+  if (profile !== undefined) buildProfile(profile);
   let installation: NextInstallation | undefined;
   const nextInstallation = () => (installation ??= resolveNext(project));
   const analyzerOptions = build ? ['build', '--analyze'] : ['--output'];
@@ -48,6 +51,7 @@ export function nativeCapture(
         configurationFingerprint: coverage.fingerprint,
         configurationFiles: coverage.files,
         provenance: coverage.provenance,
+        ...(profile ? { buildProfile: profile } : {}),
         buildOutput: build
           ? 'same-command'
           : output.buildId && output.staticFiles

@@ -76,6 +76,7 @@ export interface ConfigurationCoverage {
     readonly analyzer: string;
     readonly configuration: string;
     readonly dependencies: string;
+    readonly files: Readonly<Record<string, string>>;
   };
 }
 
@@ -95,6 +96,7 @@ export async function configurationCoverage(
   ] as const;
   const seen = new Set<string>();
   const covered: string[] = [];
+  const fileHashes: Record<string, string> = {};
   const hash = createHash('sha256').update(JSON.stringify([version, options]));
   const configuration = createHash('sha256');
   const dependencies = createHash('sha256');
@@ -107,6 +109,7 @@ export async function configurationCoverage(
       if (!contents) continue;
       const name = role + '/' + file;
       covered.push(name);
+      fileHashes[name] = createHash('sha256').update(contents).digest('hex');
       const group =
         file === 'package.json' || locks.includes(file) || file === 'pnpm-workspace.yaml'
           ? dependencies
@@ -129,6 +132,7 @@ export async function configurationCoverage(
       analyzer,
       configuration: configuration.digest('hex'),
       dependencies: dependencies.digest('hex'),
+      files: fileHashes,
     },
   };
 }

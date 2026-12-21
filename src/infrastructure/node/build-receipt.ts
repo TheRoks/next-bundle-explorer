@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import type { CaptureSource } from '../../application/history.js';
 import { record, parseJson } from '../formats/json.js';
 import { configurationCoverage } from './configuration.js';
+import { buildProfile } from '../../domain/capture.js';
 import { nativeCapture } from './capture.js';
 import { exportSnapshot, resolveNext, snapshots } from './next.js';
 import { projectGit } from './project-git.js';
@@ -81,10 +82,7 @@ export async function runVerifiedBuild(
   dist: string,
   profile?: string,
 ): Promise<BuildReceipt> {
-  if (profile !== undefined && !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(profile))
-    throw new Error(
-      'Build profile must be a short non-secret label using letters, numbers, dots, underscores or hyphens.',
-    );
+  if (profile !== undefined) buildProfile(profile);
   const directory = join(project, '.bundle-explorer');
   await mkdir(directory, { recursive: true, mode: 0o700 });
   await writeFile(join(directory, '.gitignore'), '*\n', { flag: 'wx', mode: 0o600 }).catch(

@@ -24,6 +24,10 @@ export function baselineCompatibility(
     const a = target.capture,
       b = baseline.capture;
     if (a.app !== b.app) issues.push('Application names differ.');
+    if (a.buildProfile && b.buildProfile && a.buildProfile !== b.buildProfile)
+      issues.push('Declared build profiles differ.');
+    else if (Boolean(a.buildProfile) !== Boolean(b.buildProfile))
+      warnings.push('Build profile was recorded for only one capture.');
     if (a.provenance && b.provenance && a.provenance.version === b.provenance.version) {
       if (a.provenance.analyzer !== b.provenance.analyzer) issues.push('Analyzer options differ.');
       if (a.provenance.configuration !== b.provenance.configuration)
