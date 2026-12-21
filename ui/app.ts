@@ -80,8 +80,9 @@ function mount(
   sourceRoot: string | null,
   defaultRoute: string | null,
   attachedTraces: readonly AttachedTrace[],
+  compareReference = false,
 ): void {
-  const session = new ExplorerSession(builds, reference, defaultRoute);
+  const session = new ExplorerSession(builds, reference, defaultRoute, compareReference);
   const state = session.state;
   const preferences = loadPreferences();
   let theme = preferences.theme ?? 'system';
@@ -891,6 +892,7 @@ try {
     typeof settings.sourceRoot === 'string' ? settings.sourceRoot : null,
     typeof settings.defaultRoute === 'string' ? settings.defaultRoute : null,
     traces,
+    settings.compareReference === true,
   );
 } catch (error) {
   $('context').textContent = 'Unable to start the explorer: ' + errorMessage(error);

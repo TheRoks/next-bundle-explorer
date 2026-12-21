@@ -559,3 +559,18 @@ test('chunk change analysis separates additions, removals and ambiguous identiti
   assert.ok(kinds.includes('removed'));
   assert.ok(kinds.filter((kind) => kind === 'uncertain').length >= 2);
 });
+
+test('opens a comparison with a distinct pinned reference', () => {
+  const base = {
+    name: 'base',
+    format: 'test',
+    routes: [{ path: '/', chunks: [] }],
+    capture: { id: 'base' },
+  };
+  const current = { ...base, name: 'current', capture: { id: 'current' } };
+  const session = new ExplorerSession([base, current], 'base', null, true);
+  assert.equal(session.state.mode, 'compare');
+  assert.equal(session.select().baseline.build.name, 'base');
+  assert.equal(session.select().target.build.name, 'current');
+  assert.throws(() => new ExplorerSession([base], 'base', null, true), /distinct/);
+});

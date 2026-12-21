@@ -663,3 +663,10 @@ rendered components in Route evidence before drawing conclusions.
 
 Managed captures preserve Next.js build output and replace its known
 interactive-mode hint with the command for reopening the saved results.
+
+### Open the pinned comparison directly
+
+After pinning a capture with `reference set <id>`, run
+`analyze --compare-reference` to capture the current source and open comparison
+mode. Use `serve --compare-reference` to compare existing captures. The pinned
+reference must differ from the latest capture.

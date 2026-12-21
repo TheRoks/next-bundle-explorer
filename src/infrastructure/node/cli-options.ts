@@ -3,6 +3,7 @@ export const COMMAND_OPTIONS = {
     'project',
     'dist-dir',
     'capture-only',
+    'compare-reference',
     'source-root',
     'default-route',
     'port',
@@ -11,6 +12,7 @@ export const COMMAND_OPTIONS = {
   serve: [
     'project',
     'dist-dir',
+    'compare-reference',
     'snapshot',
     'capture',
     'route',
