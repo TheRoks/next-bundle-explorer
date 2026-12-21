@@ -37,6 +37,7 @@ export const COMMAND_OPTIONS = {
     'include-routes',
   ],
   trace: ['project', 'url', 'output', 'wait', 'capture', 'route', 'click', 'after-wait'],
+  budget: ['project', 'capture', 'output', 'headroom', 'metric', 'scope'],
   report: ['project', 'budget', 'capture', 'baseline', 'allow-incompatible-baseline', 'json'],
 } as const;
 export type Command = keyof typeof COMMAND_OPTIONS;
@@ -62,9 +63,11 @@ export function commandHelp(command: Command): string {
       ? ' [set [id]|clear]'
       : command === 'history'
         ? ' [prune|label <id> <label>|unlabel <id>]'
-        : command === 'capture'
-          ? ' <export <id>|import <file>>'
-          : '') +
+        : command === 'budget'
+          ? ' init'
+          : command === 'capture'
+            ? ' <export <id>|import <file>>'
+            : '') +
     ' [options]\nOptions: ' +
     [...COMMAND_OPTIONS[command], 'help', 'version'].map((name) => '--' + name).join(', ')
   );

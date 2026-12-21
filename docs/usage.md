@@ -386,6 +386,19 @@ A trace alone cannot establish whether a component rendered. Verify render statu
 
 ## Enforce route budgets in CI
 
+Generate a starter file from the latest saved capture after running
+`analyze --capture-only`.
+
+```sh
+pnpm exec next-bundle-explorer budget init
+pnpm exec next-bundle-explorer budget init --capture <id> --headroom 15 --metric gzip --scope all --output budgets-gzip.json
+```
+
+The default is a 10% allowance above each complete raw initial measurement. Only
+page routes with complete measurements receive absolute limits. Skipped routes
+and their reasons are printed to stderr. Existing files are never overwritten.
+Review the generated limits before committing them.
+
 Save a budget configuration such as `bundle-budgets.json` in the application.
 
 ```json

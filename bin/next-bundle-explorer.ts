@@ -7,6 +7,7 @@ import {
 } from '../src/infrastructure/node/cli-options.js';
 import { budgetExitCode, evaluateBudgets, isMetric, isScope } from '../src/domain/budget.js';
 import { redactedReport } from '../src/application/redacted-report.js';
+import { initializeBudgets } from '../src/domain/budget-initialization.js';
 import { decodeBudgets } from '../src/infrastructure/formats/budget.js';
 import { resolve } from 'node:path';
 import { discoverApps } from '../src/infrastructure/node/workspace.js';
@@ -44,6 +45,7 @@ Usage:
   next-bundle-explorer capture export <id> --output <file>
   next-bundle-explorer capture import <file>
   next-bundle-explorer trace --url <local-url> [--output <file>] [--capture <id> --route <path>]
+  next-bundle-explorer budget init [--capture <id>] [--output <file>]
   next-bundle-explorer report --budget <file> [--capture <id>] [--baseline <id>]
   next-bundle-explorer summary [--capture <id>] [--baseline <id>] [--output <file>]
 
@@ -103,6 +105,7 @@ async function main() {
       'include-unconfirmed': { type: 'boolean' },
       diagnostics: { type: 'string' },
       budget: { type: 'string' },
+      headroom: { type: 'string', default: '10' },
       metric: { type: 'string', default: 'raw' },
       scope: { type: 'string', default: 'initial' },
       'include-routes': { type: 'boolean' },
@@ -127,7 +130,7 @@ async function main() {
   const command = positionals[0] ?? 'serve';
   if (
     !isCommand(command) ||
-    (!['reference', 'capture', 'history'].includes(command) && positionals.length > 1)
+    (!['reference', 'capture', 'history', 'budget'].includes(command) && positionals.length > 1)
   )
     throw new Error('Unknown command or extra argument. Use --help.');
   const supplied = tokens.flatMap((token) => (token.kind === 'option' ? [token.name] : []));
@@ -224,6 +227,33 @@ async function main() {
     return;
   }
   const history = fileHistory(project);
+  if (command === 'budget') {
+    if (positionals.length !== 2 || positionals[1] !== 'init')
+      throw new Error('Expected budget init. Use budget --help.');
+    if (values.capture.length > 1 || !isMetric(values.metric) || !isScope(values.scope))
+      throw new Error('Budget init requires at most one capture and valid metric and scope.');
+    if (!/^\d+$/.test(values.headroom))
+      throw new Error('--headroom must be a nonnegative integer.');
+    const id = values.capture[0] ?? (await history.list())[0]?.id;
+    if (!id) throw new Error('No saved captures. Run analyze --capture-only first.');
+    const draft = initializeBudgets(
+      (await history.load(id)).build,
+      values.metric,
+      values.scope,
+      Number(values.headroom),
+    );
+    for (const skipped of draft.skipped)
+      console.error('Skipped ' + skipped.route + ': ' + skipped.reason);
+    if (!draft.configuration.rules.length)
+      throw new Error('No complete page measurements. Try another metric or scope.');
+    const output = values.output ?? 'bundle-budgets.json';
+    await writeFile(resolve(project, output), JSON.stringify(draft.configuration, null, 2) + '\n', {
+      flag: 'wx',
+      mode: 0o600,
+    });
+    console.log('Created ' + output + ' with ' + draft.configuration.rules.length + ' rules.');
+    return;
+  }
   if (command === 'summary') {
     if (values.capture.length > 1 || !isMetric(values.metric) || !isScope(values.scope))
       throw new Error('Summary requires at most one --capture and valid --metric and --scope.');
