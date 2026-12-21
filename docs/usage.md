@@ -447,3 +447,13 @@ Regression budgets check capture provenance, application name, Next.js version, 
 and configuration fingerprint. If these differ, the increase is unavailable. Use
 `--allow-incompatible-baseline` for an intentional provenance override. Measurement
 basis and completeness must still match.
+
+### Choose the opening route
+
+The dashboard opens on `/` when available, then a regular page, a dynamic page, an API route or an internal route. Route selectors group these categories separately. To start on a specific route, pass its exact analyzer path.
+
+```bash
+pnpm exec next-bundle-explorer serve --default-route '/products/[id]'
+```
+
+The same option works with `analyze`. The route must exist in at least one selected build.

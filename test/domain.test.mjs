@@ -425,3 +425,25 @@ test('opportunity ranking includes saved route observations without leaking to o
   assert.deepEqual(lead.routes, ['/b', '/a']);
   assert.equal(opportunities(build)[0].kind, 'lazy-candidate');
 });
+
+test('prefers customer pages, groups system routes and honors a configured default', async () => {
+  const { preferredRoute, routeGroup } = await import('../dist/src/domain/route-selection.js');
+  const routes = ['/_not-found', '/api/health', '/products/[id]', '/catalog', '/'].map((path) => ({
+    path,
+    chunks: [],
+    total: null,
+    note: '',
+    unknownGroupCoverage: false,
+  }));
+  assert.equal(preferredRoute(routes).path, '/');
+  assert.equal(preferredRoute(routes, '/products/[id]').path, '/products/[id]');
+  assert.equal(preferredRoute(routes.filter((r) => r.path !== '/')).path, '/catalog');
+  assert.equal(routeGroup('/_not-found'), 'Internal routes');
+  assert.equal(routeGroup('/api/health'), 'API routes');
+  assert.equal(routeGroup('/products/[id]'), 'Dynamic pages');
+  const build = { name: 'Routes', format: 'test', routes };
+  const session = new ExplorerSession([build], null, '/products/[id]');
+  assert.equal(session.select().target.route.path, '/products/[id]');
+  session.selectRoute('target', '/catalog');
+  assert.equal(session.select().target.route.path, '/catalog');
+});
