@@ -435,3 +435,10 @@ pnpm exec next-bundle-explorer analyze --project headapps/apps/web --source-root
 Discovery reads package manifests and skips dependency, build and hidden directories and symlinks. Each application keeps its own capture history. The listed Next.js version range is declared in the manifest. Analysis validates the installed version.
 
 The Opportunities view incorporates the route evidence entered during the current session. Changing an observation or render status updates the ranking for that build.
+
+## Command help and machine-readable output
+
+Use `next-bundle-explorer <command> --help` to see the options accepted by a command.
+Unsupported options fail explicitly. The `history`, `list`, `apps`, and `report` commands
+support `--json` for machine-readable stdout. An empty history can be populated with
+`next-bundle-explorer analyze --capture-only`.

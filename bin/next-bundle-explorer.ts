@@ -1,5 +1,10 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
+import {
+  commandHelp,
+  isCommand,
+  validateCommandOptions,
+} from '../src/infrastructure/node/cli-options.js';
 import { budgetExitCode, evaluateBudgets } from '../src/domain/budget.js';
 import { decodeBudgets } from '../src/infrastructure/formats/budget.js';
 import { resolve } from 'node:path';
@@ -47,7 +52,7 @@ Options:
   --diagnostics <file>  Merge route-bundle-stats.json with one selected snapshot
   --budget <file>       Budget configuration for report
   --baseline <id>       Saved baseline capture for increase limits
-  --json                Write a machine-readable report (report only)
+  --json                Write JSON for report, history, list or apps
   --url <url>           Loopback page to trace with Playwright Chromium
   --output <file>       New trace file, relative to the project
   --wait <ms>           Observe after DOMContentLoaded (default: 2000, max: 30000)
@@ -62,7 +67,8 @@ With no selection, use saved captures, including the pinned reference and previo
 `;
 
 async function main() {
-  const { values, positionals } = parseArgs({
+  const { values, positionals, tokens } = parseArgs({
+    tokens: true,
     options: {
       project: { type: 'string', default: '.' },
       'dist-dir': { type: 'string', default: '.next' },
@@ -85,16 +91,13 @@ async function main() {
     },
     allowPositionals: true,
   });
-  if (values.help) return console.log(help);
-  if (values.version) return console.log(version);
   const command = positionals[0] ?? 'serve';
-  if (
-    !['serve', 'list', 'analyze', 'history', 'reference', 'trace', 'report', 'apps'].includes(
-      command,
-    ) ||
-    (command !== 'reference' && positionals.length > 1)
-  )
-    throw new Error('Unknown command. Use --help.');
+  if (!isCommand(command) || (command !== 'reference' && positionals.length > 1))
+    throw new Error('Unknown command or extra argument. Use --help.');
+  const supplied = tokens.flatMap((token) => (token.kind === 'option' ? [token.name] : []));
+  validateCommandOptions(command, supplied);
+  if (values.help) return console.log(positionals.length ? commandHelp(command) : help);
+  if (values.version) return console.log(version);
   const project = resolve(values.project);
   if (command === 'apps') {
     const apps = await discoverApps(project);
@@ -164,7 +167,11 @@ async function main() {
   }
   if (command === 'history') {
     const reference = await history.reference();
-    for (const [index, item] of (await history.list()).entries()) {
+    const entries = await history.list();
+    if (values.json) return console.log(JSON.stringify({ reference, captures: entries }, null, 2));
+    if (!entries.length)
+      console.error('No saved captures. Run next-bundle-explorer analyze --capture-only first.');
+    for (const [index, item] of entries.entries()) {
       console.log(
         [
           item.id,
@@ -212,7 +219,9 @@ async function main() {
     );
   if (command === 'list') {
     const source = createSnapshotSource(project, values['dist-dir']);
-    for (const item of await source.list())
+    const entries = await source.list();
+    if (values.json) return console.log(JSON.stringify(entries, null, 2));
+    for (const item of entries)
       console.log(
         [
           item.name,
