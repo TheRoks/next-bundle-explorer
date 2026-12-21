@@ -56,20 +56,35 @@ export function validateCommandOptions(command: Command, supplied: readonly stri
       );
 }
 
+const EXAMPLES: Record<Command, string> = {
+  analyze: 'analyze --project apps/web --capture-only',
+  serve: 'serve --capture <id> --no-open',
+  list: 'list --json',
+  history: 'history prune --keep 10',
+  capture: 'capture export <id> --output baseline.json',
+  apps: 'apps --project . --json',
+  reference: 'reference set <id>',
+  doctor: 'doctor --json',
+  summary: 'summary --format pr --output report.md',
+  trace: 'trace --url http://127.0.0.1:3000/ --output trace.json',
+  budget: 'budget init --headroom 10',
+  report: 'report --budget bundle-budgets.json --json',
+};
+
 export function commandHelp(command: Command): string {
+  const subcommands: Partial<Record<Command, string>> = {
+    reference: ' [set [id]|clear]',
+    history: ' [prune|label <id> <label>|unlabel <id>]',
+    budget: ' init',
+    capture: ' <export <id>|import <file>|fetch>',
+  };
   return (
     'Usage: next-bundle-explorer ' +
     command +
-    (command === 'reference'
-      ? ' [set [id]|clear]'
-      : command === 'history'
-        ? ' [prune|label <id> <label>|unlabel <id>]'
-        : command === 'budget'
-          ? ' init'
-          : command === 'capture'
-            ? ' <export <id>|import <file>>'
-            : '') +
+    (subcommands[command] ?? '') +
     ' [options]\nOptions: ' +
-    [...COMMAND_OPTIONS[command], 'help', 'version'].map((name) => '--' + name).join(', ')
+    [...COMMAND_OPTIONS[command], 'help', 'version'].map((name) => '--' + name).join(', ') +
+    '\nExample: next-bundle-explorer ' +
+    EXAMPLES[command]
   );
 }
