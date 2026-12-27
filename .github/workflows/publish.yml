@@ -155,7 +155,7 @@ jobs:
           pnpm pack --pack-destination release-artifact
           node scripts/check-package.mjs "release-artifact/next-bundle-explorer-${{ steps.release.outputs.version }}.tgz"
           (cd release-artifact && sha256sum *.tgz > SHA256SUMS)
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: npm-package
           path: release-artifact/

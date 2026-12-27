@@ -49,7 +49,7 @@ jobs:
         run: |
           pnpm build
           DOCS_SCREENSHOT_DIR="$RUNNER_TEMP/roadmap-visuals" node scripts/capture-roadmap-docs.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: roadmap-visuals-${{ github.sha }}
           path: ${{ runner.temp }}/roadmap-visuals/*.png
